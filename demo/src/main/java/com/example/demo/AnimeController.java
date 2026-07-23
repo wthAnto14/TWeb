@@ -49,4 +49,14 @@ public class AnimeController {
             return ResponseEntity.notFound().build();
         }
     }
+
+    /**
+     * ENDPOINT: Cerca anime per titolo
+     * Risponde a: GET http://localhost:8080/api/anime/search?query=naruto
+     */
+    @GetMapping("/search")
+    public ResponseEntity<List<AnimeDetails>> searchAnime(@RequestParam String query) {
+        List<AnimeDetails> results = animeService.searchAnimeByTitle(query);
+        return ResponseEntity.ok(results);
+    }
 }

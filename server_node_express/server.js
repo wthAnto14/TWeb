@@ -135,6 +135,36 @@ app.get('/api/profiles', async (req, res) => {
     }
 });
 
+// NUOVA ROTTA API: Ricerca anime per titolo
+app.get('/api/anime/search', async (req, res) => {
+    try {
+        const searchQuery = req.query.q;
+        if (!searchQuery) {
+            return res.json([]); // Se la ricerca è vuota, restituisci array vuoto
+        }
+        
+        // Passiamo la query al server Java
+        const response = await axios.get(`http://127.0.0.1:8080/api/anime/search?query=${searchQuery}`);
+        res.json(response.data);
+    } catch (error) {
+        console.error("Errore di comunicazione per la ricerca:", error.message);
+        res.status(500).json({ error: "Errore durante la ricerca nel backend Java" });
+    }
+});
+
+// ROTTA API: Recupera gli anime per lettera iniziale (proxy verso Spring Boot)
+app.get('/api/anime/letter/:letter', async (req, res) => {
+    try {
+        let letter = req.params.letter;
+        const apiParam = (letter === '#' || letter === '%23') ? 'symbol' : letter;
+        const response = await axios.get(`http://127.0.0.1:8080/api/anime/initial/${apiParam}`);
+        res.json(response.data);
+    } catch (error) {
+        console.error("Errore nel recupero anime per lettera:", error.message);
+        res.status(500).json({ error: "Impossibile filtrare gli anime per iniziale." });
+    }
+});
+
 /**
  * Rotta per la pagina di dettaglio di un singolo anime.
  * Aggrega i dati statici dell'anime, i personaggi (Spring Boot) e le recensioni (MongoDB).

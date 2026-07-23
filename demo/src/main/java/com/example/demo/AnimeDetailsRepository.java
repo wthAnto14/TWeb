@@ -16,4 +16,8 @@ public interface AnimeDetailsRepository extends JpaRepository<AnimeDetails, Long
     // Query per '#': prende tutti i titoli che NON iniziano con una lettera dell'alfabeto (es. numeri o simboli)
     @Query(value = "SELECT * FROM anime_details WHERE title ~ '^[^a-zA-Z]'", nativeQuery = true)
     List<AnimeDetails> findByTitleStartingWithSpecialChar();
+
+    // QUERY: Cerca una parola ovunque nel titolo ignorando il Case
+    @Query(value = "SELECT * FROM anime_details WHERE title ILIKE CONCAT('%', :keyword, '%')", nativeQuery = true)
+    List<AnimeDetails> searchByTitle(@Param("keyword") String keyword);
 }

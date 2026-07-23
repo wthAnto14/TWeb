@@ -23,11 +23,17 @@ public class AnimeService {
         // findById è fornito in automatico, orElse(null) evita crash se non esiste
         return repository.findById(id).orElse(null);
     }
-
+    
+    // ricerca per lettera
     public List<AnimeDetails> getAnimeByInitial(String letter) {
     if ("#".equals(letter) || "symbol".equalsIgnoreCase(letter)) {
             return repository.findByTitleStartingWithSpecialChar();
         }
         return repository.findByTitleStartingWith(letter);
+    }
+
+    // Ricerca per parola chiave
+    public List<AnimeDetails> searchAnimeByTitle(String keyword) {
+        return repository.searchByTitle(keyword);
     }
 }
