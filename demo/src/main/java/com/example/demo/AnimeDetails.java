@@ -27,6 +27,16 @@ public class AnimeDetails {
     @Column(columnDefinition = "TEXT")
     private String image_url;
 
+    @Column(name = "genres", columnDefinition = "text")
+    private String genres;
+
+    public String getGenres() {
+        return genres;
+    }
+
+    public void setGenres(String genres) {
+        this.genres = genres;
+    }
     // Costruttore vuoto obbligatorio
     public AnimeDetails() {}
 
