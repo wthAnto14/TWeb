@@ -1,12 +1,13 @@
 <div class="row mb-5">
     <div class="col-md-8 mx-auto text-center">
         <h1 class="display-4 fw-normal text-secondary mb-3">Esplora l'Archivio Anime</h1>
-        <p class="text-muted mb-4">Interroga i dati statici su PostgreSQL in tempo reale gestendo flussi massivi tramite paginazione intelligente.</p>
+        <p class="text-muted mb-4">Esplora un immenso catalogo di anime. Consulta trame, scopri i personaggi e affidati alle recensioni per la tua prossima visione.</p>
         
         <div class="input-group input-group-lg shadow-sm">
-            <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
-            <input type="text" id="searchInput" class="form-control border-start-0" placeholder="Cerca un anime per titolo (funzionalità backend in sviluppo)...">
-            <button class="btn btn-primary px-4" type="button" id="searchBtn">Cerca</button>
+            <input type="text" id="searchInput" class="form-control" placeholder="Cerca un anime" aria-label="Cerca un anime">
+            <button class="btn btn-primary px-4" type="button" id="searchBtn">
+                <i class="bi bi-search"></i>
+            </button>
         </div>
     </div>
 </div>
@@ -95,7 +96,6 @@
                                 <h5 class="card-title text-dark fw-bold mb-2 text-truncate-2" title="${displayTitle}">
                                     ${displayTitle}
                                 </h5>
-                                <h6 class="card-subtitle mb-3 text-muted small">ID Univoco: ${animeId}</h6>
                             </div>
                             <div class="mt-3 border-top pt-3 d-flex justify-content-between align-items-center">
                                 <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-2">Static Data</span>

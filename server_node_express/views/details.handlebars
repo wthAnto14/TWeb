@@ -10,12 +10,11 @@
             <div>
                 <span class="badge bg-primary px-3 py-2 rounded-pill mb-2">Scheda Tecnica</span>
                 <h1 class="display-5 fw-bold text-dark my-0">{{anime.title}}{{anime.name}}</h1>
-                <small class="text-muted fw-semibold">Identificativo Postgres ID: {{anime.id}}</small>
             </div>
             <div class="bg-warning-subtle border border-warning text-warning-heading p-3 rounded shadow-sm text-center min-w-150 d-flex flex-column justify-content-center align-items-center">
                 <i class="bi bi-star-fill text-warning display-6 mb-1"></i>
                 <span class="fw-bold fs-5">{{averageRating}}</span>
-                <small class="text-muted text-uppercase tracking-wider small-font">Community (Mongo)</small>
+                <small class="text-muted text-uppercase tracking-wider small-font">Community</small>
             </div>
         </div>
 
@@ -39,8 +38,8 @@
             <div class="col-md-5">
                 <div class="card bg-dark text-white p-4 h-100 border-0 shadow-sm d-flex flex-column justify-content-between">
                     <div>
-                        <h4 class="text-primary-light mb-3"><i class="bi bi-person-gear me-2"></i>La tua interazione</h4>
-                        <p class="small text-light-muted">Questa sezione interagisce direttamente con il microservizio MongoDB per salvare i tuoi feedback sul database non relazionale.</p>
+                        <h4 class="text-primary-light mb-3"><i class="bi bi-person-gear me-2"></i>Cosa ne pensi?</h4>
+                        <p class="small text-light-muted">Aggiungi questo anime alla tua lista per non perderlo di vista, oppure condividi la tua opinione con la community scrivendo una recensione.</p>
                     </div>
                     <div class="d-flex flex-column gap-2 mt-3">
                         <button class="btn btn-primary w-100 d-flex justify-content-center align-items-center gap-2" id="favBtn">
