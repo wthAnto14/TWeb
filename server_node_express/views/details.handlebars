@@ -57,92 +57,134 @@
 
 <div class="card shadow-sm border-0 mb-5">
     <div class="card-body p-4">
-        <h3 class="fw-bold mb-4 text-dark border-bottom pb-2">
-            <i class="bi bi-people me-2"></i>Cast & Personaggi
-        </h3>
         
-        {{#if characters.length}}
-            <div class="row g-3">
-                {{#each characters}}
-                    <div class="col-6 col-sm-4 col-md-3 col-lg-2">
-                        <div class="card h-100 text-center border-0 bg-light shadow-xs d-flex flex-column justify-content-between p-3 rounded">
-                            <div class="d-flex flex-column align-items-center">
-                                {{#if this.image}}
-                                    <img src="{{this.image}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: cover;">
-                                {{else if this.imageUrl}}
-                                    <img src="{{this.imageUrl}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: cover;">
-                                {{else}}
-                                    <div class="rounded-circle bg-secondary-subtle d-flex align-items-center justify-content-center mb-2 shadow-sm" style="width: 65px; height: 65px;">
-                                        <i class="bi bi-person fs-3 text-secondary"></i>
-                                    </div>
-                                {{/if}}
-                                <h6 class="fw-bold text-dark mb-1 text-truncate w-100">{{this.name}}</h6>
-                                <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1 small-font text-uppercase tracking-wider">
-                                    {{#if this.role}}{{this.role}}{{else}}Cast{{/if}}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                {{/each}}
-            </div>
-        {{else}}
-            <div class="text-center py-4 bg-light rounded border border-dashed">
-                <i class="bi bi-people text-muted display-6"></i>
-                <p class="text-muted mt-2 mb-0">Nessun personaggio associato a questo anime nel database di Postgres.</p>
-            </div>
-        {{/if}}
-    </div>
-</div>
+        <ul class="nav nav-tabs mb-4 border-bottom" id="castTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active fw-bold text-dark fs-5 py-2 px-3" id="characters-tab" data-bs-toggle="tab" data-bs-target="#characters-pane" type="button" role="tab" aria-controls="characters-pane" aria-selected="true">
+                    <i class="bi bi-people me-2 text-primary"></i>Personaggi
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link fw-bold text-dark fs-5 py-2 px-3" id="voice-actors-tab" data-bs-toggle="tab" data-bs-target="#voice-actors-pane" type="button" role="tab" aria-controls="voice-actors-pane" aria-selected="false">
+                    <i class="bi bi-mic me-2 text-success"></i>Doppiatori
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link fw-bold text-dark fs-5 py-2 px-3" id="staff-tab" data-bs-toggle="tab" data-bs-target="#staff-pane" type="button" role="tab" aria-controls="staff-pane" aria-selected="false">
+                    <i class="bi bi-camera-reels me-2 text-warning"></i>Staff
+                </button>
+            </li>
+        </ul>
 
-<div class="card shadow-sm border-0 mb-5">
-    <div class="card-body p-4">
-        
-        <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2">
-            <h3 class="fw-bold text-dark mb-0">
-                <i class="bi bi-mic me-2"></i>Doppiatori
-            </h3>
+        <div class="tab-content" id="castTabsContent">
             
-            {{#if availableLanguages.length}}
-                <div class="d-flex align-items-center">
-                    <label for="languageFilter" class="form-label mb-0 me-2 small text-muted fw-bold">Filtra per lingua:</label>
-                    <select id="languageFilter" class="form-select form-select-sm w-auto shadow-sm cursor-pointer">
-                        <option value="all">Tutte le lingue</option>
-                        {{#each availableLanguages}}
-                            <option value="{{this}}">{{this}}</option>
-                        {{/each}}
-                    </select>
-                </div>
-            {{/if}}
-        </div>
-        
-        {{#if voiceActors.length}}
-            <div class="row g-3" id="voiceActorsGrid">
-                {{#each voiceActors}}
-                    <div class="col-6 col-sm-4 col-md-3 col-lg-2 voice-actor-card" data-language="{{this.language}}">
-                        <div class="card h-100 text-center border-0 bg-light shadow-xs d-flex flex-column justify-content-between p-3 rounded">
-                            <div class="d-flex flex-column align-items-center">
-                                {{#if this.imageUrl}}
-                                    <img src="{{this.imageUrl}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: cover;">
-                                {{else}}
-                                    <div class="rounded-circle bg-secondary-subtle d-flex align-items-center justify-content-center mb-2 shadow-sm" style="width: 65px; height: 65px;">
-                                        <i class="bi bi-person fs-3 text-secondary"></i>
+            <div class="tab-pane fade show active" id="characters-pane" role="tabpanel" aria-labelledby="characters-tab" tabindex="0">
+                {{#if characters.length}}
+                    <div class="row g-3">
+                        {{#each characters}}
+                            <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                                <div class="card h-100 text-center border-0 bg-light shadow-xs d-flex flex-column justify-content-between p-3 rounded">
+                                    <div class="d-flex flex-column align-items-center">
+                                        {{#if this.image}}
+                                            <img src="{{this.image}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: cover;">
+                                        {{else if this.imageUrl}}
+                                            <img src="{{this.imageUrl}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: cover;">
+                                        {{else}}
+                                            <div class="rounded-circle bg-secondary-subtle d-flex align-items-center justify-content-center mb-2 shadow-sm" style="width: 65px; height: 65px;">
+                                                <i class="bi bi-person fs-3 text-secondary"></i>
+                                            </div>
+                                        {{/if}}
+                                        <h6 class="fw-bold text-dark mb-1 text-truncate w-100">{{this.name}}</h6>
+                                        <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1 small-font">CAST</span>
                                     </div>
-                                {{/if}}
-                                <h6 class="fw-bold text-dark mb-1 text-truncate w-100">{{this.name}}</h6>
-                                <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1 small-font">
-                                    {{this.language}} - {{this.role}}
-                                </span>
+                                </div>
                             </div>
-                        </div>
+                        {{/each}}
                     </div>
-                {{/each}}
+                {{else}}
+                    <div class="text-center py-4 bg-light rounded border border-dashed">
+                        <i class="bi bi-person-slash text-muted display-6"></i>
+                        <p class="text-muted mt-2 mb-0">Nessun personaggio registrato per questo anime.</p>
+                    </div>
+                {{/if}}
             </div>
-        {{else}}
-            <div class="text-center py-4 bg-light rounded border border-dashed">
-                <i class="bi bi-mic-mute text-muted display-6"></i>
-                <p class="text-muted mt-2 mb-0">Nessun doppiatore registrato per questo anime.</p>
+
+            <div class="tab-pane fade" id="voice-actors-pane" role="tabpanel" aria-labelledby="voice-actors-tab" tabindex="0">
+                
+                {{#if availableLanguages.length}}
+                    <div class="d-flex justify-content-end align-items-center mb-3">
+                        <label for="languageFilter" class="form-label mb-0 me-2 small text-muted fw-bold">Filtra per lingua:</label>
+                        <select id="languageFilter" class="form-select form-select-sm w-auto shadow-sm cursor-pointer">
+                            <option value="all">Tutte le lingue</option>
+                            {{#each availableLanguages}}
+                                <option value="{{this}}">{{this}}</option>
+                            {{/each}}
+                        </select>
+                    </div>
+                {{/if}}
+
+                {{#if voiceActors.length}}
+                    <div class="row g-3" id="voiceActorsGrid">
+                        {{#each voiceActors}}
+                            <div class="col-6 col-sm-4 col-md-3 col-lg-2 voice-actor-card" data-language="{{this.language}}">
+                                <div class="card h-100 text-center border-0 bg-light shadow-xs d-flex flex-column justify-content-between p-3 rounded">
+                                    <div class="d-flex flex-column align-items-center">
+                                        {{#if this.imageUrl}}
+                                            <img src="{{this.imageUrl}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: cover;">
+                                        {{else}}
+                                            <div class="rounded-circle bg-secondary-subtle d-flex align-items-center justify-content-center mb-2 shadow-sm" style="width: 65px; height: 65px;">
+                                                <i class="bi bi-person fs-3 text-secondary"></i>
+                                            </div>
+                                        {{/if}}
+                                        <h6 class="fw-bold text-dark mb-1 text-truncate w-100">{{this.name}}</h6>
+                                        <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1 small-font text-wrap">
+                                            {{this.language}} - {{this.role}}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        {{/each}}
+                    </div>
+                {{else}}
+                    <div class="text-center py-4 bg-light rounded border border-dashed">
+                        <i class="bi bi-mic-mute text-muted display-6"></i>
+                        <p class="text-muted mt-2 mb-0">Nessun doppiatore registrato per questo anime.</p>
+                    </div>
+                {{/if}}
             </div>
-        {{/if}}
+
+            <div class="tab-pane fade" id="staff-pane" role="tabpanel" aria-labelledby="staff-tab" tabindex="0">
+                {{#if staff.length}}
+                    <div class="row g-3">
+                        {{#each staff}}
+                            <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                                <div class="card h-100 text-center border-0 bg-light shadow-xs d-flex flex-column justify-content-between p-3 rounded">
+                                    <div class="d-flex flex-column align-items-center">
+                                        {{#if this.imageUrl}}
+                                            <img src="{{this.imageUrl}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: cover;">
+                                        {{else}}
+                                            <div class="rounded-circle bg-secondary-subtle d-flex align-items-center justify-content-center mb-2 shadow-sm" style="width: 65px; height: 65px;">
+                                                <i class="bi bi-person-gear fs-3 text-secondary"></i>
+                                            </div>
+                                        {{/if}}
+                                        <h6 class="fw-bold text-dark mb-1 text-truncate w-100">{{this.name}}</h6>
+                                        <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2 py-1 small-font text-wrap">
+                                            {{this.position}}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        {{/each}}
+                    </div>
+                {{else}}
+                    <div class="text-center py-4 bg-light rounded border border-dashed">
+                        <i class="bi bi-camera-video-off text-muted display-6"></i>
+                        <p class="text-muted mt-2 mb-0">Nessun membro dello staff registrato per questo anime.</p>
+                    </div>
+                {{/if}}
+            </div>
+
+        </div>
     </div>
 </div>
 
