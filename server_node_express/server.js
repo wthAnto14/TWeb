@@ -77,6 +77,29 @@ app.get('/', (req, res) => {
     res.render('home', { title: 'Anime Database - TWEB Project' });
 });
 
+/**
+ * Rotta per filtrare gli anime in base all'iniziale (A-Z oppure #)
+ */
+app.get('/anime/letter/:letter', async (req, res) => {
+    let letter = req.params.letter;
+    
+    // Gestiamo il cancelletto convertendolo nella parola 'symbol' per evitare problemi negli URL
+    const apiParam = (letter === '#' || letter === '%23') ? 'symbol' : letter;
+
+    try {
+        const response = await axios.get(`http://127.0.0.1:8080/api/anime/initial/${apiParam}`);
+        
+        res.render('home', {
+            title: `Anime con iniziale '${letter}'`,
+            animeList: response.data,
+            activeLetter: letter === 'symbol' ? '#' : letter
+        });
+    } catch (error) {
+        console.error("Errore nel recupero anime per lettera:", error.message);
+        res.status(500).send("<h1>Errore 500</h1><p>Impossibile filtrare gli anime per iniziale.</p>");
+    }
+});
+
 // --- ROTTE API (PROXY VERSO I MICROSERVIZI) ---
 app.get('/api/anime', async (req, res) => {
     try {

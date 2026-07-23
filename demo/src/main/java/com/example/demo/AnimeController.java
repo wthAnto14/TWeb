@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/anime")
@@ -25,6 +26,12 @@ public class AnimeController {
         Page<AnimeDetails> animePage = animeService.getAllAnime(page, size);
         return ResponseEntity.ok(animePage);
     }
+
+    @GetMapping("/initial/{letter}")
+    public ResponseEntity<List<AnimeDetails>> getAnimeByInitial(@PathVariable String letter) {
+        List<AnimeDetails> animeList = animeService.getAnimeByInitial(letter);
+    return ResponseEntity.ok(animeList);
+}
 
     /**
      * Endpoint per ottenere i dettagli di un singolo anime tramite il suo ID (malId).

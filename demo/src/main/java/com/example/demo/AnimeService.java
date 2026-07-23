@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import java.util.List;
 
 @Service
 public class AnimeService {
@@ -21,5 +22,12 @@ public class AnimeService {
     public AnimeDetails getAnimeById(Long id) {
         // findById è fornito in automatico, orElse(null) evita crash se non esiste
         return repository.findById(id).orElse(null);
+    }
+
+    public List<AnimeDetails> getAnimeByInitial(String letter) {
+    if ("#".equals(letter) || "symbol".equalsIgnoreCase(letter)) {
+            return repository.findByTitleStartingWithSpecialChar();
+        }
+        return repository.findByTitleStartingWith(letter);
     }
 }
