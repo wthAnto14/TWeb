@@ -12,4 +12,8 @@ public class PersonService {
     public List<VoiceActor> getVoiceActorsByAnimeId(Long animeId) {
         return personRepository.findVoiceActorsByAnimeId(animeId);
     }
+
+    public List<StaffMember> getStaffByAnimeId(Long animeId) {
+        return personRepository.findStaffByAnimeId(animeId);
+    }
 }

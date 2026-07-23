@@ -17,4 +17,9 @@ public class PersonController {
     public ResponseEntity<List<VoiceActor>> getVoiceActorsByAnimeId(@PathVariable Long animeId) {
         return ResponseEntity.ok(personService.getVoiceActorsByAnimeId(animeId));
     }
+
+    @GetMapping("/staff/anime/{animeId}")
+    public ResponseEntity<List<StaffMember>> getStaffByAnimeId(@PathVariable Long animeId) {
+        return ResponseEntity.ok(personService.getStaffByAnimeId(animeId));
+    }
 }

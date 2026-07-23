@@ -5,6 +5,7 @@ const path = require('path');
 const { engine } = require('express-handlebars');
 const swaggerUi = require('swagger-ui-express');
 
+
 const app = express();
 const PORT = 3000;
 
@@ -182,20 +183,25 @@ app.get('/anime/:id', async (req, res) => {
         // 3. chiamata per i doppiatori
         const springBootPeopleRequest = axios.get(`http://127.0.0.1:8080/api/people/anime/${animeId}`).catch(() => ({ data: [] }));
         
-        // 4. Richiesta delle recensioni dal server MongoDB
+        // 4. richiesta per lo staff di produzione
+        const springBootStaffRequest = axios.get(`http://127.0.0.1:8080/api/people/staff/anime/${animeId}`).catch(() => ({ data: [] }));
+
+        // 5. Richiesta delle recensioni dal server MongoDB
         const mongoDbRequest = axios.get(`http://127.0.0.1:3001/api/ratings/anime/${animeId}`).catch(() => ({ data: [] }));
 
         // Eseguiamo tutte e tre le chiamate in parallelo per la massima efficienza
-        const [springBootResponse, charsResponse, peopleResponse, mongoDbResponse] = await Promise.all([
+        const [springBootResponse, charsResponse, peopleResponse, staffResponse, mongoDbResponse] = await Promise.all([
             springBootRequest,
             springBootCharsRequest,
             springBootPeopleRequest,
+            springBootStaffRequest,
             mongoDbRequest
         ]);
 
         const animeData = springBootResponse.data;
         const charactersData = charsResponse.data; // I dati dei personaggi ricevuti da Java
         const voiceActorsData = peopleResponse.data;
+        const staffData = staffResponse.data;
         const ratingsData = mongoDbResponse.data;
         const lingueDisponibili = [...new Set(voiceActorsData.map(actor => actor.language))].filter(Boolean).sort();
 
@@ -217,7 +223,8 @@ app.get('/anime/:id', async (req, res) => {
             anime: animeData,
             characters: charactersData,
             voiceActors: voiceActorsData, 
-            availableLanguages: lingueDisponibili, 
+            availableLanguages: lingueDisponibili,
+            staff: staffData, 
             ratings: recensioniReali,
             averageRating: averageRating
         });

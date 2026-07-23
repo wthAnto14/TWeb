@@ -14,4 +14,11 @@ public interface PersonRepository extends JpaRepository<Person, Long> {
                    "INNER JOIN person_voice_works pvw ON pd.person_mal_id = pvw.person_mal_id " +
                    "WHERE pvw.anime_mal_id = :animeId", nativeQuery = true)
     List<VoiceActor> findVoiceActorsByAnimeId(@Param("animeId") Long animeId);
+
+    // Unisce person_details a person_anime_works per estrarre lo staff tecnico
+    @Query(value = "SELECT pd.person_mal_id AS personMalId, pd.name AS name, pd.image_url AS imageUrl, paw.position AS position " +
+                   "FROM person_details pd " +
+                   "INNER JOIN person_anime_works paw ON pd.person_mal_id = paw.person_mal_id " +
+                   "WHERE paw.anime_mal_id = :animeId", nativeQuery = true)
+    List<StaffMember> findStaffByAnimeId(@Param("animeId") Long animeId);
 }
