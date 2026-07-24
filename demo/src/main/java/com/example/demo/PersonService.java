@@ -16,4 +16,8 @@ public class PersonService {
     public List<StaffMember> getStaffByAnimeId(Long animeId) {
         return personRepository.findStaffByAnimeId(animeId);
     }
+
+    public List<String> getAllLanguages() {
+        return personRepository.findAllDistinctLanguages();
+    }
 }
