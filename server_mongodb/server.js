@@ -75,23 +75,23 @@ app.get('/api/users/:username', async (req, res) => {
     try {
         const username = req.params.username;
 
-        // .lean() evita che Mongoose sostituisca 'id' con l'_id di MongoDB
         const profileData = await Profile.findOne({ username: username }).lean();
-
         if (!profileData) {
             return res.status(404).json({ error: "Utente non trovato" });
         }
 
-        // Cerchiamo gli anime preferiti usando .lean()
-        const favsData = await Fav.find({
-            username: username,
-            fav_type: 'anime'
-        }).limit(20).lean();
+        // Rimuoviamo il filtro fav_type per prenderli TUTTI (limite a 50 per evitare lag)
+        const favsData = await Fav.find({ username: username }).limit(50).lean();
 
-        // Ora f.id leggerà direttamente la colonna 'id' reale (es. 20, 1535, ecc.)
-        const favoritesFormattati = favsData.map(f => ({
-            anime_id: f.id
-        }));
+        // Raggruppiamo i preferiti nelle 4 categorie del DB
+        const categorizedFavorites = { anime: [], characters: [], people: [], companies: [] };
+
+        favsData.forEach(f => {
+            if (f.fav_type === 'anime') categorizedFavorites.anime.push({ id: f.id });
+            else if (f.fav_type === 'character') categorizedFavorites.characters.push({ id: f.id });
+            else if (f.fav_type === 'people') categorizedFavorites.people.push({ id: f.id });
+            else if (f.fav_type === 'company') categorizedFavorites.companies.push({ id: f.id });
+        });
 
         res.json({
             profile: {
@@ -103,7 +103,7 @@ app.get('/api/users/:username', async (req, res) => {
                 days_watched: profileData.days_watched || profileData.watching || 0,
                 mean_score: profileData.mean_score || profileData.score || 0
             },
-            favorites: favoritesFormattati,
+            favorites: categorizedFavorites,
             statistics: []
         });
     } catch (error) {

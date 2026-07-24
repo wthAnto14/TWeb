@@ -195,42 +195,60 @@ app.get('/api/anime/letter/:letter', async (req, res) => {
 app.get('/profile/:username', async (req, res) => {
     try {
         const username = req.params.username;
-        
-        // 1. Recupera i dati da MongoDB (porta 3001)
         const response = await axios.get(`http://127.0.0.1:3001/api/users/${username}`);
         const userData = response.data;
 
-        // 2. Recupera i dettagli di ciascun anime da Spring Boot (porta 8080)
-        const enrichedFavorites = await Promise.all(
-            (userData.favorites || []).map(async (fav) => {
-                const animeId = fav.anime_id;
-                try {
-                    const animeRes = await axios.get(`http://127.0.0.1:8080/api/anime/${animeId}`);
-                    return {
-                        anime_id: animeId,
-                        title: animeRes.data.title || animeRes.data.mainTitle || `Anime #${animeId}`,
-                        image: animeRes.data.imageUrl || animeRes.data.image || null
-                    };
-                } catch (err) {
-                    return {
-                        anime_id: animeId,
-                        title: `Anime #${animeId}`,
-                        image: null
-                    };
-                }
-            })
-        );
+        // Funzione potenziata per recuperare i dettagli da Spring Boot
+        const enrichFavorites = async (list, endpoints) => {
+            return await Promise.all((list || []).map(async (item) => {
+                // Prova prima l'endpoint principale (es. characters), se fallisce prova l'alternativa (es. character)
+                for (const endpoint of endpoints) {
+                    try {
+                        const res = await axios.get(`http://127.0.0.1:8080/api/${endpoint}/${item.id}`);
+                        const data = res.data;
+                        
+                        // Cerca il nome provando tutte le proprietà tipiche usate in Spring Boot
+                        const name = data.name || data.characterName || data.personName || data.full_name || data.title || data.mainTitle;
+                        const image = data.imageUrl || data.image || data.image_url || null;
 
-        // 3. Renderizza la vista profile.handlebars
+                        if (name) {
+                            return { id: item.id, title: name, image: image };
+                        }
+                    } catch (err) {
+                        // Se l'endpoint fallisce, il ciclo prosegue con l'alternativa
+                    }
+                }
+                
+                // Se tutti gli endpoint falliscono
+                console.error(`Impossibile recuperare i dati per ID ${item.id} da Spring Boot`);
+                return { id: item.id, title: `Dato Mancante (ID: ${item.id})`, image: null };
+            }));
+        };
+
+        // Arricchimento in parallelo coprendo sia plurali che singolari
+        const enrichedAnime = await enrichFavorites(userData.favorites.anime, ['anime']);
+        const enrichedCharacters = await enrichFavorites(userData.favorites.characters, ['characters', 'character', 'personaggi']);
+        const enrichedPeople = await enrichFavorites(userData.favorites.people, ['people', 'person', 'persons', 'persone']);
+        
+        const rawCompanies = (userData.favorites.companies || []).map(c => ({ 
+            id: c.id, 
+            title: `Compagnia ID: ${c.id}`, 
+            image: null 
+        }));
+
         res.render('profile', {
             title: `Profilo Utente - ${username}`,
             profile: userData.profile,
-            favorites: enrichedFavorites,
-            statistics: userData.statistics
+            favorites: {
+                anime: enrichedAnime,
+                characters: enrichedCharacters,
+                people: enrichedPeople,
+                companies: rawCompanies
+            }
         });
     } catch (error) {
         console.error("Errore nel caricamento del profilo:", error.message);
-        res.status(404).send("<h1>Utente non trovato</h1><p>Il profilo richiesto non esiste o il server MongoDB è disconnesso.</p>");
+        res.status(404).send("<h1>Utente non trovato</h1>");
     }
 });
 

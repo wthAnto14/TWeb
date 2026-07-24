@@ -54,33 +54,106 @@
 
 <div class="col-lg-8">
     <div class="card shadow-sm border-0 h-100">
-        <div class="card-header bg-white border-bottom pt-3 pb-3">
-            <h5 class="fw-bold mb-0 text-danger"><i class="bi bi-heart-fill me-2"></i>Anime Preferiti</h5>
+        <div class="card-header bg-white border-bottom pt-3 pb-0">
+            <h5 class="fw-bold text-dark mb-3"><i class="bi bi-star-fill text-warning me-2"></i>I Miei Preferiti</h5>
+            <ul class="nav nav-tabs border-bottom-0" id="favTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active fw-bold text-danger pb-2" data-bs-toggle="tab" data-bs-target="#fav-anime" type="button" role="tab">
+                        <i class="bi bi-tv me-1"></i>Anime
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link fw-bold text-primary pb-2" data-bs-toggle="tab" data-bs-target="#fav-chars" type="button" role="tab">
+                        <i class="bi bi-person-hearts me-1"></i>Personaggi
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link fw-bold text-success pb-2" data-bs-toggle="tab" data-bs-target="#fav-people" type="button" role="tab">
+                        <i class="bi bi-mic me-1"></i>Persone
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link fw-bold text-secondary pb-2" data-bs-toggle="tab" data-bs-target="#fav-companies" type="button" role="tab">
+                        <i class="bi bi-building me-1"></i>Compagnie
+                    </button>
+                </li>
+            </ul>
         </div>
-        <div class="card-body p-4">
-            {{#if favorites.length}}
-                <div class="row row-cols-2 row-cols-md-3 g-3">
-                    {{#each favorites}}
-                        <div class="col">
-                            <a href="/anime/{{this.anime_id}}" class="text-decoration-none">
-                                <div class="card h-100 border text-center p-3 hover-shadow transition-all bg-light">
-                                    {{#if this.image}}
-                                        <img src="{{this.image}}" alt="{{this.title}}" class="card-img-top rounded mb-2" style="height: 110px; object-fit: cover;">
-                                    {{else}}
-                                        <i class="bi bi-tv display-6 text-secondary mb-2"></i>
-                                    {{/if}} <h6 class="text-dark fw-bold mb-1 text-truncate" title="{{this.title}}">{{this.title}}</h6>
-                                    <small class="text-primary">Apri Scheda <i class="bi bi-arrow-right"></i></small>
+        
+        <div class="card-body p-4 bg-light">
+            <div class="tab-content" id="favTabsContent">
+                
+                <div class="tab-pane fade show active" id="fav-anime" role="tabpanel">
+                    {{#if favorites.anime.length}}
+                        <div class="row row-cols-2 row-cols-md-3 g-3">
+                            {{#each favorites.anime}}
+                                <div class="col">
+                                    <a href="/anime/{{this.id}}" class="text-decoration-none">
+                                        <div class="card h-100 border text-center p-3 hover-shadow bg-white rounded">
+                                            {{#if this.image}}<img src="{{this.image}}" alt="" class="rounded mb-2" style="height: 100px; object-fit: cover;">{{else}}<i class="bi bi-tv display-6 text-muted mb-2"></i>{{/if}}
+                                            <h6 class="text-dark fw-bold mb-0 text-truncate" title="{{this.title}}">{{this.title}}</h6>
+                                        </div>
+                                    </a>
                                 </div>
-                            </a>
+                            {{/each}}
                         </div>
-                    {{/each}}
+                    {{else}}
+                        <p class="text-muted text-center py-4 mb-0">Nessun anime preferito.</p>
+                    {{/if}}
                 </div>
-            {{else}}
-                <div class="text-center py-5">
-                    <i class="bi bi-heartbreak text-muted display-4"></i>
-                    <p class="text-muted mt-3 mb-0">Nessun anime tra i preferiti.</p>
+
+                <div class="tab-pane fade" id="fav-chars" role="tabpanel">
+                    {{#if favorites.characters.length}}
+                        <div class="row row-cols-2 row-cols-md-3 g-3">
+                            {{#each favorites.characters}}
+                                <div class="col">
+                                    <div class="card h-100 border text-center p-3 bg-white rounded">
+                                        {{#if this.image}}<img src="{{this.image}}" alt="" class="rounded-circle mx-auto mb-2" style="height: 65px; width: 65px; object-fit: cover;">{{else}}<i class="bi bi-person display-6 text-muted mb-2"></i>{{/if}}
+                                        <h6 class="text-dark fw-bold mb-0 text-truncate" title="{{this.title}}">{{this.title}}</h6>
+                                    </div>
+                                </div>
+                            {{/each}}
+                        </div>
+                    {{else}}
+                        <p class="text-muted text-center py-4 mb-0">Nessun personaggio salvato.</p>
+                    {{/if}}
                 </div>
-            {{/if}}
+
+                <div class="tab-pane fade" id="fav-people" role="tabpanel">
+                    {{#if favorites.people.length}}
+                        <div class="row row-cols-2 row-cols-md-3 g-3">
+                            {{#each favorites.people}}
+                                <div class="col">
+                                    <div class="card h-100 border text-center p-3 bg-white rounded">
+                                        {{#if this.image}}<img src="{{this.image}}" alt="" class="rounded-circle mx-auto mb-2" style="height: 65px; width: 65px; object-fit: cover;">{{else}}<i class="bi bi-mic display-6 text-muted mb-2"></i>{{/if}}
+                                        <h6 class="text-dark fw-bold mb-0 text-truncate" title="{{this.title}}">{{this.title}}</h6>
+                                    </div>
+                                </div>
+                            {{/each}}
+                        </div>
+                    {{else}}
+                        <p class="text-muted text-center py-4 mb-0">Nessun membro dello staff o doppiatore salvato.</p>
+                    {{/if}}
+                </div>
+
+                <div class="tab-pane fade" id="fav-companies" role="tabpanel">
+                    {{#if favorites.companies.length}}
+                        <div class="row row-cols-2 row-cols-md-3 g-3">
+                            {{#each favorites.companies}}
+                                <div class="col">
+                                    <div class="card h-100 border text-center p-3 bg-white rounded">
+                                        <i class="bi bi-building display-6 text-secondary mb-2"></i>
+                                        <h6 class="text-dark fw-bold mb-0">{{this.title}}</h6>
+                                    </div>
+                                </div>
+                            {{/each}}
+                        </div>
+                    {{else}}
+                        <p class="text-muted text-center py-4 mb-0">Nessuna compagnia salvata.</p>
+                    {{/if}}
+                </div>
+
+            </div>
         </div>
     </div>
 </div>
