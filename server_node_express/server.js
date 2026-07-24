@@ -145,7 +145,9 @@ app.get('/api/anime/search', async (req, res) => {
         }
         
         // Passiamo la query al server Java
-        const response = await axios.get(`http://127.0.0.1:8080/api/anime/search?query=${searchQuery}`);
+        const response = await axios.get(`http://127.0.0.1:8080/api/anime/search`, {
+            params: { query: searchQuery }
+        });
         res.json(response.data);
     } catch (error) {
         console.error("Errore di comunicazione per la ricerca:", error.message);
