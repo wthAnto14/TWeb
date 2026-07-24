@@ -13,26 +13,17 @@ mongoose.connect('mongodb://127.0.0.1:27017/tweb_anime_db')
     .then(() => console.log('Connesso con successo a MongoDB!'))
     .catch(err => console.error('Errore di connessione a MongoDB:', err));
 
-// Definiamo lo Schema per poter interrogare la collezione dei profili
-const profileSchema = new mongoose.Schema({
-    username: String,
-    gender: String,
-    birthday: String,
-    location: String,
-    joined: String,
-    watching: Number,
-    completed: Number,
-    on_hold: Number,
-    dropped: Number,
-    plan_to_watch: Number
-});
+// --- SCHEMI E MODELLI PROFILI E PREFERITI ---
+// { strict: false } permette a Mongoose di leggere tutti i campi presenti su MongoDB senza filtrarli
+const profileSchema = new mongoose.Schema({}, { strict: false });
+const Profile = mongoose.model('Profile', profileSchema, 'profiles');
 
-const Profile = mongoose.model('Profile', profileSchema);
+const favSchema = new mongoose.Schema({}, { strict: false });
+const Fav = mongoose.model('Fav', favSchema, 'favs');
 
-// Nuova rotta per leggere i profili
+// Rotta per leggere i primi 100 profili
 app.get('/api/profiles', async (req, res) => {
     try {
-        // Limitiamo a 100 risultati per evitare di appesantire il browser durante i test
         const profiles = await Profile.find().limit(100);
         res.json(profiles);
     } catch (error) {
@@ -47,8 +38,7 @@ const ratingSchema = new mongoose.Schema({
     anime_id: { type: Number, required: true }, 
     rating: { type: Number, required: true },
     reviewText: { type: String }
-}, { strict: false }); // <-- Questo comando disattiva il blocco delle colonne non dichiarate
-// Forza la lettura sulla collezione "Ratings"
+}, { strict: false });
 const Rating = mongoose.model('rating', ratingSchema, 'ratings');
 
 // --- ROTTA PER RECUPERARE LE RECENSIONI DI UN ANIME ---
@@ -57,7 +47,7 @@ app.get('/api/ratings/anime/:id', async (req, res) => {
         const idDaCercare = Number(req.params.id);
         
         // 1. Cerchiamo usando più nomi colonna possibili (per coprire le varianti dei CSV)
-        // 2. Usiamo .limit(30) per mostrare solo le prime 30 ed evitare che il browser esploda
+        // 2. Usiamo .limit(5) per mostrare solo le prime 5 recensioni
         const ratingsDB = await Rating.find({
             $or: [
                 { anime_id: idDaCercare },
@@ -68,11 +58,8 @@ app.get('/api/ratings/anime/:id', async (req, res) => {
         
         // 3. Mappiamo i dati usando ESATTAMENTE i nomi che Handlebars si aspetta
         const ratingsFormattati = ratingsDB.map(r => ({
-            // Se non hai la colonna username nel CSV ratings, usiamo direttamente il user_id
             username: r.username || r.profile || r.user_id || 'Utente_Sconosciuto',
-            // Prende il voto a prescindere da come si chiama la colonna
             rating: r.rating || r.score || 0, 
-            // Prende il testo della recensione
             reviewText: r.reviewText || r.text || r.comment || "Recensione rilasciata senza un commento testuale."
         }));
 
@@ -83,27 +70,41 @@ app.get('/api/ratings/anime/:id', async (req, res) => {
     }
 });
 
-// --- ROTTA PER LEGGERE IL PROFILO DEL SINGOLO UTENTE ---
+// --- ROTTA UTENTE COMPLETA (PROFILO + PREFERITI ANIME) ---
 app.get('/api/users/:username', async (req, res) => {
     try {
-        const userParam = req.params.username;
-        
-        // Cerchiamo l'utente sia per username testuale che per ID numerico
-        const profileData = await Profile.findOne({ 
-            $or: [ 
-                { username: userParam }, 
-                { user_id: Number(userParam) || -1 } 
-            ]
-        });
+        const username = req.params.username;
+
+        // .lean() evita che Mongoose sostituisca 'id' con l'_id di MongoDB
+        const profileData = await Profile.findOne({ username: username }).lean();
 
         if (!profileData) {
             return res.status(404).json({ error: "Utente non trovato" });
         }
 
+        // Cerchiamo gli anime preferiti usando .lean()
+        const favsData = await Fav.find({
+            username: username,
+            fav_type: 'anime'
+        }).limit(20).lean();
+
+        // Ora f.id leggerà direttamente la colonna 'id' reale (es. 20, 1535, ecc.)
+        const favoritesFormattati = favsData.map(f => ({
+            anime_id: f.id
+        }));
+
         res.json({
-            profile: profileData,
-            favorites: [], // Predisposti per i prossimi CSV
-            statistics: [] // Predisposti per i prossimi CSV
+            profile: {
+                username: profileData.username,
+                joined: profileData.joined || null,
+                location: profileData.location || null,
+                gender: profileData.gender || null,
+                birthday: profileData.birthday || null,
+                days_watched: profileData.days_watched || profileData.watching || 0,
+                mean_score: profileData.mean_score || profileData.score || 0
+            },
+            favorites: favoritesFormattati,
+            statistics: []
         });
     } catch (error) {
         console.error("Errore nel recupero dell'utente:", error.message);

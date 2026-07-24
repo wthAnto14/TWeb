@@ -168,6 +168,49 @@ app.get('/api/anime/letter/:letter', async (req, res) => {
     }
 });
 
+// Rotta Frontend: Scheda Profilo Utente
+app.get('/profile/:username', async (req, res) => {
+    try {
+        const username = req.params.username;
+        
+        // 1. Recupera i dati da MongoDB (porta 3001)
+        const response = await axios.get(`http://127.0.0.1:3001/api/users/${username}`);
+        const userData = response.data;
+
+        // 2. Recupera i dettagli di ciascun anime da Spring Boot (porta 8080)
+        const enrichedFavorites = await Promise.all(
+            (userData.favorites || []).map(async (fav) => {
+                const animeId = fav.anime_id;
+                try {
+                    const animeRes = await axios.get(`http://127.0.0.1:8080/api/anime/${animeId}`);
+                    return {
+                        anime_id: animeId,
+                        title: animeRes.data.title || animeRes.data.mainTitle || `Anime #${animeId}`,
+                        image: animeRes.data.imageUrl || animeRes.data.image || null
+                    };
+                } catch (err) {
+                    return {
+                        anime_id: animeId,
+                        title: `Anime #${animeId}`,
+                        image: null
+                    };
+                }
+            })
+        );
+
+        // 3. Renderizza la vista profile.handlebars
+        res.render('profile', {
+            title: `Profilo Utente - ${username}`,
+            profile: userData.profile,
+            favorites: enrichedFavorites,
+            statistics: userData.statistics
+        });
+    } catch (error) {
+        console.error("Errore nel caricamento del profilo:", error.message);
+        res.status(404).send("<h1>Utente non trovato</h1><p>Il profilo richiesto non esiste o il server MongoDB è disconnesso.</p>");
+    }
+});
+
 /**
  * Rotta per la pagina di dettaglio di un singolo anime.
  * Aggrega i dati statici dell'anime, i personaggi (Spring Boot) e le recensioni (MongoDB).
