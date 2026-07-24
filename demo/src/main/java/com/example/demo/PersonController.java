@@ -22,4 +22,9 @@ public class PersonController {
     public ResponseEntity<List<StaffMember>> getStaffByAnimeId(@PathVariable Long animeId) {
         return ResponseEntity.ok(personService.getStaffByAnimeId(animeId));
     }
+
+    @GetMapping("/languages")
+    public ResponseEntity<List<String>> getAllLanguages() {
+        return ResponseEntity.ok(personService.getAllLanguages());
+    }
 }

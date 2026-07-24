@@ -59,4 +59,25 @@ public class AnimeController {
         List<AnimeDetails> results = animeService.searchAnimeByTitle(query);
         return ResponseEntity.ok(results);
     }
+
+    @GetMapping("/genres")
+    public ResponseEntity<List<String>> getAllGenres() {
+        return ResponseEntity.ok(animeService.getAllGenres());
+    }
+
+    /**
+     * ENDPOINT: Filtra gli anime per generi e lingue
+     * Risponde a: GET http://localhost:8080/api/anime/filter?genres=Horror,Fantasy&lang=Italiano
+     */
+    @GetMapping("/filter")
+    public ResponseEntity<Page<AnimeDetails>> filterAnime(
+            @RequestParam(defaultValue = "") String genres,
+            @RequestParam(defaultValue = "") String lang,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+
+        // Non passiamo più 'letter'
+        Page<AnimeDetails> animePage = animeService.filterAnime(genres, lang, page, size);
+        return ResponseEntity.ok(animePage);
+    }
 }

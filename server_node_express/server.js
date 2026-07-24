@@ -74,8 +74,31 @@ const swaggerDocument = {
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 // --- ROTTE DEL FRONTEND (HANDLEBARS) ---
-app.get('/', (req, res) => {
-    res.render('home', { title: 'Anime Database - TWEB Project' });
+app.get('/', async (req, res) => {
+    try {
+        // Interroghiamo Spring Boot per le liste uniche
+        const requestGeneri = axios.get('http://127.0.0.1:8080/api/anime/genres');
+        const requestLingue = axios.get('http://127.0.0.1:8080/api/people/languages');
+
+        // Eseguiamo le chiamate in parallelo
+        const [rispostaGeneri, rispostaLingue] = await Promise.all([requestGeneri, requestLingue]);
+
+        res.render('home', {
+            title: 'Anime Database - TWEB Project',
+            allGenres: rispostaGeneri.data,
+            allLanguages: rispostaLingue.data
+        });
+
+    } catch (error) {
+        console.error("Errore nel recupero dei filtri dinamici:", error.message);
+
+        // Fallback: carica la home con liste vuote in caso di errore del backend
+        res.render('home', {
+            title: 'Anime Database - TWEB Project',
+            allGenres: [],
+            allLanguages: []
+        });
+    }
 });
 
 /**
@@ -277,6 +300,20 @@ app.get('/anime/:id', async (req, res) => {
     } catch (error) {
         console.error("Errore nel recupero dei dettagli aggregati:", error.message);
         res.status(500).send("<h1>Errore 500</h1><p>Impossibile aggregare i dati statici e dinamici per questo anime.</p>");
+    }
+});
+
+// ROTTA API: Filtro per generi e lingue (senza più la lettera)
+app.get('/api/anime/filter', async (req, res) => {
+    try {
+        const { page = 0, size = 20, genres = '', lang = '' } = req.query;
+
+        // Chiamata a Spring Boot solo con generi e lingua
+        const response = await axios.get(`http://127.0.0.1:8080/api/anime/filter?page=${page}&size=${size}&genres=${encodeURIComponent(genres)}&lang=${encodeURIComponent(lang)}`);
+        res.json(response.data);
+    } catch (error) {
+        console.error("Errore filtro:", error.message);
+        res.status(500).json({ error: "Errore durante il filtraggio nel backend Java" });
     }
 });
 

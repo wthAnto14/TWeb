@@ -21,4 +21,7 @@ public interface PersonRepository extends JpaRepository<Person, Long> {
                    "INNER JOIN person_anime_works paw ON pd.person_mal_id = paw.person_mal_id " +
                    "WHERE paw.anime_mal_id = :animeId", nativeQuery = true)
     List<StaffMember> findStaffByAnimeId(@Param("animeId") Long animeId);
+
+    @Query(value = "SELECT DISTINCT language FROM person_voice_works WHERE language IS NOT NULL AND TRIM(language) != '' ORDER BY language", nativeQuery = true)
+    List<String> findAllDistinctLanguages();
 }
