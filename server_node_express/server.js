@@ -230,11 +230,7 @@ app.get('/profile/:username', async (req, res) => {
         const enrichedCharacters = await enrichFavorites(userData.favorites.characters, ['characters', 'character', 'personaggi']);
         const enrichedPeople = await enrichFavorites(userData.favorites.people, ['people', 'person', 'persons', 'persone']);
         
-        const rawCompanies = (userData.favorites.companies || []).map(c => ({ 
-            id: c.id, 
-            title: `Compagnia ID: ${c.id}`, 
-            image: null 
-        }));
+        const enrichedCompanies = await enrichFavorites(userData.favorites.companies, ['companies', 'company']);
 
         res.render('profile', {
             title: `Profilo Utente - ${username}`,
@@ -243,7 +239,7 @@ app.get('/profile/:username', async (req, res) => {
                 anime: enrichedAnime,
                 characters: enrichedCharacters,
                 people: enrichedPeople,
-                companies: rawCompanies
+                companies: enrichedCompanies
             }
         });
     } catch (error) {

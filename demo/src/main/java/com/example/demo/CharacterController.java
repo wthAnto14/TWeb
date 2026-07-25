@@ -29,4 +29,11 @@ public class CharacterController {
         List<Character> characters = characterService.getCharactersByAnimeId(animeId);
         return ResponseEntity.ok(characters);
     }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<Character> getCharacterById(@PathVariable long id) {
+        return characterService.getCharacterById(id)
+        .map(ResponseEntity::ok)
+        .orElse(ResponseEntity.notFound().build());
+}
 }

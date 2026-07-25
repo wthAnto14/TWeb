@@ -27,4 +27,11 @@ public class PersonController {
     public ResponseEntity<List<String>> getAllLanguages() {
         return ResponseEntity.ok(personService.getAllLanguages());
     }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<Person> getPersonById(@PathVariable long id) {
+        return personService.getPersonById(id)
+        .map(ResponseEntity::ok)
+        .orElse(ResponseEntity.notFound().build());
+}
 }
