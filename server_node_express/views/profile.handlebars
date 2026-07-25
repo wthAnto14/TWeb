@@ -103,21 +103,23 @@
                 </div>
 
                 <div class="tab-pane fade" id="fav-chars" role="tabpanel">
-                    {{#if favorites.characters.length}}
-                        <div class="row row-cols-2 row-cols-md-3 g-3">
-                            {{#each favorites.characters}}
-                                <div class="col">
-                                    <div class="card h-100 border text-center p-3 bg-white rounded">
-                                        {{#if this.image}}<img src="{{this.image}}" alt="" class="rounded-circle mx-auto mb-2" style="height: 65px; width: 65px; object-fit: cover;">{{else}}<i class="bi bi-person display-6 text-muted mb-2"></i>{{/if}}
-                                        <h6 class="text-dark fw-bold mb-0 text-truncate" title="{{this.title}}">{{this.title}}</h6>
-                                    </div>
+                                    {{#if favorites.characters.length}}
+                                        <div class="row row-cols-2 row-cols-md-3 g-3">
+                                            {{#each favorites.characters}}
+                                                <div class="col">
+                                                    <a href="/characters/{{this.id}}" class="text-decoration-none">
+                                                        <div class="card h-100 border text-center p-3 bg-white rounded hover-shadow transition-all">
+                                                            {{#if this.image}}<img src="{{this.image}}" alt="" class="rounded-circle mx-auto mb-2" style="height: 65px; width: 65px; object-fit: cover;">{{else}}<i class="bi bi-person display-6 text-muted mb-2"></i>{{/if}}
+                                                            <h6 class="text-dark fw-bold mb-0 text-truncate" title="{{this.title}}">{{this.title}}</h6>
+                                                        </div>
+                                                    </a>
+                                                </div>
+                                            {{/each}}
+                                        </div>
+                                    {{else}}
+                                        <p class="text-muted text-center py-4 mb-0">Nessun personaggio salvato.</p>
+                                    {{/if}}
                                 </div>
-                            {{/each}}
-                        </div>
-                    {{else}}
-                        <p class="text-muted text-center py-4 mb-0">Nessun personaggio salvato.</p>
-                    {{/if}}
-                </div>
 
                 <div class="tab-pane fade" id="fav-people" role="tabpanel">
                     {{#if favorites.people.length}}
