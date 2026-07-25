@@ -18,7 +18,6 @@ public class CharacterController {
     @Autowired
     private CharacterService characterService;
 
-    // AGGIORNATO: Ora accetta un parametro opzionale "letter" per la barra alfabetica
     @GetMapping
     public Page<Character> getAllCharacters(
             @RequestParam(required = false) String letter,
@@ -42,6 +41,13 @@ public class CharacterController {
         List<Character> characters = characterService.getCharactersByAnimeId(animeId);
         return ResponseEntity.ok(characters);
     }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<Character> getCharacterById(@PathVariable long id) {
+        return characterService.getCharacterById(id)
+        .map(ResponseEntity::ok)
+        .orElse(ResponseEntity.notFound().build());
+}
 
     // NUOVA ROTTA: Restituisce tutti i dettagli completi per la pagina del singolo personaggio
     @GetMapping("/{id}/details")

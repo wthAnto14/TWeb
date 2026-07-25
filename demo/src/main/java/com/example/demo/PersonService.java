@@ -3,6 +3,7 @@ package com.example.demo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class PersonService {
@@ -20,4 +21,8 @@ public class PersonService {
     public List<String> getAllLanguages() {
         return personRepository.findAllDistinctLanguages();
     }
+
+    public Optional<Person> getPersonById(long id) {
+    return personRepository.findById(id);
+}
 }
