@@ -79,35 +79,38 @@
         <div class="tab-content" id="castTabsContent">
             
             <div class="tab-pane fade show active" id="characters-pane" role="tabpanel" aria-labelledby="characters-tab" tabindex="0">
-                {{#if characters.length}}
-                    <div class="row g-3">
-                        {{#each characters}}
-                            <div class="col-6 col-sm-4 col-md-3 col-lg-2">
-                                <div class="card h-100 text-center border-0 bg-light shadow-xs d-flex flex-column justify-content-between p-3 rounded">
-                                    <div class="d-flex flex-column align-items-center">
-                                        {{#if this.image}}
-                                            <img src="{{this.image}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: cover;">
-                                        {{else if this.imageUrl}}
-                                            <img src="{{this.imageUrl}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: cover;">
-                                        {{else}}
-                                            <div class="rounded-circle bg-secondary-subtle d-flex align-items-center justify-content-center mb-2 shadow-sm" style="width: 65px; height: 65px;">
-                                                <i class="bi bi-person fs-3 text-secondary"></i>
-                                            </div>
-                                        {{/if}}
-                                        <h6 class="fw-bold text-dark mb-1 text-truncate w-100">{{this.name}}</h6>
-                                        <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1 small-font">CAST</span>
-                                    </div>
+                            {{#if characters.length}}
+                                <div class="row g-3">
+                                    {{#each characters}}
+                                        <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                                            <!-- Aggiunto il link che avvolge l'intera card -->
+                                            <a href="/characters/{{this.characterMalId}}" class="text-decoration-none">
+                                                <div class="card h-100 text-center border-0 bg-light shadow-xs d-flex flex-column justify-content-between p-3 rounded hover-shadow transition-all">
+                                                    <div class="d-flex flex-column align-items-center">
+                                                        {{#if this.image}}
+                                                            <img src="{{this.image}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: cover;">
+                                                        {{else if this.imageUrl}}
+                                                            <img src="{{this.imageUrl}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: cover;">
+                                                        {{else}}
+                                                            <div class="rounded-circle bg-secondary-subtle d-flex align-items-center justify-content-center mb-2 shadow-sm" style="width: 65px; height: 65px;">
+                                                                <i class="bi bi-person fs-3 text-secondary"></i>
+                                                            </div>
+                                                        {{/if}}
+                                                        <h6 class="fw-bold text-dark mb-1 text-truncate w-100">{{this.name}}</h6>
+                                                        <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1 small-font">CAST</span>
+                                                    </div>
+                                                </div>
+                                            </a>
+                                        </div>
+                                    {{/each}}
                                 </div>
-                            </div>
-                        {{/each}}
-                    </div>
-                {{else}}
-                    <div class="text-center py-4 bg-light rounded border border-dashed">
-                        <i class="bi bi-person-slash text-muted display-6"></i>
-                        <p class="text-muted mt-2 mb-0">Nessun personaggio registrato per questo anime.</p>
-                    </div>
-                {{/if}}
-            </div>
+                            {{else}}
+                                <div class="text-center py-4 bg-light rounded border border-dashed">
+                                    <i class="bi bi-person-slash text-muted display-6"></i>
+                                    <p class="text-muted mt-2 mb-0">Nessun personaggio registrato per questo anime.</p>
+                                </div>
+                            {{/if}}
+                        </div>
 
             <div class="tab-pane fade" id="voice-actors-pane" role="tabpanel" aria-labelledby="voice-actors-tab" tabindex="0">
                 
@@ -239,9 +242,18 @@ document.addEventListener('DOMContentLoaded', () => {
 </div>
 
 <style>
-    .min-w-150 { min-w-width: 150px; }
-    .text-primary-light { color: #0d6efd; }
-    .text-light-muted { color: #adb5bd; }
-    .small-font { font-size: 0.75rem; }
-    .border-dashed { border-style: dashed !important; }
+    .min-w-150 { min-width: 150px; }
+        .text-primary-light { color: #0d6efd; }
+        .text-light-muted { color: #adb5bd; }
+        .small-font { font-size: 0.75rem; }
+        .border-dashed { border-style: dashed !important; }
+
+        /* Effetti animati per le card cliccabili */
+        .hover-shadow:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 .5rem 1.5rem rgba(0,0,0,.08)!important;
+        }
+        .transition-all {
+            transition: all 0.25s ease-in-out;
+        }
 </style>

@@ -83,7 +83,7 @@ app.get('/', async (req, res) => {
         // Eseguiamo le chiamate in parallelo
         const [rispostaGeneri, rispostaLingue] = await Promise.all([requestGeneri, requestLingue]);
 
-        res.render('home', {
+        res.render('anime', {
             title: 'Anime Database - TWEB Project',
             allGenres: rispostaGeneri.data,
             allLanguages: rispostaLingue.data
@@ -93,7 +93,7 @@ app.get('/', async (req, res) => {
         console.error("Errore nel recupero dei filtri dinamici:", error.message);
 
         // Fallback: carica la home con liste vuote in caso di errore del backend
-        res.render('home', {
+        res.render('anime', {
             title: 'Anime Database - TWEB Project',
             allGenres: [],
             allLanguages: []
@@ -113,7 +113,7 @@ app.get('/anime/letter/:letter', async (req, res) => {
     try {
         const response = await axios.get(`http://127.0.0.1:8080/api/anime/initial/${apiParam}`);
         
-        res.render('home', {
+        res.render('anime', {
             title: `Anime con iniziale '${letter}'`,
             animeList: response.data,
             activeLetter: letter === 'symbol' ? '#' : letter
@@ -332,6 +332,55 @@ app.get('/api/anime/filter', async (req, res) => {
     } catch (error) {
         console.error("Errore filtro:", error.message);
         res.status(500).json({ error: "Errore durante il filtraggio nel backend Java" });
+    }
+});
+
+// ==========================================
+// ROTTE PER I PERSONAGGI (Node chiama Java)
+// ==========================================
+
+// 1. Pagina Generale (Lista)
+app.get('/characters', async (req, res) => {
+    try {
+        const letter = req.query.letter || '';
+        const page = req.query.page || 0; // Prende la pagina dall'URL, default 0
+
+        const response = await fetch(`http://localhost:8080/api/characters?letter=${letter}&page=${page}`);
+        const data = await response.json();
+
+        res.render('characters', {
+            characters: data.content || data,
+            currentLetter: letter,
+            // Variabili per gestire la barra della paginazione
+            currentPage: (data.number || 0) + 1, // Spring Boot usa base 0, noi mostriamo 1, 2, 3...
+            prevPage: (data.number || 0) - 1,
+            nextPage: (data.number || 0) + 1,
+            isFirst: data.first,
+            isLast: data.last
+        });
+    } catch (error) {
+        console.error("Errore Node nel recupero personaggi:", error);
+        res.status(500).send("Errore server Node");
+    }
+});
+
+// 2. Dettaglio Personaggio
+app.get('/characters/:id', async (req, res) => {
+    try {
+        const charId = req.params.id;
+        const response = await fetch(`http://localhost:8080/api/characters/${charId}/details`);
+
+        if (!response.ok) {
+            return res.status(404).send("Personaggio non trovato nel database");
+        }
+
+        // Prende il pacchetto JSON preparato da Spring Boot (con info, nickname e anime)
+        const detailsData = await response.json();
+
+        res.render('character_detail', detailsData);
+    } catch (error) {
+        console.error("Errore Node nel recupero dettagli:", error);
+        res.status(500).send("Errore server Node");
     }
 });
 

@@ -41,13 +41,10 @@
                     <div class="offcanvas-body">
                         <ul class="navbar-nav justify-content-end flex-grow-1 pe-3">
                             <li class="nav-item mb-3">
-                                <a class="nav-link active" href="/"><i class="bi bi-house-door me-1"></i>Home</a>
+                                <a class="nav-link active" href="/"><i class="bi bi-film me-1"></i>Anime</a>
                             </li>
                             <li class="nav-item mb-3">
-                                <a class="nav-link" href="/anime"><i class="bi bi-film me-1"></i>Anime</a>
-                            </li>
-                            <li class="nav-item mb-3">
-                                <a class="nav-link" href="/personaggi"><i class="bi bi-people me-1"></i>Personaggi</a>
+                                <a class="nav-link" href="/characters"><i class="bi bi-people me-1"></i>Personaggi</a>
                             </li>
                             <li class="nav-item mb-3">
                                 <a class="nav-link" href="/doppiatori"><i class="bi bi-mic me-1"></i>Doppiatori</a>
@@ -72,6 +69,311 @@
         </div>
     </footer>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js">
+        let currentPage = 0;
+            const pageSize = 9;
+
+            // NUOVE VARIABILI PER LA PAGINAZIONE LOCALE
+            let currentLocalData = []; // Salverà i risultati della ricerca o della lettera
+            let isLocalMode = false;   // Indica se stiamo navigando nei dati locali
+
+            // Riferimenti agli elementi del DOM
+            const animeContainer = document.getElementById('animeContainer');
+            const statusMessage = document.getElementById('statusMessage');
+            const paginationContainer = document.getElementById('paginationContainer');
+            const prevPageBtn = document.getElementById('prevPageBtn');
+            const nextPageBtn = document.getElementById('nextPageBtn');
+            const currentPageNum = document.getElementById('currentPageNum');
+            const searchInput = document.getElementById('searchInput');
+            const searchBtn = document.getElementById('searchBtn');
+            const letterButtons = document.querySelectorAll('.letter-btn');
+
+            // NUOVA FUNZIONE: Mostra solo 9 elementi alla volta dalla memoria locale
+            function renderLocalPage() {
+                paginationContainer.classList.remove('d-none'); // Riattiviamo la barra
+
+                const startIndex = currentPage * pageSize;
+                const endIndex = startIndex + pageSize;
+
+                // Estraiamo solo i 9 anime che ci servono per questa pagina
+                const pageData = currentLocalData.slice(startIndex, endIndex);
+                renderAnimeCards(pageData);
+
+                // Aggiorniamo i bottoni Precedente/Successivo manualmente
+                currentPageNum.innerText = currentPage + 1;
+                prevPageBtn.disabled = (currentPage === 0);
+                nextPageBtn.disabled = (endIndex >= currentLocalData.length);
+            }
+
+            // Funzione principale: carica anime paginati dal backend (Home o Filtri)
+            async function loadAnimeData(page) {
+                isLocalMode = false; // Disattiviamo la modalità locale
+                statusMessage.classList.remove('d-none');
+                animeContainer.innerHTML = '';
+                paginationContainer.classList.remove('d-none');
+
+                const urlParams = new URLSearchParams(window.location.search);
+                const genres = urlParams.get('genres') || '';
+                const lang = urlParams.get('lang') || '';
+
+                let fetchUrl = `/api/anime?page=${page}&size=${pageSize}`;
+                if (genres || lang) {
+                    fetchUrl = `/api/anime/filter?page=${page}&size=${pageSize}&genres=${encodeURIComponent(genres)}&lang=${encodeURIComponent(lang)}&letter=`;
+                }
+
+                try {
+                    const response = await fetch(fetchUrl);
+                    if (!response.ok) throw new Error('Risposta di rete non valida');
+
+                    const data = await response.json();
+                    statusMessage.classList.add('d-none');
+
+                    if (data.content && data.content.length > 0) {
+                        renderAnimeCards(data.content);
+                        updatePaginationControls(data);
+                    } else {
+                        showEmptyState("Nessun record trovato per i parametri inseriti.");
+                        paginationContainer.classList.add('d-none');
+                    }
+                } catch (error) {
+                    console.error('Errore:', error);
+                    statusMessage.classList.add('d-none');
+                    showErrorState("Errore di comunicazione: verifica che i server siano attivi.");
+                }
+            }
+
+            // AGGIORNATA: Ricerca per iniziale con paginazione locale
+            async function loadAnimeByLetter(letter) {
+                if (letter === 'ALL') {
+                    searchInput.value = '';
+                    currentPage = 0;
+                    loadAnimeData(0);
+                    return;
+                }
+
+                isLocalMode = true; // Attiviamo la modalità locale
+                statusMessage.classList.remove('d-none');
+                animeContainer.innerHTML = '';
+                paginationContainer.classList.add('d-none');
+
+                try {
+                    const encodedLetter = encodeURIComponent(letter);
+                    const response = await fetch(`/api/anime/letter/${encodedLetter}`);
+                    if (!response.ok) throw new Error('Errore di recupero');
+
+                    currentLocalData = await response.json();
+                    statusMessage.classList.add('d-none');
+
+                    if (currentLocalData && currentLocalData.length > 0) {
+                        currentPage = 0;
+                        renderLocalPage(); // Chiamiamo il rendering ritagliato!
+                    } else {
+                        showEmptyState(`Nessun anime trovato con iniziale "${letter}".`);
+                    }
+                } catch (error) {
+                    console.error('Errore:', error);
+                    statusMessage.classList.add('d-none');
+                    showErrorState("Errore nel recupero degli anime per la lettera selezionata.");
+                }
+            }
+
+            // AGGIORNATA: Ricerca testuale con paginazione locale
+            async function performSearch() {
+                const query = searchInput.value.trim();
+
+                if (!query) {
+                    setActiveLetterButton('ALL');
+                    currentPage = 0;
+                    loadAnimeData(0);
+                    return;
+                }
+
+                setActiveLetterButton(null);
+                isLocalMode = true; // Attiviamo la modalità locale
+                statusMessage.classList.remove('d-none');
+                animeContainer.innerHTML = '';
+                paginationContainer.classList.add('d-none');
+
+                try {
+                    const response = await fetch(`/api/anime/search?q=${encodeURIComponent(query)}`);
+                    if (!response.ok) throw new Error('Errore di rete');
+
+                    currentLocalData = await response.json();
+                    statusMessage.classList.add('d-none');
+
+                    if (currentLocalData && currentLocalData.length > 0) {
+                        currentPage = 0;
+                        renderLocalPage(); // Chiamiamo il rendering ritagliato!
+                    } else {
+                        showEmptyState(`Nessun anime trovato contenente la parola "${query}".`);
+                    }
+                } catch (error) {
+                    console.error('Errore:', error);
+                    statusMessage.classList.add('d-none');
+                    showErrorState("Errore durante l'esecuzione della ricerca.");
+                }
+            }
+
+            // Trasforma la stringa JSON dei generi in array
+            function parseGenres(genresData) {
+                if (!genresData) return [];
+                if (Array.isArray(genresData)) return genresData;
+                if (typeof genresData === 'string') {
+                    return genresData
+                    .replace(/[\[\]']/g, '')
+                    .split(',')
+                    .map(g => g.trim())
+                    .filter(g => g.length > 0);
+                }
+                return [];
+            }
+
+            // Rendering dinamico delle card (Identico a prima, non genera loop infiniti)
+            function renderAnimeCards(animeList) {
+                animeContainer.innerHTML = '';
+                animeList.forEach(anime => {
+                    const displayTitle = anime.title || anime.name || 'Titolo non specificato';
+                    const animeId = anime.malId || 'N/D';
+                    const imageUrl = anime.image_url || anime.imageUrl || 'https://via.placeholder.com/216x326?text=Locandina+Mancante';
+                    const genresArray = parseGenres(anime.genres);
+
+                    let genresHtml = '';
+                    if (genresArray.length > 0) {
+                        genresHtml = genresArray.map(genre =>
+                            `<a href="/?genres=${genre}" class="badge bg-primary text-decoration-none">${genre}</a>`
+                        ).join('');
+                    } else {
+                        genresHtml = `<span class="text-muted small">Nessun genere</span>`;
+                    }
+
+                    const cardHtml = `
+                        <div class="col">
+                            <div class="card h-100 shadow-sm border-0 bg-light transition-all hover-shadow">
+                                <a href="/anime/${animeId}">
+                                    <img src="${imageUrl}" class="card-img-top object-fit-cover w-100" style="aspect-ratio: 216 / 326;" alt="${displayTitle}">
+                                </a>
+                                <div class="card-body d-flex flex-column align-items-center">
+                                    <div class="mb-3 w-100 text-center d-flex flex-wrap justify-content-center gap-1">
+                                        ${genresHtml}
+                                    </div>
+                                    <a href="/anime/${animeId}" class="text-decoration-none text-dark mt-auto text-center">
+                                        <h5 class="card-title fw-bold text-truncate-2" title="${displayTitle}">
+                                            ${displayTitle}
+                                        </h5>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    animeContainer.innerHTML += cardHtml;
+                });
+            }
+
+            // Colori barra alfabetica
+            function setActiveLetterButton(activeLetter) {
+                letterButtons.forEach(btn => {
+                    if (btn.getAttribute('data-letter') === activeLetter) {
+                        btn.style.setProperty('color', '#0d6efd', 'important');
+                    } else {
+                        btn.style.removeProperty('color');
+                    }
+                });
+            }
+
+            function updatePaginationControls(pageMetaData) {
+                currentPageNum.innerText = currentPage + 1;
+                prevPageBtn.disabled = pageMetaData.first;
+                nextPageBtn.disabled = pageMetaData.last;
+            }
+
+            function showEmptyState(message) {
+                animeContainer.innerHTML = `
+                    <div class="col-12 w-100 text-center py-5">
+                        <i class="bi bi-search text-secondary display-4"></i>
+                        <p class="mt-3 text-muted fw-bold">${message}</p>
+                    </div>`;
+            }
+
+            function showErrorState(message) {
+                animeContainer.innerHTML = `
+                    <div class="col-12 w-100 text-center py-5">
+                        <i class="bi bi-x-circle text-danger display-4"></i>
+                        <p class="mt-3 text-danger fw-bold">${message}</p>
+                    </div>`;
+            }
+
+            letterButtons.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const letter = e.target.getAttribute('data-letter');
+                    window.history.pushState({}, '', '/');
+                    document.querySelectorAll('.filter-checkbox').forEach(cb => cb.checked = false);
+                    setActiveLetterButton(letter);
+                    searchInput.value = '';
+                    loadAnimeByLetter(letter);
+                });
+            });
+
+            searchBtn.addEventListener('click', performSearch);
+            searchInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') performSearch();
+            });
+
+            // AGGIORNATO: I bottoni di pagina capiscono in che modalità ci troviamo
+            prevPageBtn.addEventListener('click', () => {
+                if (currentPage > 0) {
+                    currentPage--;
+                    if (isLocalMode) renderLocalPage();
+                    else loadAnimeData(currentPage);
+                }
+            });
+
+            nextPageBtn.addEventListener('click', () => {
+                currentPage++;
+                if (isLocalMode) renderLocalPage();
+                else loadAnimeData(currentPage);
+            });
+
+            document.addEventListener('DOMContentLoaded', () => {
+                const urlParams = new URLSearchParams(window.location.search);
+                const genresParam = urlParams.get('genres');
+                if (genresParam) genresParam.split(',').forEach(g => {
+                    const cb = document.querySelector(`input[data-type="genres"][value="${g}"]`);
+                    if (cb) cb.checked = true;
+                });
+
+                const langParam = urlParams.get('lang');
+                if (langParam) langParam.split(',').forEach(l => {
+                    const cb = document.querySelector(`input[data-type="lang"][value="${l}"]`);
+                    if (cb) cb.checked = true;
+                });
+
+                loadAnimeData(currentPage);
+            });
+
+            function applyFilters() {
+                const url = new URL(window.location.href);
+                const genres = Array.from(document.querySelectorAll('input[data-type="genres"]:checked')).map(cb => cb.value);
+                const langs = Array.from(document.querySelectorAll('input[data-type="lang"]:checked')).map(cb => cb.value);
+
+                if (genres.length > 0) url.searchParams.set('genres', genres.join(','));
+                else url.searchParams.delete('genres');
+
+                if (langs.length > 0) url.searchParams.set('lang', langs.join(','));
+                else url.searchParams.delete('lang');
+
+                url.searchParams.delete('page');
+                window.history.pushState({}, '', url);
+
+                setActiveLetterButton('ALL');
+                searchInput.value = '';
+
+                const offcanvasEl = document.getElementById('filtersOffcanvas');
+                const offcanvasInstance = bootstrap.Offcanvas.getInstance(offcanvasEl);
+                if (offcanvasInstance) offcanvasInstance.hide();
+
+                currentPage = 0;
+                loadAnimeData(currentPage);
+            }
+    </script>
 </body>
 </html>
