@@ -342,7 +342,7 @@ app.get('/characters', async (req, res) => {
         const letter = req.query.letter || '';
         const page = req.query.page || 0; // Prende la pagina dall'URL, default 0
 
-        const response = await fetch(`http://localhost:8080/api/characters?letter=${letter}&page=${page}`);
+        const response = await axios.get(`http://localhost:8080/api/characters?letter=${letter}&page=${page}`);
         const data = await response.json();
 
         res.render('characters', {
@@ -365,7 +365,7 @@ app.get('/characters', async (req, res) => {
 app.get('/characters/:id', async (req, res) => {
     try {
         const charId = req.params.id;
-        const response = await fetch(`http://localhost:8080/api/characters/${charId}/details`);
+        const response = await axios.get(`http://localhost:8080/api/characters/${charId}/details`);
 
         if (!response.ok) {
             return res.status(404).send("Personaggio non trovato nel database");

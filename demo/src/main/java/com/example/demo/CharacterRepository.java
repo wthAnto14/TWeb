@@ -13,7 +13,7 @@ import java.util.Map;
 @Repository
 public interface CharacterRepository extends JpaRepository<Character, Long> {
 
-    @Query(value = "SELECT c.* FROM characters c INNER JOIN character_anime_works caw ON c.character_mal_id = caw.character_id WHERE caw.anime_id = :animeId", nativeQuery = true)
+    @Query(value = "SELECT DISTINCT c.* FROM characters c INNER JOIN character_anime_works caw ON c.character_mal_id = caw.character_id WHERE caw.anime_id = :animeId", nativeQuery = true)
     List<Character> findCharactersByAnimeId(@Param("animeId") Long animeId);
 
     // AGGIORNATO: Ricerca per lettera che ESCLUDE esplicitamente i finti personaggi MAL
