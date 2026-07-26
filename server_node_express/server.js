@@ -210,6 +210,7 @@ app.get('/profile/:username', async (req, res) => {
                         // Cerca il nome provando tutte le proprietà tipiche usate in Spring Boot
                         const name = data.name || data.characterName || data.personName || data.full_name || data.title || data.mainTitle;
                         const image = data.imageUrl || data.image || data.image_url || null;
+                        const nicknames = data.nicknames || [];
 
                         if (name) {
                             return { id: item.id, title: name, image: image };

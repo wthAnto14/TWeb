@@ -1,6 +1,7 @@
 package com.example.demo;
 
 import jakarta.persistence.*;
+import java.util.List;
 
 @Entity
 @Table(name = "characters")
@@ -26,6 +27,14 @@ public class Character {
     @Column(columnDefinition = "TEXT")
     private String about;
 
+    @ElementCollection
+    @CollectionTable(
+        name = "character_nicknames", 
+        joinColumns = @JoinColumn(name = "character_mal_id")
+    )
+    @Column(name = "nickname")
+    private List<String> nicknames;
+
     public Character() {}
 
     // Getter e Setter
@@ -49,4 +58,7 @@ public class Character {
 
     public String getAbout() { return about; }
     public void setAbout(String about) { this.about = about; }
+
+    public List<String> getNicknames() { return nicknames; }
+    public void setNicknames(List<String> nicknames) { this.nicknames = nicknames; }
 }
