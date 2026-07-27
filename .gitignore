@@ -1,12 +1,44 @@
-datasets/
+# =========================
+# Node.js & Express
+# =========================
 node_modules/
+npm-debug.log
+.env
+
+# =========================
+# Java & Gradle (Spring Boot)
+# =========================
+.gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
 HELP.md
+
+# =========================
+# Maven (Rimasugli)
+# =========================
 target/
-.mvn/wrapper/maven-wrapper.jar
+.mvn/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
-### STS ###
+# =========================
+# Dati (Opzionale)
+# =========================
+# Decommenta la riga sotto se i file CSV sono troppo pesanti per Github
+# datasets/
+
+# =========================
+# IDEs
+# =========================
+### IntelliJ IDEA ###
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+
+### STS / Eclipse ###
 .apt_generated
 .classpath
 .factorypath
@@ -15,22 +47,12 @@ target/
 .springBeans
 .sts4-cache
 
-### IntelliJ IDEA ###
-.idea
-*.iws
-*.iml
-*.ipr
-
 ### NetBeans ###
 /nbproject/private/
 /nbbuild/
 /dist/
 /nbdist/
 /.nb-gradle/
-build/
-!**/src/main/**/build/
-!**/src/test/**/build/
 
 ### VS Code ###
 .vscode/
-demo/src/main/resources/application.properties
