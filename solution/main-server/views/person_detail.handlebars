@@ -1,0 +1,162 @@
+<div class="container my-4">
+    <div class="mb-3">
+        <a href="/people" class="btn btn-outline-secondary btn-sm">&larr; Torna alla lista persone</a>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3 text-center mb-3 mb-md-0">
+                    {{#if person.imageUrl}}
+                        <img src="{{person.imageUrl}}" alt="{{person.name}}" class="img-fluid rounded shadow-sm" style="max-height: 350px; object-fit: cover;">
+                    {{else if person.image_url}}
+                        <img src="{{person.image_url}}" alt="{{person.name}}" class="img-fluid rounded shadow-sm" style="max-height: 350px; object-fit: cover;">
+                    {{else}}
+                        <div class="bg-light rounded d-flex align-items-center justify-content-center border" style="height: 250px;">
+                            <span class="text-muted">Nessuna immagine disponibile</span>
+                        </div>
+                    {{/if}}
+                </div>
+
+                <div class="col-md-9">
+                    <h1 class="card-title fw-bold text-primary">{{person.name}}</h1>
+
+                    {{#if person.givenName}}
+                        <h5 class="text-muted mb-3">{{person.givenName}} {{person.familyName}}</h5>
+                    {{else if person.given_name}}
+                        <h5 class="text-muted mb-3">{{person.given_name}} {{person.family_name}}</h5>
+                    {{/if}}
+
+                    {{#if alternateNames}}
+                        <div class="person-nicknames">
+                            <strong>Nomi alternativi: </strong>
+                            {{#each alternateNames}}
+                                <span>{{this}}{{#unless @last}}, {{/unless}}</span>
+                            {{/each}}
+                        </div>
+                    {{/if}}
+
+                    <ul class="list-group list-group-flush mb-3">
+                        {{#if person.birthday}}
+                            <li class="list-group-item px-0">
+                                <strong>Data di Nascita:</strong> {{person.birthday}}
+                            </li>
+                        {{/if}}
+
+                        {{#if person.relevantLocation}}
+                            <li class="list-group-item px-0">
+                                <strong>Luogo d'Origine:</strong> {{person.relevantLocation}}
+                            </li>
+                        {{else if person.relevant_location}}
+                            <li class="list-group-item px-0">
+                                <strong>Luogo d'Origine:</strong> {{person.relevant_location}}
+                            </li>
+                        {{/if}}
+
+                        {{#if person.favorites}}
+                            <li class="list-group-item px-0">
+                                <strong>Preferiti Utenti:</strong> {{person.favorites}}
+                            </li>
+                        {{/if}}
+                    </ul>
+
+                    <div class="d-flex gap-2">
+                        {{#if person.websiteUrl}}
+                            <a href="{{person.websiteUrl}}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm">Sito Web Ufficiale</a>
+                        {{else if person.website_url}}
+                            <a href="{{person.website_url}}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm">Sito Web Ufficiale</a>
+                        {{/if}}
+
+                        {{#if person.url}}
+                            <a href="{{person.url}}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-info btn-sm">Profilo MyAnimeList</a>
+                        {{/if}}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-dark text-white">
+            <h4 class="mb-0">Ruoli come Doppiatore (Voice Roles)</h4>
+        </div>
+        <div class="card-body">
+            {{#if voiceRoles.length}}
+                <div class="row row-cols-1 row-cols-md-2 g-3">
+                    {{#each voiceRoles}}
+                        <div class="col">
+                            <div class="card h-100 border-light shadow-sm">
+                                <div class="row g-0 align-items-center p-2">
+                                    <div class="col-3 text-center">
+                                        {{#if this.character_image}}
+                                            <img src="{{this.character_image}}" alt="{{this.character_name}}" class="img-fluid rounded" style="max-height: 90px; object-fit: cover;">
+                                        {{else}}
+                                            <div class="bg-secondary text-white rounded p-2" style="font-size: 0.75rem;">No Immagine</div>
+                                        {{/if}}
+                                    </div>
+                                    <div class="col-9">
+                                        <div class="card-body p-2">
+                                            <h6 class="card-title mb-1 fw-bold">
+                                                <a href="/characters/{{this.character_mal_id}}" class="text-decoration-none text-dark">
+                                                    {{this.character_name}}
+                                                </a>
+                                            </h6>
+                                            <p class="card-text mb-1 small text-muted">
+                                                Anime:
+                                                <a href="/anime/{{this.anime_mal_id}}" class="text-decoration-none">
+                                                    {{this.anime_title}}
+                                                </a>
+                                            </p>
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <span class="badge bg-info text-dark">{{this.role}}</span>
+                                                <span class="badge bg-light text-dark border">{{this.language}}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {{/each}}
+                </div>
+            {{else}}
+                <p class="text-muted mb-0">Nessun ruolo di doppiaggio registrato nel database.</p>
+            {{/if}}
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-dark text-white">
+            <h4 class="mb-0">Ruoli nello Staff di Produzione</h4>
+        </div>
+        <div class="card-body">
+            {{#if staffRoles.length}}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Anime</th>
+                                <th>Posizione / Mansione</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{#each staffRoles}}
+                                <tr>
+                                    <td>
+                                        <a href="/anime/{{this.anime_mal_id}}" class="fw-bold text-decoration-none">
+                                            {{this.anime_title}}
+                                        </a>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary">{{this.position}}</span>
+                                    </td>
+                                </tr>
+                            {{/each}}
+                        </tbody>
+                    </table>
+                </div>
+            {{else}}
+                <p class="text-muted mb-0">Nessun ruolo nello staff di produzione registrato nel database.</p>
+            {{/if}}
+        </div>
+    </div>
+</div>
