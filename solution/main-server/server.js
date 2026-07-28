@@ -149,6 +149,35 @@ app.get('/api/characters', async (req, res) => {
     }
 });
 
+// 1. Inoltro per la ricerca per LETTERA
+app.get('/api/characters/letter/:letter', async (req, res) => {
+    try {
+        const { letter } = req.params;
+        // Passo anche req.query per mantenere attivi page e size
+        const response = await axios.get(`http://localhost:8080/api/characters/letter/${encodeURIComponent(letter)}`, {
+            params: req.query
+        });
+        res.json(response.data);
+    } catch (error) {
+        console.error("Errore Gateway su filtro lettera personaggi:", error.message);
+        res.status(500).json({ error: "Errore di comunicazione col backend Java" });
+    }
+});
+
+// 2. Inoltro per la RICERCA testuale
+app.get('/api/characters/search', async (req, res) => {
+    try {
+        // req.query conterrà 'q', 'page' e 'size'
+        const response = await axios.get(`http://localhost:8080/api/characters/search`, {
+            params: req.query
+        });
+        res.json(response.data);
+    } catch (error) {
+        console.error("Errore Gateway su ricerca personaggi:", error.message);
+        res.status(500).json({ error: "Errore di comunicazione col backend Java" });
+    }
+});
+
 app.get('/api/profiles', async (req, res) => {
     try {
         const response = await axios.get('http://127.0.0.1:3001/api/profiles');

@@ -4,93 +4,250 @@
         <p class="text-muted mb-4">Esplora l'archivio completo dei personaggi. Cerca per nome o filtra tramite l'indice alfabetico.</p>
 
         <!-- Barra di Ricerca -->
-        <form action="/characters" method="GET">
-            <div class="input-group input-group-lg shadow-sm mb-4">
-                <input type="text" name="letter" class="form-control" placeholder="Cerca l'iniziale del personaggio (es. N)..." value="{{currentLetter}}" aria-label="Cerca un personaggio">
-                <button class="btn btn-primary px-4" type="submit">
-                    <i class="bi bi-search"></i>
-                </button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<!-- Lettere dell'alfabeto (Stesso stile della home) -->
-<div class="d-flex justify-content-center align-items-center mb-5 w-100 p-2">
-    <div class="d-flex flex-wrap gap-3 justify-content-center">
-        <a href="/characters" class="text-decoration-none fw-bold lettera-ombra fs-5" {{#unless currentLetter}}style="color: #0d6efd !important;"{{/unless}}>Tutti</a>
-        <a href="/characters?letter=A" class="text-decoration-none fw-bold lettera-ombra fs-5">A</a>
-        <a href="/characters?letter=B" class="text-decoration-none fw-bold lettera-ombra fs-5">B</a>
-        <a href="/characters?letter=C" class="text-decoration-none fw-bold lettera-ombra fs-5">C</a>
-        <a href="/characters?letter=D" class="text-decoration-none fw-bold lettera-ombra fs-5">D</a>
-        <a href="/characters?letter=E" class="text-decoration-none fw-bold lettera-ombra fs-5">E</a>
-        <a href="/characters?letter=F" class="text-decoration-none fw-bold lettera-ombra fs-5">F</a>
-        <a href="/characters?letter=G" class="text-decoration-none fw-bold lettera-ombra fs-5">G</a>
-        <a href="/characters?letter=H" class="text-decoration-none fw-bold lettera-ombra fs-5">H</a>
-        <a href="/characters?letter=I" class="text-decoration-none fw-bold lettera-ombra fs-5">I</a>
-        <a href="/characters?letter=J" class="text-decoration-none fw-bold lettera-ombra fs-5">J</a>
-        <a href="/characters?letter=K" class="text-decoration-none fw-bold lettera-ombra fs-5">K</a>
-        <a href="/characters?letter=L" class="text-decoration-none fw-bold lettera-ombra fs-5">L</a>
-        <a href="/characters?letter=M" class="text-decoration-none fw-bold lettera-ombra fs-5">M</a>
-        <a href="/characters?letter=N" class="text-decoration-none fw-bold lettera-ombra fs-5">N</a>
-        <a href="/characters?letter=O" class="text-decoration-none fw-bold lettera-ombra fs-5">O</a>
-        <a href="/characters?letter=P" class="text-decoration-none fw-bold lettera-ombra fs-5">P</a>
-        <a href="/characters?letter=Q" class="text-decoration-none fw-bold lettera-ombra fs-5">Q</a>
-        <a href="/characters?letter=R" class="text-decoration-none fw-bold lettera-ombra fs-5">R</a>
-        <a href="/characters?letter=S" class="text-decoration-none fw-bold lettera-ombra fs-5">S</a>
-        <a href="/characters?letter=T" class="text-decoration-none fw-bold lettera-ombra fs-5">T</a>
-        <a href="/characters?letter=U" class="text-decoration-none fw-bold lettera-ombra fs-5">U</a>
-        <a href="/characters?letter=V" class="text-decoration-none fw-bold lettera-ombra fs-5">V</a>
-        <a href="/characters?letter=W" class="text-decoration-none fw-bold lettera-ombra fs-5">W</a>
-        <a href="/characters?letter=X" class="text-decoration-none fw-bold lettera-ombra fs-5">X</a>
-        <a href="/characters?letter=Y" class="text-decoration-none fw-bold lettera-ombra fs-5">Y</a>
-        <a href="/characters?letter=Z" class="text-decoration-none fw-bold lettera-ombra fs-5">Z</a>
-    </div>
-</div>
-
-<!-- Griglia dei Personaggi con Bootstrap Cards -->
-<div class="row row-cols-1 row-cols-md-3 row-cols-lg-4 g-4 mb-5">
-    {{#each characters}}
-    <div class="col">
-        <div class="card h-100 shadow-sm border-0 bg-light transition-all hover-shadow">
-            <a href="/characters/{{this.characterMalId}}">
-                <img src="{{this.image}}" class="card-img-top object-fit-cover w-100" style="aspect-ratio: 216 / 326;" alt="{{this.name}}">
-            </a>
-            <div class="card-body d-flex flex-column align-items-center justify-content-center">
-                <a href="/characters/{{this.characterMalId}}" class="text-decoration-none text-dark text-center">
-                    <h5 class="card-title fw-bold text-truncate-2 m-0" title="{{this.name}}">
-                        {{this.name}}
-                    </h5>
-                </a>
-            </div>
+        <div class="input-group input-group-lg shadow-sm mb-4">
+            <input type="text" id="searchInput" class="form-control" placeholder="Cerca un personaggio..." aria-label="Cerca un personaggio">
+            <button class="btn btn-primary px-4" type="button" id="searchBtn">
+                <i class="bi bi-search"></i>
+            </button>
         </div>
     </div>
-    {{else}}
-    <div class="col-12 w-100 text-center py-5">
-        <i class="bi bi-search text-secondary display-4"></i>
-        <p class="mt-3 text-muted fw-bold">Nessun personaggio trovato per questa ricerca.</p>
+</div>
+
+<!-- Lettere dell'alfabeto (Centrate) -->
+<div class="d-flex justify-content-center align-items-center mb-5 w-100 p-2">
+    <div class="d-flex flex-wrap gap-3 justify-content-center">
+        <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" style="color: #0d6efd !important;" data-letter="ALL">Tutti</a>
+        <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="#">#</a>
+        <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="A">A</a>
+        <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="B">B</a>
+        <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="C">C</a>
+        <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="D">D</a>
+        <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="E">E</a>
+        <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="F">F</a>
+        <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="G">G</a>
+        <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="H">H</a>
+        <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="I">I</a>
+        <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="J">J</a>
+        <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="K">K</a>
+        <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="L">L</a>
+        <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="M">M</a>
+        <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="N">N</a>
+        <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="O">O</a>
+        <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="P">P</a>
+        <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="Q">Q</a>
+        <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="R">R</a>
+        <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="S">S</a>
+        <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="T">T</a>
+        <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="U">U</a>
+        <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="V">V</a>
+        <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="W">W</a>
+        <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="X">X</a>
+        <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="Y">Y</a>
+        <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="Z">Z</a>
     </div>
-    {{/each}}
+</div>
+
+<!-- Griglia Personaggi Dinamica -->
+<div id="charactersContainer" class="row row-cols-1 row-cols-md-3 row-cols-lg-4 g-4 mb-5"></div>
+
+<!-- Indicatore di Caricamento -->
+<div id="statusMessage" class="d-none my-5 text-center">
+    <div class="spinner-border text-primary mb-2" role="status"></div>
+    <p class="text-muted">Cerco...</p>
 </div>
 
 <!-- Paginazione -->
-<div class="d-flex justify-content-between align-items-center mt-5 pt-4 border-top">
-    <a href="/characters?letter={{currentLetter}}&page={{prevPage}}" class="btn btn-outline-secondary px-4 shadow-sm {{#if isFirst}}disabled{{/if}}">
+<div id="paginationContainer" class="d-flex justify-content-between align-items-center mt-5 pt-4 border-top">
+    <button class="btn btn-outline-secondary px-4 shadow-sm" id="prevPageBtn" disabled>
         <i class="bi bi-arrow-left me-2"></i>Precedente
-    </a>
-    <span class="fw-bold text-muted bg-white px-3 py-2 rounded shadow-sm border">
-        Pagina: <span>{{currentPage}}</span>
+    </button>
+    <span class="fw-bold text-muted bg-white px-3 py-2 rounded shadow-sm border" id="pageIndicator">
+        Pagina: <span id="currentPageNum">1</span>
     </span>
-    <a href="/characters?letter={{currentLetter}}&page={{nextPage}}" class="btn btn-outline-primary px-4 shadow-sm {{#if isLast}}disabled{{/if}}">
+    <button class="btn btn-outline-primary px-4 shadow-sm" id="nextPageBtn">
         Successivo<i class="bi bi-arrow-right ms-2"></i>
-    </a>
+    </button>
 </div>
 
-<!-- Stili CSS replicati dalla Home -->
+<script>
+    let currentPage = 0;
+    const pageSize = 8;
+    let currentLetter = 'ALL';
+    let currentQuery = '';
+
+    // Elementi DOM
+    const charactersContainer = document.getElementById('charactersContainer');
+    const statusMessage = document.getElementById('statusMessage');
+    const paginationContainer = document.getElementById('paginationContainer');
+    const prevPageBtn = document.getElementById('prevPageBtn');
+    const nextPageBtn = document.getElementById('nextPageBtn');
+    const currentPageNum = document.getElementById('currentPageNum');
+    const searchInput = document.getElementById('searchInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const letterButtons = document.querySelectorAll('.letter-btn');
+
+    async function loadCharactersData(page) {
+        statusMessage.classList.remove('d-none');
+        charactersContainer.innerHTML = '';
+        paginationContainer.classList.remove('d-none');
+
+        try {
+            // Indirizzo di default (lista base)
+            let fetchUrl = `/api/characters?page=${page}&size=${pageSize}`;
+
+            // Seleziona i percorsi fisici richiesti dal Gateway
+            if (currentLetter !== 'ALL') {
+                const encodedLetter = encodeURIComponent(currentLetter);
+                fetchUrl = `/api/characters/letter/${encodedLetter}?page=${page}&size=${pageSize}`;
+            } else if (currentQuery !== '') {
+                const encodedQuery = encodeURIComponent(currentQuery);
+                fetchUrl = `/api/characters/search?q=${encodedQuery}&page=${page}&size=${pageSize}`;
+            }
+
+            const response = await fetch(fetchUrl);
+            if (!response.ok) throw new Error('Risposta di rete non valida');
+
+            const data = await response.json();
+            statusMessage.classList.add('d-none');
+
+            if (data.content && data.content.length > 0) {
+                renderCharacterCards(data.content);
+                updatePaginationControls(data);
+            } else {
+                showEmptyState("Nessun personaggio trovato.");
+                paginationContainer.classList.add('d-none');
+            }
+        } catch (error) {
+            console.error('Errore:', error);
+            statusMessage.classList.add('d-none');
+            showErrorState("Errore di comunicazione: verifica che i server siano attivi.");
+        }
+    }
+
+    function renderCharacterCards(characterList) {
+        charactersContainer.innerHTML = '';
+        characterList.forEach(char => {
+            const name = char.name || 'Nome Sconosciuto';
+            const charId = char.characterMalId || char.malId || 'N/D';
+            const imageUrl = char.image || char.imageUrl || 'https://via.placeholder.com/216x326?text=Foto+Mancante';
+
+            const cardHtml = `
+                <div class="col">
+                    <div class="card h-100 shadow-sm border-0 bg-light transition-all hover-shadow">
+                        <a href="/characters/${charId}">
+                            <img src="${imageUrl}" class="card-img-top object-fit-cover w-100" style="aspect-ratio: 216 / 326;" alt="${name}">
+                        </a>
+                        <div class="card-body d-flex flex-column align-items-center justify-content-center">
+                            <a href="/characters/${charId}" class="text-decoration-none text-dark text-center">
+                                <h5 class="card-title fw-bold text-truncate-2 m-0" title="${name}">
+                                    ${name}
+                                </h5>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            `;
+            charactersContainer.innerHTML += cardHtml;
+        });
+    }
+
+    function setActiveLetterButton(activeLetter) {
+        letterButtons.forEach(btn => {
+            if (activeLetter && btn.getAttribute('data-letter') === activeLetter) {
+                btn.style.setProperty('color', '#0d6efd', 'important');
+            } else {
+                btn.style.removeProperty('color');
+            }
+        });
+    }
+
+    function updatePaginationControls(pageMetaData) {
+        currentPageNum.innerText = currentPage + 1;
+        prevPageBtn.disabled = pageMetaData.first;
+        nextPageBtn.disabled = pageMetaData.last;
+    }
+
+    function showEmptyState(message) {
+        charactersContainer.innerHTML = `
+            <div class="col-12 w-100 text-center py-5">
+                <i class="bi bi-search text-secondary display-4"></i>
+                <p class="mt-3 text-muted fw-bold">${message}</p>
+            </div>`;
+    }
+
+    function showErrorState(message) {
+        charactersContainer.innerHTML = `
+            <div class="col-12 w-100 text-center py-5">
+                <i class="bi bi-x-circle text-danger display-4"></i>
+                <p class="mt-3 text-danger fw-bold">${message}</p>
+            </div>`;
+    }
+
+    // LISTENER SICURO PER LE LETTERE
+    letterButtons.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const letter = btn.getAttribute('data-letter');
+
+            setActiveLetterButton(letter);
+            searchInput.value = '';
+            currentQuery = '';
+            currentLetter = letter;
+
+            currentPage = 0;
+            loadCharactersData(currentPage);
+        });
+    });
+
+    // RICERCA TESTUALE
+    function performSearch() {
+        const query = searchInput.value.trim();
+
+        if (!query) {
+            currentQuery = '';
+            currentLetter = 'ALL';
+            setActiveLetterButton('ALL');
+            currentPage = 0;
+            loadCharactersData(0);
+            return;
+        }
+
+        setActiveLetterButton(null);
+        currentLetter = 'ALL';
+        currentQuery = query;
+
+        currentPage = 0;
+        loadCharactersData(currentPage);
+    }
+
+    searchBtn.addEventListener('click', performSearch);
+    searchInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') performSearch();
+    });
+
+    prevPageBtn.addEventListener('click', () => {
+        if (currentPage > 0) {
+            currentPage--;
+            loadCharactersData(currentPage);
+        }
+    });
+
+    nextPageBtn.addEventListener('click', () => {
+        currentPage++;
+        loadCharactersData(currentPage);
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadCharactersData(currentPage);
+    });
+</script>
+
 <style>
     .hover-shadow:hover {
         transform: translateY(-4px);
         box-shadow: 0 .5rem 1.5rem rgba(0,0,0,.08)!important;
+    }
+    .transition-all {
         transition: all 0.25s ease-in-out;
     }
     .text-truncate-2 {
@@ -99,7 +256,6 @@
         -webkit-box-orient: vertical;
         overflow: hidden;
     }
-    /* Manteniamo le lettere in grigio scuro a meno che non le si passi sopra */
     .lettera-ombra {
         color: #6c757d !important;
     }

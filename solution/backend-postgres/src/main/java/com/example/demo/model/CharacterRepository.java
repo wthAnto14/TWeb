@@ -16,9 +16,23 @@ public interface CharacterRepository extends JpaRepository<Character, Long> {
     @Query(value = "SELECT DISTINCT c.* FROM characters c INNER JOIN character_anime_works caw ON c.character_mal_id = caw.character_id WHERE caw.anime_id = :animeId", nativeQuery = true)
     List<Character> findCharactersByAnimeId(@Param("animeId") Long animeId);
 
-    // AGGIORNATO: Ricerca per lettera che ESCLUDE esplicitamente i finti personaggi MAL
-    @Query(value = "SELECT * FROM characters WHERE name ILIKE CONCAT(:letter, '%') AND name NOT ILIKE '%- MyAnimeList.net%' ORDER BY name ASC", nativeQuery = true)
+    // Query per le LETTERE normali (Usa ILIKE ed evita i crash di impaginazione con countQuery)
+    @Query(value = "SELECT * FROM characters WHERE name ILIKE CONCAT(:letter, '%') AND name NOT ILIKE '%- MyAnimeList.net%'",
+            countQuery = "SELECT count(*) FROM characters WHERE name ILIKE CONCAT(:letter, '%') AND name NOT ILIKE '%- MyAnimeList.net%'",
+            nativeQuery = true)
     Page<Character> findByNameStartingWithIgnoreCase(@Param("letter") String letter, Pageable pageable);
+
+    // Query per il simbolo '#' (Cerca i nomi che iniziano per numeri o caratteri speciali)
+    @Query(value = "SELECT * FROM characters WHERE name ~ '^[^a-zA-Z]' AND name NOT ILIKE '%- MyAnimeList.net%'",
+            countQuery = "SELECT count(*) FROM characters WHERE name ~ '^[^a-zA-Z]' AND name NOT ILIKE '%- MyAnimeList.net%'",
+            nativeQuery = true)
+    Page<Character> findByNameStartingWithSpecialChar(Pageable pageable);
+
+    // Query per la barra di ricerca testuale
+    @Query(value = "SELECT * FROM characters WHERE name ILIKE CONCAT('%', :query, '%') AND name NOT ILIKE '%- MyAnimeList.net%'",
+            countQuery = "SELECT count(*) FROM characters WHERE name ILIKE CONCAT('%', :query, '%') AND name NOT ILIKE '%- MyAnimeList.net%'",
+            nativeQuery = true)
+    Page<Character> searchByName(@Param("query") String query, Pageable pageable);
 
     @Query(value = "SELECT nickname FROM character_nicknames WHERE character_mal_id = :characterId", nativeQuery = true)
     List<String> findNicknamesByCharacterId(@Param("characterId") Long characterId);
@@ -26,6 +40,5 @@ public interface CharacterRepository extends JpaRepository<Character, Long> {
     @Query(value = "SELECT caw.anime_id, caw.role, ad.title, ad.image_url FROM character_anime_works caw INNER JOIN anime_details ad ON caw.anime_id = ad.mal_id WHERE caw.character_id = :characterId", nativeQuery = true)
     List<Map<String, Object>> findAnimeAppearancesByCharacterId(@Param("characterId") Long characterId);
 
-    // NUOVO: Metodo magico di Spring per recuperare tutti i personaggi TRANNE quelli che contengono un certo nome
     Page<Character> findByNameNotContainingIgnoreCase(String name, Pageable pageable);
 }
