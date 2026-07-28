@@ -30,6 +30,30 @@ public class AnimeDetails {
     @Column(name = "genres", columnDefinition = "text")
     private String genres;
 
+    @Column(name = "studios", columnDefinition = "text")
+    private String studios;
+
+    @Column(name = "start_date", columnDefinition = "text")
+    private String startDate;
+
+    @Column(name = "end_date", columnDefinition = "text")
+    private String endDate;
+
+    @Column(name = "producers", columnDefinition = "text")
+    private String producers;
+
+    @Column(name = "licensors", columnDefinition = "text")
+    private String licensors;
+
+    @Column(name = "streaming", columnDefinition = "text")
+    private String streaming;
+
+    @Column(name = "rating", columnDefinition = "text")
+    private String rating;
+
+    @Column(name = "themes", columnDefinition = "text")
+    private String themes;
+
     public String getGenres() {
         return genres;
     }
@@ -67,4 +91,29 @@ public class AnimeDetails {
 
     public String getImage_url() { return image_url; }
     public void setImage_url(String image_url) { this.image_url = image_url; }
+
+    // Getter e setter per i nuovi attributi
+    public String getStudios() { return studios; }
+    public void setStudios(String studios) { this.studios = studios; }
+
+    public String getStartDate() { return startDate; }
+    public void setStartDate(String startDate) { this.startDate = startDate; }
+
+    public String getEndDate() { return endDate; }
+    public void setEndDate(String endDate) { this.endDate = endDate; }
+
+    public String getProducers() { return producers; }
+    public void setProducers(String producers) { this.producers = producers; }
+
+    public String getLicensors() { return licensors; }
+    public void setLicensors(String licensors) { this.licensors = licensors; }
+
+    public String getStreaming() { return streaming; }
+    public void setStreaming(String streaming) { this.streaming = streaming; }
+
+    public String getRating() { return rating; }
+    public void setRating(String rating) { this.rating = rating; }
+
+    public String getThemes() { return themes; }
+    public void setThemes(String themes) { this.themes = themes; }
 }

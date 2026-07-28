@@ -10,6 +10,16 @@
             <div>
                 <span class="badge bg-primary px-3 py-2 rounded-pill mb-2">Scheda Tecnica</span>
                 <h1 class="display-5 fw-bold text-dark my-0">{{anime.title}}{{anime.name}}</h1>
+                <!-- Immagine posizionata sotto il nome dell'anime -->
+                <img src="{{anime.image_url}}" class="img-fluid rounded shadow-sm mb-4 object-fit-cover" style="max-width: 280px; aspect-ratio: 216 / 326;" alt="Locandina di {{anime.title}}">
+
+                <!-- Trama -->
+                {{#if anime.synopsis}}
+                    <div class="mt-2 mb-4">
+                        <h5 class="fw-bold"><i class="bi bi-journal-text me-2"></i>Trama</h5>
+                        <p class="text-muted" style="line-height: 1.7;">{{anime.synopsis}}</p>
+                    </div>
+                {{/if}}
             </div>
             <div class="bg-warning-subtle border border-warning text-warning-heading p-3 rounded shadow-sm text-center min-w-150 d-flex flex-column justify-content-center align-items-center">
                 <i class="bi bi-star-fill text-warning display-6 mb-1"></i>
@@ -22,33 +32,76 @@
             <div class="col-md-7 d-flex flex-column justify-content-between">
                 <div>
                     <h4 class="text-secondary mb-3"><i class="bi bi-info-circle me-2"></i>Dettagli Generali</h4>
-                    <ul class="list-group list-group-flush">
-                        <li class="list-group-item d-flex justify-content-between align-items-center bg-transparent px-0 py-2">
+                    <ul class="list-group list-group-flush border-top border-bottom">
+                        <li class="list-group-item d-flex justify-content-between align-items-center py-3 bg-transparent">
                             <span class="text-muted">Tipo di contenuto:</span>
-                            <span class="fw-bold text-dark">{{#if anime.type}}{{anime.type}}{{else}}Serie TV{{/if}}</span>
+                            <span class="fw-bold">{{anime.type}}</span>
                         </li>
-                        <li class="list-group-item d-flex justify-content-between align-items-center bg-transparent px-0 py-2">
+                        <li class="list-group-item d-flex justify-content-between align-items-center py-3 bg-transparent">
                             <span class="text-muted">Stato rilascio:</span>
-                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1">Caricato</span>
+                            <span class="badge bg-success bg-opacity-10 text-success border border-success px-3 py-2 rounded-pill">{{anime.status}}</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center py-3 bg-transparent">
+                            <span class="text-muted">Data di rilascio:</span>
+                            <span class="fw-bold">{{anime.start_date}}</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center py-3 bg-transparent">
+                            <span class="text-muted">Fine trasmissione:</span>
+                            <span class="fw-bold text-end" id="endDateContainer" data-end="{{anime.end_date}}" data-status="{{anime.status}}">
+                                {{#if anime.end_date}}
+                                    {{anime.end_date}}
+                                {{else}}
+                                    <span class="text-primary">In corso o in arrivo una nuova stagione</span>
+                                {{/if}}
+                            </span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center py-3 bg-transparent">
+                            <span class="text-muted">Episodi:</span>
+                            <span class="fw-bold">{{anime.episodes}}</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center py-3 bg-transparent">
+                            <span class="text-muted">Rating Pubblico:</span>
+                            <span class="fw-bold">{{anime.rating}}</span>
+                        </li>
+
+                        <!-- Array formattati inline nella barra -->
+                        <li class="list-group-item py-3 bg-transparent flex-column align-items-start">
+                            <span class="text-muted d-block mb-2">Generi:</span>
+                            <span class="array-formatter" data-raw="{{anime.genres}}"></span>
+                        </li>
+                        <li class="list-group-item py-3 bg-transparent flex-column align-items-start">
+                            <span class="text-muted d-block mb-2">Temi:</span>
+                            <span class="array-formatter" data-raw="{{anime.themes}}"></span>
+                        </li>
+                        <li class="list-group-item py-3 bg-transparent flex-column align-items-start">
+                            <span class="text-muted d-block mb-2">Studios:</span>
+                            <span class="array-formatter" data-raw="{{anime.studios}}"></span>
+                        </li>
+                        <li class="list-group-item py-3 bg-transparent flex-column align-items-start">
+                            <span class="text-muted d-block mb-2">Produttori:</span>
+                            <span class="array-formatter" data-raw="{{anime.producers}}"></span>
+                        </li>
+                        <li class="list-group-item py-3 bg-transparent flex-column align-items-start">
+                            <span class="text-muted d-block mb-2">Licenza:</span>
+                            <span class="array-formatter" data-raw="{{anime.licensors}}"></span>
+                        </li>
+                        <li class="list-group-item py-3 bg-transparent flex-column align-items-start">
+                            <span class="text-muted d-block mb-2">Dove vederlo?:</span>
+                            <span class="array-formatter" data-raw="{{anime.streaming}}"></span>
                         </li>
                     </ul>
                 </div>
             </div>
 
             <div class="col-md-5">
-                <div class="card bg-dark text-white p-4 h-100 border-0 shadow-sm d-flex flex-column justify-content-between">
-                    <div>
-                        <h4 class="text-primary-light mb-3"><i class="bi bi-person-gear me-2"></i>Cosa ne pensi?</h4>
-                        <p class="small text-light-muted">Aggiungi questo anime alla tua lista per non perderlo di vista, oppure condividi la tua opinione con la community scrivendo una recensione.</p>
-                    </div>
-                    <div class="d-flex flex-column gap-2 mt-3">
-                        <button class="btn btn-primary w-100 d-flex justify-content-center align-items-center gap-2" id="favBtn">
-                            <i class="bi bi-heart"></i> Aggiungi ai Preferiti
-                        </button>
-                        <button class="btn btn-outline-light w-100 d-flex justify-content-center align-items-center gap-2" id="reviewModalBtn">
-                            <i class="bi bi-chat-left-text"></i> Scrivi una Recensione
-                        </button>
-                    </div>
+                <!-- Aggiunta la classe align-self-start alla fine -->
+                <div class="card bg-dark text-light border-0 shadow-sm p-4 mt-4 rounded-4 align-self-start">
+                    <h5 class="fw-bold text-primary mb-3"><i class="bi bi-people me-2"></i>Cosa ne pensi?</h5>
+                    <p class="small text-light text-opacity-75 mb-4">Aggiungi questo anime alla tua lista per non perderlo di vista, oppure condividi la tua opinione con la community scrivendo una recensione.</p>
+                    <button class="btn btn-primary w-100 mb-2 py-2 fw-bold"><i class="bi bi-heart me-2"></i>Aggiungi ai Preferiti</button>
+                    <button class="btn btn-outline-light w-100 py-2" onclick="document.getElementById('reviewsSection').scrollIntoView({behavior: 'smooth'})">
+                        <i class="bi bi-chat-left-text me-2"></i>Scrivi una Recensione
+                    </button>
                 </div>
             </div>
         </div>
@@ -191,33 +244,47 @@
     </div>
 </div>
 
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    const filter = document.getElementById('languageFilter');
-    if (!filter) return; // Se non c'è il filtro, ci fermiamo
-
-    filter.addEventListener('change', (event) => {
-        const selectedLanguage = event.target.value;
-        const cards = document.querySelectorAll('.voice-actor-card');
-
-        cards.forEach(card => {
-            // Se la lingua selezionata è "all" o combacia con quella della card, la mostriamo, altrimenti la nascondiamo
-            if (selectedLanguage === 'all' || card.getAttribute('data-language') === selectedLanguage) {
-                card.classList.remove('d-none');
-            } else {
-                card.classList.add('d-none');
-            }
-        });
-    });
-});
-</script>
-
-<div class="card shadow-sm border-0">
+<!-- Aggiunto id="reviewsSection" per l'animazione di scroll -->
+<div id="reviewsSection" class="card shadow-sm border-0 mt-5">
     <div class="card-body p-4">
         <h3 class="fw-bold mb-4 text-dark border-bottom pb-2"><i class="bi bi-chat-square-quote me-2"></i>Recensioni degli Utenti</h3>
-        
-        {{#if ratings.length}}
-            <div class="d-flex flex-column gap-3">
+
+        <!-- NUOVO BOX: Lascia la tua recensione -->
+        <div class="card mb-5 border-primary shadow-sm bg-white">
+            <div class="card-body p-4">
+                <h5 class="card-title fw-bold text-primary mb-3">Lascia la tua recensione</h5>
+
+                <div class="mb-3 d-flex align-items-center">
+                    <span class="me-3 fw-bold text-secondary">Valutazione:</span>
+                    <!-- Sistema a 10 stelle -->
+                    <div id="starRating" class="text-warning fs-5 d-flex gap-1" style="cursor: pointer;">
+                        <i class="bi bi-star star-btn" data-value="1"></i>
+                        <i class="bi bi-star star-btn" data-value="2"></i>
+                        <i class="bi bi-star star-btn" data-value="3"></i>
+                        <i class="bi bi-star star-btn" data-value="4"></i>
+                        <i class="bi bi-star star-btn" data-value="5"></i>
+                        <i class="bi bi-star star-btn" data-value="6"></i>
+                        <i class="bi bi-star star-btn" data-value="7"></i>
+                        <i class="bi bi-star star-btn" data-value="8"></i>
+                        <i class="bi bi-star star-btn" data-value="9"></i>
+                        <i class="bi bi-star star-btn" data-value="10"></i>
+                    </div>
+                    <span id="ratingText" class="ms-3 text-muted fw-bold">0 / 10</span>
+                </div>
+
+                <div class="mb-3">
+                    <textarea id="reviewText" class="form-control" rows="3" placeholder="Scrivi qui cosa ne pensi di questo anime..."></textarea>
+                </div>
+
+                <button id="submitReviewBtn" class="btn btn-primary fw-bold px-4">
+                    <i class="bi bi-send me-2"></i>Invia Recensione
+                </button>
+            </div>
+        </div>
+
+        <!-- CONTENITORE LISTA RECENSIONI -->
+        <div id="reviewsListContainer" class="d-flex flex-column gap-3">
+            {{#if ratings.length}}
                 {{#each ratings}}
                     <div class="p-3 bg-light border rounded d-flex justify-content-between align-items-start shadow-xs">
                         <div class="d-flex flex-column">
@@ -231,29 +298,192 @@ document.addEventListener('DOMContentLoaded', () => {
                         </span>
                     </div>
                 {{/each}}
-            </div>
-        {{else}}
-            <div class="text-center py-4 bg-light rounded border border-dashed">
-                <i class="bi bi-chat-dots text-muted display-6"></i>
-                <p class="text-muted mt-2 mb-0">Nessuna recensione presente per questo anime. Sii il primo a scriverne una!</p>
-            </div>
-        {{/if}}
+            {{else}}
+                <div id="emptyReviewsMsg" class="text-center py-4 bg-light rounded border border-dashed">
+                    <i class="bi bi-chat-dots text-muted display-6"></i>
+                    <p class="text-muted mt-2 mb-0">Nessuna recensione presente per questo anime. Sii il primo a scriverne una!</p>
+                </div>
+            {{/if}}
+        </div>
     </div>
 </div>
 
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+
+        // --- 1. GESTIONE FILTRO LINGUA DOPPIATORI ---
+        const filter = document.getElementById('languageFilter');
+        if (filter) {
+            filter.addEventListener('change', (event) => {
+                const selectedLanguage = event.target.value;
+                const cards = document.querySelectorAll('.voice-actor-card');
+
+                cards.forEach(card => {
+                    if (selectedLanguage === 'all' || card.getAttribute('data-language') === selectedLanguage) {
+                        card.classList.remove('d-none');
+                    } else {
+                        card.classList.add('d-none');
+                    }
+                });
+            });
+        }
+
+        // --- 2. FORMATTAZIONE ARRAY (Generi, Temi, ecc.) ---
+        const formatters = document.querySelectorAll('.array-formatter');
+        formatters.forEach(el => {
+            const rawText = el.getAttribute('data-raw');
+
+            if (!rawText || rawText === 'null' || rawText === '') {
+                el.innerHTML = '<span class="text-muted small border px-2 py-1 rounded">N/D</span>';
+                return;
+            }
+
+            const cleanedArray = rawText
+                    .replace(/[\[\]'"]/g, '')
+                    .split(',')
+                    .map(item => item.trim())
+                    .filter(item => item.length > 0);
+
+            if (cleanedArray.length > 0) {
+                el.innerHTML = cleanedArray
+                        .map(item => `<span class="badge bg-secondary bg-opacity-25 text-dark border me-1 mb-1 px-2 py-1">${item}</span>`)
+                        .join('');
+            } else {
+                el.innerHTML = '<span class="text-muted small border px-2 py-1 rounded">N/D</span>';
+            }
+        });
+
+        // --- 3. FIX DATA DI FINE IN BASE ALLO STATO ---
+        const endDateContainer = document.getElementById('endDateContainer');
+        if (endDateContainer) {
+            const endDate = endDateContainer.getAttribute('data-end');
+            const status = endDateContainer.getAttribute('data-status');
+
+            // Se non c'è una data di fine vera e propria E l'anime è terminato
+            if (!endDate && status === 'Finished Airing') {
+                endDateContainer.innerHTML = '<span class="text-muted">Non indicato</span>';
+            }
+        }
+
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+
+        // --- GESTIONE STELLE RECENSIONE ---
+        // --- GESTIONE STELLE RECENSIONE (10 STELLE) ---
+        let currentRating = 0;
+        const stars = document.querySelectorAll('.star-btn');
+        const ratingText = document.getElementById('ratingText');
+
+// Colora le stelle al passaggio del mouse o al click
+        function updateStars(val) {
+            stars.forEach(s => {
+                const starVal = parseInt(s.getAttribute('data-value'));
+                if (starVal <= val) {
+                    s.classList.replace('bi-star', 'bi-star-fill');
+                } else {
+                    s.classList.replace('bi-star-fill', 'bi-star');
+                }
+            });
+            // Aggiornato per mostrare / 10
+            ratingText.innerText = val > 0 ? `${val} / 10` : '0 / 10';
+        }
+
+        stars.forEach(star => {
+            star.addEventListener('click', (e) => {
+                currentRating = parseInt(e.target.getAttribute('data-value'));
+                updateStars(currentRating);
+            });
+            star.addEventListener('mouseover', (e) => {
+                updateStars(parseInt(e.target.getAttribute('data-value')));
+            });
+            star.addEventListener('mouseout', () => {
+                updateStars(currentRating);
+            });
+        });
+
+// --- INVIO RECENSIONE (SIMULATO) ---
+        const submitBtn = document.getElementById('submitReviewBtn');
+
+        if(submitBtn) {
+            submitBtn.addEventListener('click', () => {
+                const text = document.getElementById('reviewText').value.trim();
+
+                if (currentRating === 0) {
+                    alert('Seleziona almeno una stella per la valutazione!');
+                    return;
+                }
+
+                const container = document.getElementById('reviewsListContainer');
+
+                // Se è presente il messaggio "Nessuna recensione", lo rimuoviamo visivamente
+                const emptyMsg = document.getElementById('emptyReviewsMsg');
+                if (emptyMsg) {
+                    emptyMsg.style.display = 'none';
+                }
+
+                // HTML della recensione (Usa direttamente currentRating senza moltiplicarlo)
+                const mockReviewHtml = `
+            <div class="mb-3 p-3 border rounded bg-light border-primary shadow-sm temp-mock-review" style="animation: fadeIn 0.5s;">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <i class="bi bi-person-circle text-primary me-2 fs-5"></i>
+                        <strong class="fs-5">Tu</strong>
+                        <span class="badge bg-primary ms-2 small">Ora</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-warning text-dark border border-warning fs-6 px-3 py-2">Voto: ${currentRating}/10</span>
+                        <button class="btn btn-sm btn-outline-danger delete-mock-btn" title="Elimina la tua recensione">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </div>
+                <p class="mt-3 mb-0 text-dark fst-italic" style="font-size: 1.05rem;">
+                    "${text || 'Recensione rilasciata senza un commento testuale.'}"
+                </p>
+            </div>
+        `;
+
+                container.insertAdjacentHTML('afterbegin', mockReviewHtml);
+
+                const deleteBtn = container.querySelector('.delete-mock-btn');
+                deleteBtn.addEventListener('click', function() {
+                    this.closest('.temp-mock-review').remove();
+
+                    // Se non ci sono più recensioni e avevamo nascosto il messaggio vuoto, lo rimettiamo
+                    const remainingReviews = container.querySelectorAll('.shadow-xs, .temp-mock-review');
+                    if (remainingReviews.length === 0 && emptyMsg) {
+                        emptyMsg.style.display = 'block';
+                    }
+                });
+
+                document.getElementById('reviewText').value = '';
+                currentRating = 0;
+                updateStars(0);
+            });
+        }
+    });
+</script>
+
 <style>
     .min-w-150 { min-width: 150px; }
-        .text-primary-light { color: #0d6efd; }
-        .text-light-muted { color: #adb5bd; }
-        .small-font { font-size: 0.75rem; }
-        .border-dashed { border-style: dashed !important; }
+    .text-primary-light { color: #0d6efd; }
+    .text-light-muted { color: #adb5bd; }
+    .small-font { font-size: 0.75rem; }
+    .border-dashed { border-style: dashed !important; }
 
-        /* Effetti animati per le card cliccabili */
-        .hover-shadow:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 .5rem 1.5rem rgba(0,0,0,.08)!important;
-        }
-        .transition-all {
-            transition: all 0.25s ease-in-out;
-        }
+    /* Effetti animati per le card cliccabili */
+    .hover-shadow:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 .5rem 1.5rem rgba(0,0,0,.08)!important;
+    }
+    .transition-all {
+        transition: all 0.25s ease-in-out;
+    }
+
+    /* Piccola animazione per far comparire la recensione in modo fluido */
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
 </style>
