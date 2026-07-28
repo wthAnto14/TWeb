@@ -410,6 +410,62 @@ app.get('/characters/:id', async (req, res) => {
     }
 });
 
+// ==========================================
+// ROTTE PER LE PERSONE (Node chiama Java)
+// ==========================================
+
+// 1. Pagina Generale (Lista)
+app.get('/people', async (req, res) => {
+    try {
+        const letter = req.query.letter || '';
+        const page = req.query.page || 0;
+        const search = req.query.q || ''; // Aggiunto per la ricerca testuale
+
+        // Costruisci l'URL dinamicamente (se c'è una ricerca testuale o una lettera)
+        let apiUrl = `http://localhost:8080/api/people?page=${page}`;
+        if (search) {
+            apiUrl = `http://localhost:8080/api/people/search?q=${encodeURIComponent(search)}&page=${page}`;
+        } else if (letter && letter !== 'ALL') {
+            apiUrl = `http://localhost:8080/api/people?letter=${encodeURIComponent(letter)}&page=${page}`;
+        }
+
+        const response = await axios.get(apiUrl);
+        const data = response.data;
+
+        res.render('people', {
+            people: data.content || data, // L'array da iterare con {{#each people}}
+            currentLetter: letter,
+            searchQuery: search,
+            currentPage: (data.number || 0) + 1,
+            prevPage: (data.number || 0) - 1,
+            nextPage: (data.number || 0) + 1,
+            isFirst: data.first,
+            isLast: data.last
+        });
+    } catch (error) {
+        console.error("Errore Node nel recupero persone:", error.message);
+        res.status(500).send("Errore server Node");
+    }
+});
+
+// 2. Dettaglio Persona
+app.get('/people/:id', async (req, res) => {
+    try {
+        const personId = req.params.id;
+        const response = await axios.get(`http://localhost:8080/api/people/${personId}/details`);
+
+        const detailsData = response.data;
+
+        res.render('person_detail', detailsData);
+    } catch (error) {
+        if (error.response && error.response.status === 404) {
+            return res.status(404).send("Persona non trovata nel database");
+        }
+        console.error("Errore Node nel recupero dettagli persona:", error.message);
+        res.status(500).send("Errore server Node");
+    }
+});
+
 // --- AVVIO DEL SERVER ---
 app.listen(PORT, () => {
     console.log(`Main Server Express in ascolto sulla porta ${PORT}`);

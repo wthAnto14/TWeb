@@ -1,27 +1,64 @@
 package com.example.demo.model;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+
 import java.util.List;
+import java.util.Map;
 
 @Repository
 public interface PersonRepository extends JpaRepository<Person, Long> {
 
     @Query(value = "SELECT pd.person_mal_id AS personMalId, pd.name AS name, pd.image_url AS imageUrl, pvw.role AS role, pvw.language AS language " +
-                   "FROM person_details pd " +
-                   "INNER JOIN person_voice_works pvw ON pd.person_mal_id = pvw.person_mal_id " +
-                   "WHERE pvw.anime_mal_id = :animeId", nativeQuery = true)
+            "FROM person_details pd " +
+            "INNER JOIN person_voice_works pvw ON pd.person_mal_id = pvw.person_mal_id " +
+            "WHERE pvw.anime_mal_id = :animeId", nativeQuery = true)
     List<VoiceActor> findVoiceActorsByAnimeId(@Param("animeId") Long animeId);
 
-    // Unisce person_details a person_anime_works per estrarre lo staff tecnico
     @Query(value = "SELECT pd.person_mal_id AS personMalId, pd.name AS name, pd.image_url AS imageUrl, paw.position AS position " +
-                   "FROM person_details pd " +
-                   "INNER JOIN person_anime_works paw ON pd.person_mal_id = paw.person_mal_id " +
-                   "WHERE paw.anime_mal_id = :animeId", nativeQuery = true)
+            "FROM person_details pd " +
+            "INNER JOIN person_anime_works paw ON pd.person_mal_id = paw.person_mal_id " +
+            "WHERE paw.anime_mal_id = :animeId", nativeQuery = true)
     List<StaffMember> findStaffByAnimeId(@Param("animeId") Long animeId);
 
     @Query(value = "SELECT DISTINCT language FROM person_voice_works WHERE language IS NOT NULL AND TRIM(language) != '' ORDER BY language", nativeQuery = true)
     List<String> findAllDistinctLanguages();
+
+    // 1. Ricerca testuale automatica di Spring Data JPA (non serve SQL)
+    Page<Person> findByNameContainingIgnoreCase(String name, Pageable pageable);
+
+    // 2. Ruoli di doppiaggio (unisce person_voice_works, characters e anime_details)
+    @Query(value = "SELECT pvw.character_mal_id AS character_mal_id, " +
+            "c.name AS character_name, c.image AS character_image, " +
+            "pvw.anime_mal_id AS anime_mal_id, a.title AS anime_title, " +
+            "pvw.role AS role, pvw.language AS language " +
+            "FROM person_voice_works pvw " +
+            "LEFT JOIN characters c ON pvw.character_mal_id = c.character_mal_id " +
+            "LEFT JOIN anime_details a ON pvw.anime_mal_id = a.mal_id " + // <-- Corretto: a.mal_id
+            "WHERE pvw.person_mal_id = :personId", nativeQuery = true)
+    List<Map<String, Object>> findVoiceRolesByPersonId(@Param("personId") Long personId);
+
+    // 3. Ruoli nello staff (unisce person_anime_works e anime_details)
+    @Query(value = "SELECT paw.anime_mal_id AS anime_mal_id, a.title AS anime_title, paw.position AS position " +
+            "FROM person_anime_works paw " +
+            "LEFT JOIN anime_details a ON paw.anime_mal_id = a.mal_id " + // <-- Corretto: a.mal_id
+            "WHERE paw.person_mal_id = :personId", nativeQuery = true)
+    List<Map<String, Object>> findStaffRolesByPersonId(@Param("personId") Long personId);
+
+    // 4. Ricerca per lettera iniziale
+    Page<Person> findByNameStartingWithIgnoreCase(String letter, Pageable pageable);
+
+    // 5. Ricerca per nomi che non iniziano con una lettera (per il tasto #)
+    @Query(value = "SELECT * FROM person_details WHERE SUBSTRING(name, 1, 1) NOT BETWEEN 'A' AND 'Z' AND SUBSTRING(name, 1, 1) NOT BETWEEN 'a' AND 'z' ORDER BY name ASC",
+            countQuery = "SELECT COUNT(*) FROM person_details WHERE SUBSTRING(name, 1, 1) NOT BETWEEN 'A' AND 'Z' AND SUBSTRING(name, 1, 1) NOT BETWEEN 'a' AND 'z'",
+            nativeQuery = true)
+    Page<Person> findNonAlphabeticalNames(Pageable pageable);
+
+    // 6. Nomi alternativi della persona
+    @Query(value = "SELECT alt_name FROM person_alternate_names WHERE person_mal_id = :personId", nativeQuery = true)
+    List<String> findAlternateNamesByPersonId(@Param("personId") Long personId);
 }
