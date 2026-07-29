@@ -13,10 +13,16 @@ import java.util.Map;
 @Repository
 public interface PersonRepository extends JpaRepository<Person, Long> {
 
-    @Query(value = "SELECT pd.person_mal_id AS personMalId, pd.name AS name, pd.image_url AS imageUrl, pvw.role AS role, pvw.language AS language " +
+    @Query(value = "SELECT pd.person_mal_id AS personMalId, pd.name AS name, pd.image_url AS imageUrl, agg.language AS language, " +
+            "STRING_AGG(CASE WHEN agg.rcount > 1 THEN agg.role || ' (x' || agg.rcount || ')' ELSE agg.role END, ', ') AS role " +
             "FROM person_details pd " +
-            "INNER JOIN person_voice_works pvw ON pd.person_mal_id = pvw.person_mal_id " +
-            "WHERE pvw.anime_mal_id = :animeId", nativeQuery = true)
+            "INNER JOIN ( " +
+            "    SELECT person_mal_id, language, role, COUNT(*) AS rcount " +
+            "    FROM person_voice_works " +
+            "    WHERE anime_mal_id = :animeId " +
+            "    GROUP BY person_mal_id, language, role " +
+            ") agg ON pd.person_mal_id = agg.person_mal_id " +
+            "GROUP BY pd.person_mal_id, pd.name, pd.image_url, agg.language", nativeQuery = true)
     List<VoiceActor> findVoiceActorsByAnimeId(@Param("animeId") Long animeId);
 
     @Query(value = "SELECT pd.person_mal_id AS personMalId, pd.name AS name, pd.image_url AS imageUrl, paw.position AS position " +

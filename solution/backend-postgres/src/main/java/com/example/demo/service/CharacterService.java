@@ -46,10 +46,16 @@ public class CharacterService {
         List<String> nicknames = characterRepository.findNicknamesByCharacterId(characterId);
         List<Map<String, Object>> appearances = characterRepository.findAnimeAppearancesByCharacterId(characterId);
 
+        // NUOVA RIGA: Recupera i doppiatori associati a questo personaggio
+        List<Map<String, Object>> voiceActors = characterRepository.findVoiceActorsByCharacterId(characterId);
+
         Map<String, Object> response = new HashMap<>();
         response.put("character", character);
         response.put("nicknames", nicknames);
         response.put("appearances", appearances);
+
+        // NUOVA RIGA: Aggiunge i doppiatori alla risposta per Handlebars
+        response.put("voiceActors", voiceActors);
 
         return response;
     }

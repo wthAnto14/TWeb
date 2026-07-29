@@ -41,4 +41,12 @@ public interface CharacterRepository extends JpaRepository<Character, Long> {
     List<Map<String, Object>> findAnimeAppearancesByCharacterId(@Param("characterId") Long characterId);
 
     Page<Character> findByNameNotContainingIgnoreCase(String name, Pageable pageable);
+
+    @Query(value = "SELECT pd.person_mal_id AS person_id, pd.name AS name, pd.image_url AS image_url, " +
+            "STRING_AGG(DISTINCT pvw.language, ', ') AS language " +
+            "FROM person_voice_works pvw " +
+            "INNER JOIN person_details pd ON pvw.person_mal_id = pd.person_mal_id " +
+            "WHERE pvw.character_mal_id = :characterId " +
+            "GROUP BY pd.person_mal_id, pd.name, pd.image_url", nativeQuery = true)
+    List<Map<String, Object>> findVoiceActorsByCharacterId(@Param("characterId") Long characterId);
 }
