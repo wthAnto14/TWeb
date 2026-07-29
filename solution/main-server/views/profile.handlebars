@@ -128,21 +128,25 @@
                                 </div>
 
                 <div class="tab-pane fade" id="fav-people" role="tabpanel">
-                    {{#if favorites.people.length}}
-                        <div class="row row-cols-2 row-cols-md-3 g-3">
-                            {{#each favorites.people}}
-                                <div class="col">
-                                    <div class="card h-100 border text-center p-3 bg-white rounded">
-                                        {{#if this.image}}<img src="{{this.image}}" alt="" class="rounded-circle mx-auto mb-2" style="height: 65px; width: 65px; object-fit: cover;">{{else}}<i class="bi bi-mic display-6 text-muted mb-2"></i>{{/if}}
-                                        <h6 class="text-dark fw-bold mb-0 text-truncate" title="{{this.title}}">{{this.title}}</h6>
-                                    </div>
+                                    {{#if favorites.people.length}}
+                                        <div class="row row-cols-2 row-cols-md-3 g-3">
+                                            {{#each favorites.people}}
+                                                <div class="col">
+                                                    <!-- Aggiunto il tag <a> con il link corretto alla rotta /people/:id -->
+                                                    <a href="/people/{{this.id}}" class="text-decoration-none">
+                                                        <!-- Aggiunte le classi hover-shadow e transition-all per coerenza grafica -->
+                                                        <div class="card h-100 border text-center p-3 bg-white rounded hover-shadow transition-all">
+                                                            {{#if this.image}}<img src="{{this.image}}" alt="" class="rounded-circle mx-auto mb-2" style="height: 65px; width: 65px; object-fit: cover;">{{else}}<i class="bi bi-mic display-6 text-muted mb-2"></i>{{/if}}
+                                                            <h6 class="text-dark fw-bold mb-0 text-truncate" title="{{this.title}}">{{this.title}}</h6>
+                                                        </div>
+                                                    </a>
+                                                </div>
+                                            {{/each}}
+                                        </div>
+                                    {{else}}
+                                        <p class="text-muted text-center py-4 mb-0">Nessun membro dello staff o doppiatore salvato.</p>
+                                    {{/if}}
                                 </div>
-                            {{/each}}
-                        </div>
-                    {{else}}
-                        <p class="text-muted text-center py-4 mb-0">Nessun membro dello staff o doppiatore salvato.</p>
-                    {{/if}}
-                </div>
 
                 <div class="tab-pane fade" id="fav-companies" role="tabpanel">
                     {{#if favorites.companies.length}}
