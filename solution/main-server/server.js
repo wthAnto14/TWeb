@@ -456,6 +456,24 @@ app.get('/people/:id', async (req, res) => {
 
         const detailsData = response.data;
 
+        // Formattazione data di nascita
+        if (detailsData.person && detailsData.person.birthday) {
+            // 1. Stampiamo nel terminale di Node il valore esatto ricevuto
+            console.log("Data grezza ricevuta da Java:", detailsData.person.birthday);
+
+            // 2. Convertiamo forzatamente in stringa e prendiamo SOLO i primi 10 caratteri (YYYY-MM-DD)
+            const dataGrezza = String(detailsData.person.birthday).substring(0, 10);
+
+            // 3. Se contiene i trattini, riformattiamo la data
+            if (dataGrezza.includes('-')) {
+                const [anno, mese, giorno] = dataGrezza.split('-');
+
+                // 4. Sovrascrive il dato originale con il formato italiano
+                detailsData.person.birthday = `${giorno}/${mese}/${anno}`;
+            }
+        }
+
+        // Il render ora usa detailsData con la data "pulita"
         res.render('person_detail', detailsData);
     } catch (error) {
         if (error.response && error.response.status === 404) {
