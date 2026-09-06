@@ -8,6 +8,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Parameter;
 
 import java.util.List;
 import java.util.Map;
@@ -15,61 +18,66 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/people")
 @CrossOrigin(origins = "*")
+@Tag(name = "Persone (Staff e Doppiatori)", description = "API per la gestione di registi, sceneggiatori e doppiatori degli anime")
 public class PersonController {
 
     @Autowired
     private PersonService personService;
 
-    // --- VECCHI METODI MANTENUTI INVARIATI ---
     @GetMapping("/anime/{animeId}")
-    public ResponseEntity<List<VoiceActor>> getVoiceActorsByAnimeId(@PathVariable Long animeId) {
+    @Operation(summary = "Doppiatori per Anime", description = "Restituisce la lista di tutti i doppiatori che hanno lavorato a un determinato anime.")
+    public ResponseEntity<List<VoiceActor>> getVoiceActorsByAnimeId(
+            @Parameter(description = "ID dell'anime") @PathVariable Long animeId) {
         return ResponseEntity.ok(personService.getVoiceActorsByAnimeId(animeId));
     }
 
     @GetMapping("/staff/anime/{animeId}")
-    public ResponseEntity<List<StaffMember>> getStaffByAnimeId(@PathVariable Long animeId) {
+    @Operation(summary = "Staff per Anime", description = "Restituisce la lista dei membri dello staff di produzione per un determinato anime.")
+    public ResponseEntity<List<StaffMember>> getStaffByAnimeId(
+            @Parameter(description = "ID dell'anime") @PathVariable Long animeId) {
         return ResponseEntity.ok(personService.getStaffByAnimeId(animeId));
     }
 
     @GetMapping("/languages")
+    @Operation(summary = "Elenco lingue di doppiaggio", description = "Restituisce l'elenco di tutte le lingue di doppiaggio disponibili nel database.")
     public ResponseEntity<List<String>> getAllLanguages() {
         return ResponseEntity.ok(personService.getAllLanguages());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Person> getPersonById(@PathVariable long id) {
+    @Operation(summary = "Info base Persona", description = "Restituisce le informazioni principali di una persona partendo dal suo ID.")
+    public ResponseEntity<Person> getPersonById(
+            @Parameter(description = "ID della persona") @PathVariable long id) {
         return personService.getPersonById(id)
-        .map(ResponseEntity::ok)
-        .orElse(ResponseEntity.notFound().build());
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
     }
 
-    // 1. Lista paginata di tutte le persone (con filtro alfabetico opzionale)
     @GetMapping
+    @Operation(summary = "Ottieni tutte le Persone", description = "Restituisce una lista paginata di tutte le persone, con possibilità di filtraggio alfabetico.")
     public ResponseEntity<Page<Person>> getAllPeople(
-            @RequestParam(required = false) String letter,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "24") int size) {
+            @Parameter(description = "Lettera iniziale per il filtro opzionale") @RequestParam(required = false) String letter,
+            @Parameter(description = "Numero della pagina") @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "24") int size) {
 
         return ResponseEntity.ok(personService.getAllPeople(letter, page, size));
     }
 
-    // 2. Ricerca testuale paginata (chiamata dalla barra di ricerca)
     @GetMapping("/search")
+    @Operation(summary = "Ricerca testuale", description = "Cerca membri dello staff o doppiatori tramite una parola chiave.")
     public ResponseEntity<Page<Person>> searchPeople(
-            @RequestParam String q,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "24") int size) {
+            @Parameter(description = "Parola chiave di ricerca") @RequestParam String q,
+            @Parameter(description = "Numero della pagina") @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "24") int size) {
 
-        // NOTA: Assicurati di avere questo metodo nel tuo PersonService!
         return ResponseEntity.ok(personService.searchPeople(q, page, size));
     }
 
-    // 3. Dettagli completi per la pagina singola
     @GetMapping("/{id}/details")
-    public ResponseEntity<Map<String, Object>> getPersonDetails(@PathVariable long id) {
+    @Operation(summary = "Dettagli completi Persona", description = "Restituisce un aggregato con anagrafica, ruoli di doppiaggio e ruoli nello staff per una persona.")
+    public ResponseEntity<Map<String, Object>> getPersonDetails(
+            @Parameter(description = "ID della persona") @PathVariable long id) {
 
-        // Questo metodo nel PersonService dovrebbe restituire una Map<String, Object>
-        // contenente: "person", "voiceRoles", "staffRoles", "alternateNames"
         return ResponseEntity.ok(personService.getPersonDetails(id));
     }
 }

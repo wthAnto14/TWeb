@@ -166,7 +166,6 @@
                         </div>
 
             <div class="tab-pane fade" id="voice-actors-pane" role="tabpanel" aria-labelledby="voice-actors-tab" tabindex="0">
-                
                 {{#if availableLanguages.length}}
                     <div class="d-flex justify-content-end align-items-center mb-3">
                         <label for="languageFilter" class="form-label mb-0 me-2 small text-muted fw-bold">Filtra per lingua:</label>
@@ -183,8 +182,7 @@
                     <div class="row g-3" id="voiceActorsGrid">
                         {{#each voiceActors}}
                             <div class="col-6 col-sm-4 col-md-3 col-lg-2 voice-actor-card" data-language="{{this.language}}">
-                                <!-- Aggiunto tag <a> per rendere cliccabile --><a href="/people/{{this.personMalId}}" class="text-decoration-none">
-                                    <!-- Aggiunte le classi hover-shadow e transition-all -->
+                                <a href="/people/{{this.personMalId}}" class="text-decoration-none">
                                     <div class="card h-100 text-center border-0 bg-light shadow-xs d-flex flex-column justify-content-between p-3 rounded hover-shadow transition-all">
                                         <div class="d-flex flex-column align-items-center">
                                             {{#if this.imageUrl}}
@@ -217,9 +215,7 @@
                     <div class="row g-3">
                         {{#each staff}}
                             <div class="col-6 col-sm-4 col-md-3 col-lg-2">
-                                <!-- Aggiunto tag <a> per rendere cliccabile -->
                                 <a href="/people/{{this.personMalId}}" class="text-decoration-none">
-                                    <!-- Aggiunte le classi hover-shadow e transition-all -->
                                     <div class="card h-100 text-center border-0 bg-light shadow-xs d-flex flex-column justify-content-between p-3 rounded hover-shadow transition-all">
                                         <div class="d-flex flex-column align-items-center">
                                             {{#if this.imageUrl}}
