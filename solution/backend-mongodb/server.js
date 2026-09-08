@@ -1,7 +1,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
-const swaggerUi = require('swagger-ui-express'); // AGGIUNGI QUESTO
+const swaggerUi = require('swagger-ui-express');
 
 const app = express();
 const PORT = 3001;

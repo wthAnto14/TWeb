@@ -94,7 +94,6 @@
             </div>
 
             <div class="col-md-5">
-                <!-- Aggiunta la classe align-self-start alla fine -->
                 <div class="card bg-dark text-light border-0 shadow-sm p-4 mt-4 rounded-4 align-self-start">
                     <h5 class="fw-bold text-primary mb-3"><i class="bi bi-people me-2"></i>Cosa ne pensi?</h5>
                     <p class="small text-light text-opacity-75 mb-4">Aggiungi questo anime alla tua lista per non perderlo di vista, oppure condividi la tua opinione con la community scrivendo una recensione.</p>
@@ -136,7 +135,6 @@
                                 <div class="row g-3">
                                     {{#each characters}}
                                         <div class="col-6 col-sm-4 col-md-3 col-lg-2">
-                                            <!-- Aggiunto il link che avvolge l'intera card -->
                                             <a href="/characters/{{this.characterMalId}}" class="text-decoration-none">
                                                 <div class="card h-100 text-center border-0 bg-light shadow-xs d-flex flex-column justify-content-between p-3 rounded hover-shadow transition-all">
                                                     <div class="d-flex flex-column align-items-center">
@@ -247,12 +245,11 @@
     </div>
 </div>
 
-<!-- Aggiunto id="reviewsSection" per l'animazione di scroll -->
 <div id="reviewsSection" class="card shadow-sm border-0 mt-5">
     <div class="card-body p-4">
         <h3 class="fw-bold mb-4 text-dark border-bottom pb-2"><i class="bi bi-chat-square-quote me-2"></i>Recensioni degli Utenti</h3>
 
-        <!-- NUOVO BOX: Lascia la tua recensione -->
+        <!-- BOX: Lascia la tua recensione -->
         <div class="card mb-5 border-primary shadow-sm bg-white">
             <div class="card-body p-4">
                 <h5 class="card-title fw-bold text-primary mb-3">Lascia la tua recensione</h5>
@@ -373,12 +370,11 @@
     document.addEventListener('DOMContentLoaded', () => {
 
         // --- GESTIONE STELLE RECENSIONE ---
-        // --- GESTIONE STELLE RECENSIONE (10 STELLE) ---
         let currentRating = 0;
         const stars = document.querySelectorAll('.star-btn');
         const ratingText = document.getElementById('ratingText');
 
-// Colora le stelle al passaggio del mouse o al click
+        // Colora le stelle al passaggio del mouse o al click
         function updateStars(val) {
             stars.forEach(s => {
                 const starVal = parseInt(s.getAttribute('data-value'));
@@ -388,7 +384,6 @@
                     s.classList.replace('bi-star-fill', 'bi-star');
                 }
             });
-            // Aggiornato per mostrare / 10
             ratingText.innerText = val > 0 ? `${val} / 10` : '0 / 10';
         }
 
@@ -405,7 +400,7 @@
             });
         });
 
-// --- INVIO RECENSIONE (SIMULATO) ---
+        // --- INVIO RECENSIONE (SIMULATO) ---
         const submitBtn = document.getElementById('submitReviewBtn');
 
         if(submitBtn) {
@@ -470,8 +465,6 @@
 
 <style>
     .min-w-150 { min-width: 150px; }
-    .text-primary-light { color: #0d6efd; }
-    .text-light-muted { color: #adb5bd; }
     .small-font { font-size: 0.75rem; }
     .border-dashed { border-style: dashed !important; }
 

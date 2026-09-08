@@ -58,37 +58,37 @@
             </div>
         </div>
 
-<div class="col-lg-8">
-    <div class="card shadow-sm border-0 h-100">
-        <div class="card-header bg-white border-bottom pt-3 pb-0">
-            <h5 class="fw-bold text-dark mb-3"><i class="bi bi-star-fill text-warning me-2"></i>I Miei Preferiti</h5>
-            <ul class="nav nav-tabs border-bottom-0" id="favTabs" role="tablist">
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link active fw-bold text-danger pb-2" data-bs-toggle="tab" data-bs-target="#fav-anime" type="button" role="tab">
-                        <i class="bi bi-tv me-1"></i>Anime
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link fw-bold text-primary pb-2" data-bs-toggle="tab" data-bs-target="#fav-chars" type="button" role="tab">
-                        <i class="bi bi-person-hearts me-1"></i>Personaggi
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link fw-bold text-success pb-2" data-bs-toggle="tab" data-bs-target="#fav-people" type="button" role="tab">
-                        <i class="bi bi-mic me-1"></i>Persone
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link fw-bold text-secondary pb-2" data-bs-toggle="tab" data-bs-target="#fav-companies" type="button" role="tab">
-                        <i class="bi bi-building me-1"></i>Compagnie
-                    </button>
-                </li>
-            </ul>
-        </div>
-        
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white border-bottom pt-3 pb-0">
+                    <h5 class="fw-bold text-dark mb-3"><i class="bi bi-star-fill text-warning me-2"></i>I Miei Preferiti</h5>
+                    <ul class="nav nav-tabs border-bottom-0" id="favTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active fw-bold text-danger pb-2" data-bs-toggle="tab" data-bs-target="#fav-anime" type="button" role="tab">
+                                <i class="bi bi-tv me-1"></i>Anime
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link fw-bold text-primary pb-2" data-bs-toggle="tab" data-bs-target="#fav-chars" type="button" role="tab">
+                                <i class="bi bi-person-hearts me-1"></i>Personaggi
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link fw-bold text-success pb-2" data-bs-toggle="tab" data-bs-target="#fav-people" type="button" role="tab">
+                                <i class="bi bi-mic me-1"></i>Persone
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link fw-bold text-secondary pb-2" data-bs-toggle="tab" data-bs-target="#fav-companies" type="button" role="tab">
+                                <i class="bi bi-building me-1"></i>Compagnie
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+
         <div class="card-body p-4 bg-light">
             <div class="tab-content" id="favTabsContent">
-                
+
                 <div class="tab-pane fade show active" id="fav-anime" role="tabpanel">
                     {{#if favorites.anime.length}}
                         <div class="row row-cols-2 row-cols-md-3 g-3">
@@ -170,12 +170,14 @@
     </div>
 </div>
 
-<style>
-    .hover-shadow:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 .5rem 1rem rgba(0,0,0,.12)!important;
-    }
-    .transition-all {
-        transition: all 0.2s ease-in-out;
-    }
-</style>
+        <style>
+            .hover-shadow:hover {
+                transform: translateY(-3px);
+                box-shadow: 0 .5rem 1rem rgba(0,0,0,.12)!important;
+            }
+            .transition-all {
+                transition: all 0.2s ease-in-out;
+            }
+        </style>
+    </div>
+</div>

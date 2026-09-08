@@ -37,7 +37,6 @@ public class Character {
 
     public Character() {}
 
-    // Getter e Setter
     public Long getCharacterMalId() { return characterMalId; }
     public void setCharacterMalId(Long characterMalId) { this.characterMalId = characterMalId; }
 

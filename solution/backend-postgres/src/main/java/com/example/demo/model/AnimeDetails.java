@@ -61,7 +61,6 @@ public class AnimeDetails {
     public void setGenres(String genres) {
         this.genres = genres;
     }
-    // Costruttore vuoto obbligatorio
     public AnimeDetails() {}
 
     // --- GETTER E SETTER ---
@@ -92,7 +91,6 @@ public class AnimeDetails {
     public String getImage_url() { return image_url; }
     public void setImage_url(String image_url) { this.image_url = image_url; }
 
-    // Getter e setter per i nuovi attributi
     public String getStudios() { return studios; }
     public void setStudios(String studios) { this.studios = studios; }
 

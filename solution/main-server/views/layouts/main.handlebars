@@ -73,8 +73,8 @@
         let currentPage = 0;
             const pageSize = 9;
 
-            // NUOVE VARIABILI PER LA PAGINAZIONE LOCALE
-            let currentLocalData = []; // Salverà i risultati della ricerca o della lettera
+            // VARIABILI PER LA PAGINAZIONE LOCALE
+            let currentLocalData = []; // Salva i risultati della ricerca o della lettera
             let isLocalMode = false;   // Indica se stiamo navigando nei dati locali
 
             // Riferimenti agli elementi del DOM
@@ -88,9 +88,9 @@
             const searchBtn = document.getElementById('searchBtn');
             const letterButtons = document.querySelectorAll('.letter-btn');
 
-            // NUOVA FUNZIONE: Mostra solo 9 elementi alla volta dalla memoria locale
+            // Mostra solo 9 elementi alla volta dalla memoria locale
             function renderLocalPage() {
-                paginationContainer.classList.remove('d-none'); // Riattiviamo la barra
+                paginationContainer.classList.remove('d-none');
 
                 const startIndex = currentPage * pageSize;
                 const endIndex = startIndex + pageSize;
@@ -142,7 +142,7 @@
                 }
             }
 
-            // AGGIORNATA: Ricerca per iniziale con paginazione locale
+            // Ricerca per iniziale con paginazione locale
             async function loadAnimeByLetter(letter) {
                 if (letter === 'ALL') {
                     searchInput.value = '';
@@ -177,7 +177,7 @@
                 }
             }
 
-            // AGGIORNATA: Ricerca testuale con paginazione locale
+            // Ricerca testuale con paginazione locale
             async function performSearch() {
                 const query = searchInput.value.trim();
 
@@ -228,7 +228,7 @@
                 return [];
             }
 
-            // Rendering dinamico delle card (Identico a prima, non genera loop infiniti)
+            // Rendering dinamico delle card
             function renderAnimeCards(animeList) {
                 animeContainer.innerHTML = '';
                 animeList.forEach(anime => {
@@ -318,7 +318,7 @@
                 if (e.key === 'Enter') performSearch();
             });
 
-            // AGGIORNATO: I bottoni di pagina capiscono in che modalità ci troviamo
+            // I bottoni di pagina capiscono in che modalità ci troviamo
             prevPageBtn.addEventListener('click', () => {
                 if (currentPage > 0) {
                     currentPage--;

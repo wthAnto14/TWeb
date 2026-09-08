@@ -188,7 +188,7 @@ app.get('/api/profiles', async (req, res) => {
     }
 });
 
-// NUOVA ROTTA API: Ricerca anime per titolo
+// ROTTA API: Ricerca anime per titolo
 app.get('/api/anime/search', async (req, res) => {
     try {
         const searchQuery = req.query.q;
@@ -227,7 +227,7 @@ app.get('/profile/:username', async (req, res) => {
         const response = await axios.get(`http://127.0.0.1:3001/api/users/${username}`);
         const userData = response.data;
 
-        // Funzione potenziata per recuperare i dettagli da Spring Boot
+        // Funzione per recuperare i dettagli da Spring Boot
         const enrichFavorites = async (list, endpoints) => {
             return await Promise.all((list || []).map(async (item) => {
                 // Prova prima l'endpoint principale (es. characters), se fallisce prova l'alternativa (es. character)
@@ -289,13 +289,13 @@ app.get('/anime/:id', async (req, res) => {
         // 1. Richiesta dati generali dell'anime da Spring Boot (PostgreSQL)
         const springBootRequest = axios.get(`http://127.0.0.1:8080/api/anime/${animeId}`);
         
-        // 2. NUOVA: Richiesta dei personaggi associati all'anime da Spring Boot (PostgreSQL)
+        // 2. Richiesta dei personaggi associati all'anime da Spring Boot (PostgreSQL)
         const springBootCharsRequest = axios.get(`http://127.0.0.1:8080/api/characters/anime/${animeId}`).catch(() => ({ data: [] }));
 
-        // 3. chiamata per i doppiatori
+        // 3. Chiamata per i doppiatori
         const springBootPeopleRequest = axios.get(`http://127.0.0.1:8080/api/people/anime/${animeId}`).catch(() => ({ data: [] }));
         
-        // 4. richiesta per lo staff di produzione
+        // 4. Richiesta per lo staff di produzione
         const springBootStaffRequest = axios.get(`http://127.0.0.1:8080/api/people/staff/anime/${animeId}`).catch(() => ({ data: [] }));
 
         // 5. Richiesta delle recensioni dal server MongoDB
@@ -347,7 +347,7 @@ app.get('/anime/:id', async (req, res) => {
     }
 });
 
-// ROTTA API: Filtro per generi e lingue (senza più la lettera)
+// ROTTA API: Filtro per generi e lingue
 app.get('/api/anime/filter', async (req, res) => {
     try {
         const { page = 0, size = 20, genres = '', lang = '' } = req.query;
@@ -372,7 +372,7 @@ app.get('/characters', async (req, res) => {
         const page = req.query.page || 0; // Prende la pagina dall'URL, default 0
 
         const response = await axios.get(`http://localhost:8080/api/characters?letter=${letter}&page=${page}`);
-        const data = response.data; // CORRETTO: con Axios si usa .data e non .json()
+        const data = response.data;
 
         res.render('characters', {
             characters: data.content || data,
@@ -397,7 +397,7 @@ app.get('/characters/:id', async (req, res) => {
         const response = await axios.get(`http://localhost:8080/api/characters/${charId}/details`);
 
         // Prende il pacchetto JSON preparato da Spring Boot
-        const detailsData = response.data; // CORRETTO: con Axios si usa .data
+        const detailsData = response.data;
 
         res.render('character_detail', detailsData);
     } catch (error) {

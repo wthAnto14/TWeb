@@ -25,7 +25,6 @@ public class PersonService {
     @Autowired
     private PersonRepository personRepository;
 
-    // --- VECCHI METODI MANTENUTI INVARIATI ---
     public List<VoiceActor> getVoiceActorsByAnimeId(Long animeId) {
         return personRepository.findVoiceActorsByAnimeId(animeId);
     }
@@ -41,10 +40,6 @@ public class PersonService {
     public Optional<Person> getPersonById(long id) {
         return personRepository.findById(id);
     }
-
-    // ==========================================
-    // NUOVI METODI PER NODE.JS (HANDLEBARS)
-    // ==========================================
 
     // 1. Lista paginata
     public Page<Person> getAllPeople(String letter, int page, int size) {
