@@ -1,5 +1,6 @@
-package com.example.demo.model;
+package com.example.demo.repository;
 
+import com.example.demo.model.entity.Character;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -11,28 +12,28 @@ import java.util.List;
 import java.util.Map;
 
 @Repository
-public interface CharacterRepository extends JpaRepository<Character, Long> {
+public interface CharacterRepository extends JpaRepository<com.example.demo.model.entity.Character, Long> {
 
     @Query(value = "SELECT DISTINCT c.* FROM characters c INNER JOIN character_anime_works caw ON c.character_mal_id = caw.character_id WHERE caw.anime_id = :animeId", nativeQuery = true)
-    List<Character> findCharactersByAnimeId(@Param("animeId") Long animeId);
+    List<com.example.demo.model.entity.Character> findCharactersByAnimeId(@Param("animeId") Long animeId);
 
     // Query per le LETTERE normali (Usa ILIKE ed evita i crash di impaginazione con countQuery)
     @Query(value = "SELECT * FROM characters WHERE name ILIKE CONCAT(:letter, '%') AND name NOT ILIKE '%- MyAnimeList.net%'",
             countQuery = "SELECT count(*) FROM characters WHERE name ILIKE CONCAT(:letter, '%') AND name NOT ILIKE '%- MyAnimeList.net%'",
             nativeQuery = true)
-    Page<Character> findByNameStartingWithIgnoreCase(@Param("letter") String letter, Pageable pageable);
+    Page<com.example.demo.model.entity.Character> findByNameStartingWithIgnoreCase(@Param("letter") String letter, Pageable pageable);
 
     // Query per il simbolo '#' (Cerca i nomi che iniziano per numeri o caratteri speciali)
     @Query(value = "SELECT * FROM characters WHERE name ~ '^[^a-zA-Z]' AND name NOT ILIKE '%- MyAnimeList.net%'",
             countQuery = "SELECT count(*) FROM characters WHERE name ~ '^[^a-zA-Z]' AND name NOT ILIKE '%- MyAnimeList.net%'",
             nativeQuery = true)
-    Page<Character> findByNameStartingWithSpecialChar(Pageable pageable);
+    Page<com.example.demo.model.entity.Character> findByNameStartingWithSpecialChar(Pageable pageable);
 
     // Query per la barra di ricerca testuale
     @Query(value = "SELECT * FROM characters WHERE name ILIKE CONCAT('%', :query, '%') AND name NOT ILIKE '%- MyAnimeList.net%'",
             countQuery = "SELECT count(*) FROM characters WHERE name ILIKE CONCAT('%', :query, '%') AND name NOT ILIKE '%- MyAnimeList.net%'",
             nativeQuery = true)
-    Page<Character> searchByName(@Param("query") String query, Pageable pageable);
+    Page<com.example.demo.model.entity.Character> searchByName(@Param("query") String query, Pageable pageable);
 
     @Query(value = "SELECT nickname FROM character_nicknames WHERE character_mal_id = :characterId", nativeQuery = true)
     List<String> findNicknamesByCharacterId(@Param("characterId") Long characterId);

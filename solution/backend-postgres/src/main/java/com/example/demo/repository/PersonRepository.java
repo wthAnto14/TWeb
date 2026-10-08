@@ -1,5 +1,8 @@
-package com.example.demo.model;
+package com.example.demo.repository;
 
+import com.example.demo.model.entity.Person;
+import com.example.demo.model.entity.StaffMember;
+import com.example.demo.model.entity.VoiceActor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
