@@ -1,0 +1,13 @@
+const mongoose = require('mongoose');
+
+const connectDB = async () => {
+    try {
+        await mongoose.connect('mongodb://127.0.0.1:27017/tweb_anime_db');
+        console.log('Connesso con successo a MongoDB!');
+    } catch (err) {
+        console.error('Errore di connessione a MongoDB:', err);
+        process.exit(1);
+    }
+};
+
+module.exports = connectDB;
