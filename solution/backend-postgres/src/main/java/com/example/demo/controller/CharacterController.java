@@ -1,6 +1,6 @@
 package com.example.demo.controller;
 import com.example.demo.service.CharacterService;
-import com.example.demo.model.Character;
+import com.example.demo.model.entity.Character;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;

@@ -1,8 +1,8 @@
 package com.example.demo.controller;
 import com.example.demo.service.PersonService;
-import com.example.demo.model.VoiceActor;
-import com.example.demo.model.StaffMember;
-import com.example.demo.model.Person;
+import com.example.demo.model.entity.VoiceActor;
+import com.example.demo.model.entity.StaffMember;
+import com.example.demo.model.entity.Person;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
