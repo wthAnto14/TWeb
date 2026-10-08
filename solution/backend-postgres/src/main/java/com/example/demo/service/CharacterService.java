@@ -1,6 +1,6 @@
 package com.example.demo.service;
-import com.example.demo.model.CharacterRepository;
-import com.example.demo.model.Character;
+import com.example.demo.repository.CharacterRepository;
+import com.example.demo.model.entity.Character;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
