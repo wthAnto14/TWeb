@@ -3,9 +3,13 @@ package com.example.demo.model.entity;
 import jakarta.persistence.*;
 import java.util.List;
 
+/**
+ * Prima si chiamava "Character", nome che andava in conflitto con java.lang.Character.
+ * La tabella nel database resta "characters".
+ */
 @Entity
 @Table(name = "characters")
-public class Character {
+public class AnimeCharacter {
 
     @Id
     @Column(name = "character_mal_id")
@@ -15,7 +19,7 @@ public class Character {
     private String url;
 
     private String name;
-    
+
     @Column(name = "name_kanji")
     private String nameKanji;
 
@@ -29,13 +33,13 @@ public class Character {
 
     @ElementCollection
     @CollectionTable(
-        name = "character_nicknames", 
-        joinColumns = @JoinColumn(name = "character_mal_id")
+            name = "character_nicknames",
+            joinColumns = @JoinColumn(name = "character_mal_id")
     )
     @Column(name = "nickname")
     private List<String> nicknames;
 
-    public Character() {}
+    public AnimeCharacter() {}
 
     public Long getCharacterMalId() { return characterMalId; }
     public void setCharacterMalId(Long characterMalId) { this.characterMalId = characterMalId; }

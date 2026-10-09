@@ -1,6 +1,6 @@
 plugins {
     id 'java'
-    id 'org.springframework.boot' version '3.4.1'
+    id 'org.springframework.boot' version '4.1.0'
     id 'io.spring.dependency-management' version '1.1.7'
 }
 
@@ -8,7 +8,7 @@ group = 'com.example'
 version = '0.0.1-SNAPSHOT'
 
 java {
-    sourceCompatibility = '17' // Cambia in '21' se usi Java 21
+    sourceCompatibility = '17'
 }
 
 repositories {
@@ -16,13 +16,14 @@ repositories {
 }
 
 dependencies {
-    // Dipendenza per creare API REST (Controller)
-    implementation 'org.springframework.boot:spring-boot-starter-web'
+    // API REST (Controller)
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 
-    // Dipendenza per interfacciarsi ai Database (Model/Repository)
+    // Accesso al database (Model/Repository)
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 
-    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.2.0'
+    // Swagger UI / OpenAPI
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.1'
 
     // Driver per PostgreSQL
     runtimeOnly 'org.postgresql:postgresql'

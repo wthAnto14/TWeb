@@ -1,32 +1,35 @@
 package com.example.demo.controller;
-import com.example.demo.service.CharacterService;
-import com.example.demo.model.entity.Character;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
+import com.example.demo.model.entity.AnimeCharacter;
+import com.example.demo.service.CharacterService;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.http.ResponseEntity;
 import org.springframework.data.domain.Sort;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import io.swagger.v3.oas.annotations.Parameter;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/characters")
-@CrossOrigin(origins = "*")
 @Tag(name = "Personaggi", description = "API per la gestione, ricerca e dettagli dei personaggi degli anime")
 public class CharacterController {
 
-    @Autowired
-    private CharacterService characterService;
+    private final CharacterService characterService;
+
+    // Iniezione via costruttore
+    public CharacterController(CharacterService characterService) {
+        this.characterService = characterService;
+    }
 
     @GetMapping
     @Operation(summary = "Ottieni tutti i personaggi", description = "Restituisce una lista paginata di tutti i personaggi (escludendo nomi invalidi).")
-    public Page<Character> getAllCharacters(
+    public Page<AnimeCharacter> getAllCharacters(
             @Parameter(description = "Numero della pagina") @RequestParam(defaultValue = "0") int page,
             @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "20") int size) {
 
@@ -36,7 +39,7 @@ public class CharacterController {
 
     @GetMapping("/letter/{letter}")
     @Operation(summary = "Ricerca per iniziale", description = "Restituisce i personaggi il cui nome inizia con la lettera specificata.")
-    public ResponseEntity<Page<Character>> getCharactersByLetter(
+    public ResponseEntity<Page<AnimeCharacter>> getCharactersByLetter(
             @Parameter(description = "Lettera iniziale") @PathVariable String letter,
             @Parameter(description = "Numero della pagina") @RequestParam(defaultValue = "0") int page,
             @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "20") int size) {
@@ -47,7 +50,7 @@ public class CharacterController {
 
     @GetMapping("/search")
     @Operation(summary = "Ricerca testuale", description = "Cerca i personaggi tramite una parola chiave presente nel loro nome.")
-    public ResponseEntity<Page<Character>> searchCharacters(
+    public ResponseEntity<Page<AnimeCharacter>> searchCharacters(
             @Parameter(description = "Parola chiave di ricerca") @RequestParam("q") String query,
             @Parameter(description = "Numero della pagina") @RequestParam(defaultValue = "0") int page,
             @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "20") int size) {
@@ -58,15 +61,15 @@ public class CharacterController {
 
     @GetMapping("/anime/{animeId}")
     @Operation(summary = "Personaggi per Anime", description = "Restituisce tutti i personaggi che appaiono in uno specifico anime.")
-    public ResponseEntity<List<Character>> getCharactersByAnimeId(
+    public ResponseEntity<List<AnimeCharacter>> getCharactersByAnimeId(
             @Parameter(description = "ID dell'anime") @PathVariable Long animeId) {
-        List<Character> characters = characterService.getCharactersByAnimeId(animeId);
+        List<AnimeCharacter> characters = characterService.getCharactersByAnimeId(animeId);
         return ResponseEntity.ok(characters);
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Info base Personaggio", description = "Restituisce i dati anagrafici principali di un personaggio dato il suo ID.")
-    public ResponseEntity<Character> getCharacterById(
+    public ResponseEntity<AnimeCharacter> getCharacterById(
             @Parameter(description = "ID del personaggio") @PathVariable long id) {
         return characterService.getCharacterById(id)
                 .map(ResponseEntity::ok)

@@ -1,28 +1,31 @@
 package com.example.demo.controller;
-import com.example.demo.service.PersonService;
-import com.example.demo.model.entity.VoiceActor;
-import com.example.demo.model.entity.StaffMember;
-import com.example.demo.model.entity.Person;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import com.example.demo.model.entity.Person;
+import com.example.demo.model.entity.StaffMember;
+import com.example.demo.model.entity.VoiceActor;
+import com.example.demo.service.PersonService;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import io.swagger.v3.oas.annotations.Parameter;
 
 import java.util.List;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/people")
-@CrossOrigin(origins = "*")
 @Tag(name = "Persone (Staff e Doppiatori)", description = "API per la gestione di registi, sceneggiatori e doppiatori degli anime")
 public class PersonController {
 
-    @Autowired
-    private PersonService personService;
+    private final PersonService personService;
+
+    // Iniezione via costruttore
+    public PersonController(PersonService personService) {
+        this.personService = personService;
+    }
 
     @GetMapping("/anime/{animeId}")
     @Operation(summary = "Doppiatori per Anime", description = "Restituisce la lista di tutti i doppiatori che hanno lavorato a un determinato anime.")

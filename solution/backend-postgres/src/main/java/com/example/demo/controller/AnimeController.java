@@ -1,26 +1,28 @@
 package com.example.demo.controller;
 
-import com.example.demo.service.AnimeService;
 import com.example.demo.dto.AnimeDTO;
+import com.example.demo.service.AnimeService;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import io.swagger.v3.oas.annotations.Parameter;
 
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/anime")
-@CrossOrigin(origins = "*")
 @Tag(name = "Anime", description = "API per la gestione, ricerca e filtraggio del catalogo Anime")
 public class AnimeController {
 
-    @Autowired
-    private AnimeService animeService;
+    private final AnimeService animeService;
+
+    // Iniezione via costruttore
+    public AnimeController(AnimeService animeService) {
+        this.animeService = animeService;
+    }
 
     @GetMapping
     @Operation(summary = "Ottieni tutti gli anime", description = "Restituisce una lista paginata di tutti gli anime presenti nel database.")
