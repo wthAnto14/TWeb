@@ -40,4 +40,19 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 app.use('/', indexRouter);
 app.use('/', usersRouter);
 
+// --- PAGINA 404 ---
+// Rotte inesistenti: pagina di errore coerente con il sito invece
+// dell'errore grezzo di Express. Le API rispondono in JSON.
+app.use((req, res) => {
+    if (req.path.startsWith('/api/')) {
+        return res.status(404).json({ error: 'Risorsa non trovata' });
+    }
+    res.status(404).render('error', {
+        title: 'Pagina non trovata - Anime Hub Gateway',
+        status: 404,
+        heading: 'Pagina non trovata',
+        message: 'La pagina che stai cercando non esiste o è stata spostata. Controlla l\'indirizzo oppure torna alla home per continuare a esplorare il catalogo.'
+    });
+});
+
 module.exports = app;

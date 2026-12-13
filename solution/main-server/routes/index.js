@@ -198,4 +198,12 @@ router.get('/people/:id', async (req, res) => {
     }
 });
 
+// ==========================================
+// CASE PRODUTTRICI (sezione in preparazione)
+// ==========================================
+
+router.get('/caseproduttrici', (req, res) => {
+    res.render('caseproduttrici', { title: 'Case Produttrici - Anime Hub Gateway' });
+});
+
 module.exports = router;
