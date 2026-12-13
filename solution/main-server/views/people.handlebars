@@ -65,6 +65,22 @@
                         {{this.name}}
                     </h5>
                 </a>
+                {{!-- Lavoro rappresentativo dal backend: ruolo + anime, solo se il dato esiste --}}
+                {{#if this.knownForLabel}}
+                <div class="d-flex flex-column align-items-center gap-1 mt-2">
+                    <span class="badge text-bg-secondary">{{this.knownForLabel}}</span>
+                    {{#if this.knownForCharacterName}}
+                    <span class="small text-body-secondary text-center text-truncate-2" title="Voce di {{this.knownForCharacterName}}">Voce di {{this.knownForCharacterName}}</span>
+                    {{/if}}
+                    {{#if this.knownForAnimeTitle}}
+                        {{#if this.knownForAnimeId}}
+                    <a href="/anime/{{this.knownForAnimeId}}" class="small text-body-secondary text-decoration-none text-center text-truncate-2" title="{{this.knownForAnimeTitle}}">{{this.knownForAnimeTitle}}</a>
+                        {{else}}
+                    <span class="small text-body-secondary text-center text-truncate-2" title="{{this.knownForAnimeTitle}}">{{this.knownForAnimeTitle}}</span>
+                        {{/if}}
+                    {{/if}}
+                </div>
+                {{/if}}
             </div>
         </div>
     </div>

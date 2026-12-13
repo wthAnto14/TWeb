@@ -67,6 +67,32 @@ public interface PersonRepository extends JpaRepository<Person, Long> {
             nativeQuery = true)
     Page<Person> findNonAlphabeticalNames(Pageable pageable);
 
+    // Lavoro rappresentativo per le schede in lista: una riga per persona.
+    // Priorità: doppiaggio di un personaggio Main, poi ruolo nello staff,
+    // poi gli altri doppiaggi; a parità, titolo dell'anime alfabetico.
+    // work_type distingue 'voice' (role = ruolo del personaggio, character_name
+    // valorizzato se il personaggio esiste) da 'staff' (role = posizione).
+    @Query(value = "SELECT DISTINCT ON (w.person_id) w.person_id AS person_id, w.anime_id AS anime_id, " +
+            "w.anime_title AS anime_title, w.work_type AS work_type, w.role AS role, " +
+            "w.character_name AS character_name " +
+            "FROM ( " +
+            "    SELECT pvw.person_mal_id AS person_id, pvw.anime_mal_id AS anime_id, a.title AS anime_title, " +
+            "           'voice' AS work_type, pvw.role AS role, c.name AS character_name, " +
+            "           CASE WHEN pvw.role ILIKE 'main' THEN 0 ELSE 2 END AS priority " +
+            "    FROM person_voice_works pvw " +
+            "    INNER JOIN anime_details a ON pvw.anime_mal_id = a.mal_id " +
+            "    LEFT JOIN characters c ON pvw.character_mal_id = c.character_mal_id " +
+            "    WHERE pvw.person_mal_id IN (:personIds) " +
+            "    UNION ALL " +
+            "    SELECT paw.person_mal_id AS person_id, paw.anime_mal_id AS anime_id, a.title AS anime_title, " +
+            "           'staff' AS work_type, paw.position AS role, NULL AS character_name, 1 AS priority " +
+            "    FROM person_anime_works paw " +
+            "    INNER JOIN anime_details a ON paw.anime_mal_id = a.mal_id " +
+            "    WHERE paw.person_mal_id IN (:personIds) " +
+            ") w " +
+            "ORDER BY w.person_id, w.priority, w.anime_title ASC", nativeQuery = true)
+    List<Map<String, Object>> findKnownForByPersonIds(@Param("personIds") List<Long> personIds);
+
     // 6. Nomi alternativi della persona
     @Query(value = "SELECT alt_name FROM person_alternate_names WHERE person_mal_id = :personId", nativeQuery = true)
     List<String> findAlternateNamesByPersonId(@Param("personId") Long personId);

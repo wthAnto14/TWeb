@@ -1,5 +1,6 @@
 package com.example.demo.controller;
 
+import com.example.demo.dto.CharacterDTO;
 import com.example.demo.model.entity.AnimeCharacter;
 import com.example.demo.service.CharacterService;
 
@@ -28,8 +29,8 @@ public class CharacterController {
     }
 
     @GetMapping
-    @Operation(summary = "Ottieni tutti i personaggi", description = "Restituisce una lista paginata di tutti i personaggi (escludendo nomi invalidi).")
-    public Page<AnimeCharacter> getAllCharacters(
+    @Operation(summary = "Ottieni tutti i personaggi", description = "Restituisce una lista paginata di tutti i personaggi (escludendo nomi invalidi), con apparizione principale (mainAnimeTitle, mainRoleLabel) per le schede in lista.")
+    public Page<CharacterDTO> getAllCharacters(
             @Parameter(description = "Numero della pagina") @RequestParam(defaultValue = "0") int page,
             @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "20") int size) {
 
@@ -39,7 +40,7 @@ public class CharacterController {
 
     @GetMapping("/letter/{letter}")
     @Operation(summary = "Ricerca per iniziale", description = "Restituisce i personaggi il cui nome inizia con la lettera specificata.")
-    public ResponseEntity<Page<AnimeCharacter>> getCharactersByLetter(
+    public ResponseEntity<Page<CharacterDTO>> getCharactersByLetter(
             @Parameter(description = "Lettera iniziale") @PathVariable String letter,
             @Parameter(description = "Numero della pagina") @RequestParam(defaultValue = "0") int page,
             @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "20") int size) {
@@ -50,7 +51,7 @@ public class CharacterController {
 
     @GetMapping("/search")
     @Operation(summary = "Ricerca testuale", description = "Cerca i personaggi tramite una parola chiave presente nel loro nome.")
-    public ResponseEntity<Page<AnimeCharacter>> searchCharacters(
+    public ResponseEntity<Page<CharacterDTO>> searchCharacters(
             @Parameter(description = "Parola chiave di ricerca") @RequestParam("q") String query,
             @Parameter(description = "Numero della pagina") @RequestParam(defaultValue = "0") int page,
             @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "20") int size) {

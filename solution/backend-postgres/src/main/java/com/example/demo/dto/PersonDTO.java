@@ -12,6 +12,13 @@ public class PersonDTO {
     private Integer favorites;
     private String relevantLocation;
 
+    // Lavoro rappresentativo per la scheda in lista (doppiaggio o staff),
+    // ricavato da person_voice_works / person_anime_works; null se non esiste
+    private Long knownForAnimeId;
+    private String knownForAnimeTitle;
+    private String knownForLabel;
+    private String knownForCharacterName;
+
     public PersonDTO() {}
 
     // --- GETTER E SETTER ---
@@ -41,4 +48,16 @@ public class PersonDTO {
 
     public String getRelevantLocation() { return relevantLocation; }
     public void setRelevantLocation(String relevantLocation) { this.relevantLocation = relevantLocation; }
+
+    public Long getKnownForAnimeId() { return knownForAnimeId; }
+    public void setKnownForAnimeId(Long knownForAnimeId) { this.knownForAnimeId = knownForAnimeId; }
+
+    public String getKnownForAnimeTitle() { return knownForAnimeTitle; }
+    public void setKnownForAnimeTitle(String knownForAnimeTitle) { this.knownForAnimeTitle = knownForAnimeTitle; }
+
+    public String getKnownForLabel() { return knownForLabel; }
+    public void setKnownForLabel(String knownForLabel) { this.knownForLabel = knownForLabel; }
+
+    public String getKnownForCharacterName() { return knownForCharacterName; }
+    public void setKnownForCharacterName(String knownForCharacterName) { this.knownForCharacterName = knownForCharacterName; }
 }

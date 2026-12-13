@@ -37,6 +37,18 @@ public interface CharacterRepository extends JpaRepository<AnimeCharacter, Long>
 
     Page<AnimeCharacter> findByNameNotContainingIgnoreCase(String name, Pageable pageable);
 
+    // Apparizione principale per le schede in lista: una riga per personaggio,
+    // preferendo il ruolo Main, poi Supporting, poi gli altri; a parità, titolo alfabetico.
+    @Query(value = "SELECT DISTINCT ON (caw.character_id) caw.character_id AS character_id, " +
+            "caw.anime_id AS anime_id, ad.title AS anime_title, caw.role AS role " +
+            "FROM character_anime_works caw " +
+            "INNER JOIN anime_details ad ON caw.anime_id = ad.mal_id " +
+            "WHERE caw.character_id IN (:characterIds) " +
+            "ORDER BY caw.character_id, " +
+            "CASE WHEN caw.role ILIKE 'main' THEN 0 WHEN caw.role ILIKE 'supporting' THEN 1 ELSE 2 END, " +
+            "ad.title ASC", nativeQuery = true)
+    List<Map<String, Object>> findMainAppearancesByCharacterIds(@Param("characterIds") List<Long> characterIds);
+
     @Query(value = "SELECT pd.person_mal_id AS person_id, pd.name AS name, pd.image_url AS image_url, " +
             "STRING_AGG(DISTINCT pvw.language, ', ') AS language " +
             "FROM person_voice_works pvw " +

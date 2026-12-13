@@ -124,12 +124,35 @@
         }
     }
 
+    function escapeHtml(text) {
+        return String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
     function renderCharacterCards(characterList) {
         charactersContainer.innerHTML = '';
         characterList.forEach(char => {
             const name = char.name || 'Nome Sconosciuto';
             const charId = char.characterMalId || char.malId || 'N/D';
             const imageUrl = char.image || char.imageUrl || 'https://via.placeholder.com/216x326?text=Foto+Mancante';
+
+            // Apparizione principale dal backend: badge ruolo + anime di appartenenza,
+            // mostrati solo se il dato esiste (mai valori inventati).
+            let appearanceHtml = '';
+            if (char.mainRoleLabel || char.mainAnimeTitle) {
+                const roleBadge = char.mainRoleLabel
+                    ? `<span class="badge text-bg-secondary">${escapeHtml(char.mainRoleLabel)}</span>`
+                    : '';
+                const animeTitle = char.mainAnimeTitle
+                    ? (char.mainAnimeId
+                        ? `<a href="/anime/${char.mainAnimeId}" class="small text-body-secondary text-decoration-none text-truncate-2" title="${escapeHtml(char.mainAnimeTitle)}">${escapeHtml(char.mainAnimeTitle)}</a>`
+                        : `<span class="small text-body-secondary text-truncate-2" title="${escapeHtml(char.mainAnimeTitle)}">${escapeHtml(char.mainAnimeTitle)}</span>`)
+                    : '';
+                appearanceHtml = `
+                                <div class="d-flex flex-column align-items-center gap-1 mt-2">
+                                    ${roleBadge}
+                                    ${animeTitle}
+                                </div>`;
+            }
 
             const cardHtml = `
                 <div class="col">
@@ -139,10 +162,11 @@
                         </a>
                         <div class="card-body d-flex flex-column align-items-center justify-content-center">
                             <a href="/characters/${charId}" class="text-decoration-none text-dark text-center">
-                                <h5 class="card-title fw-bold text-truncate-2 m-0" title="${name}">
-                                    ${name}
+                                <h5 class="card-title fw-bold text-truncate-2 m-0" title="${escapeHtml(name)}">
+                                    ${escapeHtml(name)}
                                 </h5>
                             </a>
+                            ${appearanceHtml}
                         </div>
                     </div>
                 </div>
