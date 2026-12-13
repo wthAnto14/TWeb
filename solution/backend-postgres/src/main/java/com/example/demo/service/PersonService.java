@@ -44,13 +44,35 @@ public class PersonService {
         return personRepository.findById(id);
     }
 
-    // 1. Lista paginata
-    public Page<Person> getAllPeople(String letter, int page, int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("name").ascending());
+    // Ordinamenti ammessi: name-asc (A-Z, predefinito), name-desc (Z-A),
+    // favorites-desc (popolarita', dal dato favorites del dataset) e relevance (solo ricerca).
+    public static String normalizeSort(String sort, String defaultSort) {
+        if (sort == null) {
+            return defaultSort;
+        }
+        return switch (sort) {
+            case "relevance", "name-asc", "name-desc", "favorites-desc" -> sort;
+            default -> defaultSort;
+        };
+    }
+
+    private Pageable pageableFor(int page, int size, String sort) {
+        Sort ordering = switch (normalizeSort(sort, "name-asc")) {
+            case "name-desc" -> Sort.by(Sort.Order.desc("name"), Sort.Order.asc("personMalId"));
+            case "favorites-desc" -> Sort.by(Sort.Order.desc("favorites").nullsLast(), Sort.Order.asc("name"));
+            default -> Sort.by(Sort.Order.asc("name"), Sort.Order.asc("personMalId"));
+        };
+        return PageRequest.of(page, size, ordering);
+    }
+
+    // 1. Lista paginata con ordinamento dichiarato (predefinito: nome A-Z)
+    public Page<Person> getAllPeople(String letter, int page, int size, String sort) {
+        String normalized = normalizeSort(sort, "name-asc");
+        Pageable pageable = pageableFor(page, size, normalized);
 
         if (letter != null && !letter.trim().isEmpty() && !letter.equals("ALL")) {
             if (letter.equals("#")) {
-                return personRepository.findNonAlphabeticalNames(pageable);
+                return personRepository.findNonAlphabeticalNames(normalized, PageRequest.of(page, size));
             } else {
                 return personRepository.findByNameStartingWithIgnoreCase(letter, pageable);
             }
@@ -58,9 +80,9 @@ public class PersonService {
         return personRepository.findAll(pageable);
     }
 
-    // 2. Ricerca testuale ignorando maiuscole/minuscole
-    public Page<Person> searchPeople(String q, int page, int size) {
-        return personRepository.findByNameContainingIgnoreCase(q, PageRequest.of(page, size));
+    // 2. Ricerca testuale (predefinito: rilevanza, nome esatto per primo)
+    public Page<Person> searchPeople(String q, int page, int size, String sort) {
+        return personRepository.searchByName(q, normalizeSort(sort, "relevance"), PageRequest.of(page, size));
     }
 
     // 3. Dettagli completi impacchettati in un'unica Map per Handlebars

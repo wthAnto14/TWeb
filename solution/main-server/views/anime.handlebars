@@ -46,6 +46,18 @@
         <a href="#" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="Z">Z</a>
     </div>
 
+    <!-- Ordinamento dichiarato e cambiabile (predefinito: titolo A-Z, con ricerca: rilevanza) -->
+    <div class="d-flex align-items-center gap-2">
+        <label for="sortSelect" class="fw-bold text-body-secondary">Ordine:</label>
+        <select id="sortSelect" class="form-select shadow-sm" aria-label="Ordinamento degli anime">
+            <option value="relevance">Rilevanza</option>
+            <option value="title-asc" selected>Titolo A–Z</option>
+            <option value="title-desc">Titolo Z–A</option>
+            <option value="year-desc">Anno: più recenti</option>
+            <option value="year-asc">Anno: più vecchi</option>
+        </select>
+    </div>
+
     <!-- Tasto Filtri a destra -->
     <button class="btn btn-primary shadow-sm" type="button" data-bs-toggle="offcanvas" data-bs-target="#filtersOffcanvas">
         <i class="bi bi-funnel"></i> Filtri Avanzati
@@ -146,6 +158,7 @@
         const searchBtn = document.getElementById('searchBtn');
         const letterButtons = document.querySelectorAll('.letter-btn');
         const activeFiltersBadge = document.getElementById('activeFiltersBadge');
+        const sortSelect = document.getElementById('sortSelect');
 
         // Carica una pagina di anime dal backend. I criteri attivi (lettera, ricerca,
         // generi, lingue) arrivano dall'URL e il server li applica TUTTI insieme.
@@ -156,11 +169,11 @@
             animeContainer.innerHTML = '';
             paginationContainer.classList.remove('d-none');
 
-            let fetchUrl = `/api/anime?page=${page}&size=${pageSize}`;
-            if (view.q || view.letter || view.genres || view.lang) {
+            let fetchUrl = `/api/anime?page=${page}&size=${pageSize}&sort=${view.sort}`;
+            if (view.q || view.letter || view.genres || view.lang || view.sort !== 'title-asc') {
                 const params = new URLSearchParams({
                     page, size: pageSize,
-                    genres: view.genres, lang: view.lang, letter: view.letter, q: view.q
+                    genres: view.genres, lang: view.lang, letter: view.letter, q: view.q, sort: view.sort
                 });
                 fetchUrl = `/api/anime/filter?${params}`;
             }
@@ -300,7 +313,11 @@
             const rawLetter = (params.get('letter') || '').toUpperCase();
             // la lettera vale solo se è A-Z oppure # e non c'è una ricerca testuale
             const letter = (!q && /^([A-Z]|#)$/.test(rawLetter)) ? rawLetter : '';
-            return { q, letter, genres: params.get('genres') || '', lang: params.get('lang') || '' };
+            // Ordinamento: con ricerca il predefinito e' la rilevanza, altrimenti titolo A-Z
+            const allowedSorts = ['relevance', 'title-asc', 'title-desc', 'year-desc', 'year-asc'];
+            let sort = params.get('sort') || (q ? 'relevance' : 'title-asc');
+            if (!allowedSorts.includes(sort) || (sort === 'relevance' && !q)) sort = q ? 'relevance' : 'title-asc';
+            return { q, letter, genres: params.get('genres') || '', lang: params.get('lang') || '', sort };
         }
 
         // Allinea barra di ricerca, lettera attiva, checkbox e contatore dei filtri alla vista
@@ -312,6 +329,7 @@
                 cb.checked = selected.has(cb.value);
             });
             searchInput.value = view.q;
+            sortSelect.value = view.sort;
             setActiveLetterButton(view.q ? null : (view.letter || 'ALL'));
 
             const activeCount = genres.size + langs.size;
@@ -345,7 +363,7 @@
                 e.preventDefault(); // href="#" aggiungerebbe una voce inutile alla cronologia
                 const letter = btn.getAttribute('data-letter');
                 const view = readViewFromUrl();
-                navigateTo({ letter: letter === 'ALL' ? '' : letter, genres: view.genres, lang: view.lang });
+                navigateTo({ letter: letter === 'ALL' ? '' : letter, genres: view.genres, lang: view.lang, sort: view.sort === 'relevance' ? '' : view.sort });
             });
         });
 
@@ -353,10 +371,10 @@
         function submitSearch() {
             const q = searchInput.value.trim();
             if (q) {
-                navigateTo({ q });
+                navigateTo({ q, sort: 'relevance' });
             } else {
                 const view = readViewFromUrl();
-                navigateTo({ letter: view.letter, genres: view.genres, lang: view.lang });
+                navigateTo({ letter: view.letter, genres: view.genres, lang: view.lang, sort: view.sort === 'relevance' ? '' : view.sort });
             }
         }
 
@@ -391,8 +409,14 @@
             const offcanvasInstance = bootstrap.Offcanvas.getInstance(offcanvasEl);
             if (offcanvasInstance) offcanvasInstance.hide();
 
-            navigateTo({ q: view.q, letter: view.letter, genres: genres.join(','), lang: langs.join(',') });
+            navigateTo({ q: view.q, letter: view.letter, genres: genres.join(','), lang: langs.join(','), sort: view.sort });
         }
+
+        // Cambio ordinamento: mantiene lettera, ricerca e filtri attivi
+        sortSelect.addEventListener('change', () => {
+            const view = readViewFromUrl();
+            navigateTo({ q: view.q, letter: view.letter, genres: view.genres, lang: view.lang, sort: sortSelect.value });
+        });
 
         // Deseleziona tutte le checkbox del pannello; i criteri cambiano solo cliccando "Applica Filtri"
         function clearFilterCheckboxes() {

@@ -23,11 +23,19 @@ public interface CharacterRepository extends JpaRepository<AnimeCharacter, Long>
             nativeQuery = true)
     Page<AnimeCharacter> findByNameStartingWithIgnoreCase(@Param("letter") String letter, Pageable pageable);
 
-    // Query per la barra di ricerca testuale
-    @Query(value = "SELECT * FROM characters WHERE name ILIKE CONCAT('%', :query, '%') AND name NOT ILIKE '%- MyAnimeList.net%'",
+    // Query per la barra di ricerca testuale. Ordinamento predefinito per rilevanza:
+    // nome esatto, poi nomi che iniziano con il termine, poi quelli che lo contengono;
+    // a parita', nome A-Z. In alternativa name-asc, name-desc o favorites-desc (popolarita').
+    @Query(value = "SELECT * FROM characters WHERE name ILIKE CONCAT('%', :query, '%') AND name NOT ILIKE '%- MyAnimeList.net%' ORDER BY " +
+            "CASE WHEN :sort = 'relevance' THEN " +
+            "CASE WHEN LOWER(name) = LOWER(:query) THEN 0 " +
+            "WHEN name ILIKE CONCAT(:query, '%') THEN 1 ELSE 2 END ELSE 0 END, " +
+            "CASE WHEN :sort = 'name-desc' THEN name END DESC, " +
+            "CASE WHEN :sort = 'favorites-desc' THEN favorites END DESC NULLS LAST, " +
+            "name, character_mal_id",
             countQuery = "SELECT count(*) FROM characters WHERE name ILIKE CONCAT('%', :query, '%') AND name NOT ILIKE '%- MyAnimeList.net%'",
             nativeQuery = true)
-    Page<AnimeCharacter> searchByName(@Param("query") String query, Pageable pageable);
+    Page<AnimeCharacter> searchByName(@Param("query") String query, @Param("sort") String sort, Pageable pageable);
 
     @Query(value = "SELECT nickname FROM character_nicknames WHERE character_mal_id = :characterId", nativeQuery = true)
     List<String> findNicknamesByCharacterId(@Param("characterId") Long characterId);

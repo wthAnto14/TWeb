@@ -73,7 +73,8 @@ router.get('/api/anime', async (req, res) => {
     try {
         const page = req.query.page || 0;
         const size = req.query.size || 20;
-        const response = await axios.get(`http://127.0.0.1:8080/api/anime?page=${page}&size=${size}`);
+        const sort = req.query.sort || 'title-asc';
+        const response = await axios.get('http://127.0.0.1:8080/api/anime', { params: { page, size, sort } });
         res.json(response.data);
     } catch (error) {
         res.status(500).json({ error: "Impossibile recuperare i dati dal backend Java" });
@@ -84,7 +85,7 @@ router.get('/api/anime/search', async (req, res) => {
     try {
         const searchQuery = req.query.q;
         if (!searchQuery) return res.json([]);
-        const response = await axios.get(`http://127.0.0.1:8080/api/anime/search`, { params: { query: searchQuery } });
+        const response = await axios.get(`http://127.0.0.1:8080/api/anime/search`, { params: { query: searchQuery, sort: req.query.sort || 'relevance' } });
         res.json(response.data);
     } catch (error) {
         res.status(500).json({ error: "Errore durante la ricerca nel backend Java" });
@@ -104,9 +105,9 @@ router.get('/api/anime/letter/:letter', async (req, res) => {
 
 router.get('/api/anime/filter', async (req, res) => {
     try {
-        const { page = 0, size = 20, genres = '', lang = '', letter = '', q = '' } = req.query;
+        const { page = 0, size = 20, genres = '', lang = '', letter = '', q = '', sort = '' } = req.query;
         const response = await axios.get('http://127.0.0.1:8080/api/anime/filter', {
-            params: { page, size, genres, lang, letter, q }
+            params: { page, size, genres, lang, letter, q, sort }
         });
         res.json(response.data);
     } catch (error) {
@@ -120,7 +121,9 @@ router.get('/api/anime/filter', async (req, res) => {
 
 router.get('/api/characters', async (req, res) => {
     try {
-        const response = await axios.get(`http://127.0.0.1:8080/api/characters?page=${req.query.page || 0}&size=${req.query.size || 20}`);
+        const response = await axios.get('http://127.0.0.1:8080/api/characters', {
+            params: { page: req.query.page || 0, size: req.query.size || 20, sort: req.query.sort || 'name-asc' }
+        });
         res.json(response.data);
     } catch (error) {
         res.status(500).json({ error: "Errore nel recupero dati Java" });
@@ -171,13 +174,15 @@ router.get('/people', async (req, res) => {
         const letter = req.query.letter || '';
         const page = req.query.page || 0;
         const search = req.query.q || '';
-        let apiUrl = `http://localhost:8080/api/people?page=${page}`;
-        if (search) apiUrl = `http://localhost:8080/api/people/search?q=${encodeURIComponent(search)}&page=${page}`;
-        else if (letter && letter !== 'ALL') apiUrl = `http://localhost:8080/api/people?letter=${encodeURIComponent(letter)}&page=${page}`;
+        // Ordinamento dichiarato: con ricerca il predefinito e' la rilevanza, altrimenti nome A-Z
+        const sort = req.query.sort || (search ? 'relevance' : 'name-asc');
+        let apiUrl = `http://localhost:8080/api/people?page=${page}&sort=${encodeURIComponent(sort)}`;
+        if (search) apiUrl = `http://localhost:8080/api/people/search?q=${encodeURIComponent(search)}&page=${page}&sort=${encodeURIComponent(sort)}`;
+        else if (letter && letter !== 'ALL') apiUrl = `http://localhost:8080/api/people?letter=${encodeURIComponent(letter)}&page=${page}&sort=${encodeURIComponent(sort)}`;
 
         const response = await axios.get(apiUrl);
         const data = response.data;
-        res.render('people', { people: data.content || data, currentLetter: letter, searchQuery: search, currentPage: (data.number || 0) + 1, prevPage: (data.number || 0) - 1, nextPage: (data.number || 0) + 1, isFirst: data.first, isLast: data.last });
+        res.render('people', { people: data.content || data, currentLetter: letter, searchQuery: search, currentSort: sort, currentPage: (data.number || 0) + 1, prevPage: (data.number || 0) - 1, nextPage: (data.number || 0) + 1, isFirst: data.first, isLast: data.last });
     } catch (error) {
         res.status(500).send("Errore server Node");
     }

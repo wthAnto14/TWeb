@@ -28,9 +28,10 @@ public class AnimeController {
     @Operation(summary = "Ottieni tutti gli anime", description = "Restituisce una lista paginata di tutti gli anime presenti nel database.")
     public ResponseEntity<Page<AnimeDTO>> getAllAnime(
             @Parameter(description = "Numero della pagina (parte da 0)") @RequestParam(defaultValue = "0") int page,
-            @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "20") int size) {
+            @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "20") int size,
+            @Parameter(description = "Ordinamento: title-asc (A-Z), title-desc (Z-A), year-desc, year-asc") @RequestParam(defaultValue = "title-asc") String sort) {
 
-        Page<AnimeDTO> animePage = animeService.getAllAnime(page, size);
+        Page<AnimeDTO> animePage = animeService.getAllAnime(page, size, sort);
         return ResponseEntity.ok(animePage);
     }
 
@@ -60,9 +61,10 @@ public class AnimeController {
     @GetMapping("/search")
     @Operation(summary = "Ricerca testuale", description = "Cerca gli anime il cui titolo contiene la parola chiave specificata.")
     public ResponseEntity<List<AnimeDTO>> searchAnime(
-            @Parameter(description = "Parola chiave da cercare nel titolo") @RequestParam String query) {
+            @Parameter(description = "Parola chiave da cercare nel titolo") @RequestParam String query,
+            @Parameter(description = "Ordinamento: relevance (predefinito), title-asc, title-desc, year-desc, year-asc") @RequestParam(defaultValue = "relevance") String sort) {
 
-        List<AnimeDTO> results = animeService.searchAnimeByTitle(query);
+        List<AnimeDTO> results = animeService.searchAnimeByTitle(query, sort);
         return ResponseEntity.ok(results);
     }
 
@@ -80,9 +82,10 @@ public class AnimeController {
             @Parameter(description = "Lettera iniziale del titolo ('#' o 'symbol' per numeri e simboli)") @RequestParam(defaultValue = "") String letter,
             @Parameter(description = "Testo da cercare nel titolo") @RequestParam(defaultValue = "") String q,
             @Parameter(description = "Numero della pagina") @RequestParam(defaultValue = "0") int page,
-            @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "20") int size) {
+            @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "20") int size,
+            @Parameter(description = "Ordinamento: relevance (con ricerca), title-asc, title-desc, year-desc, year-asc") @RequestParam(required = false) String sort) {
 
-        Page<AnimeDTO> animePage = animeService.filterAnime(genres, lang, letter, q, page, size);
+        Page<AnimeDTO> animePage = animeService.filterAnime(genres, lang, letter, q, page, size, sort);
         return ResponseEntity.ok(animePage);
     }
 }

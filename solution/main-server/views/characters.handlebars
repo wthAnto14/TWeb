@@ -47,6 +47,19 @@
     </div>
 </div>
 
+<!-- Ordinamento dichiarato e cambiabile (predefinito: nome A-Z, con ricerca: rilevanza) -->
+<div class="d-flex justify-content-end mb-4">
+    <div class="d-flex align-items-center gap-2">
+        <label for="sortSelect" class="fw-bold text-body-secondary">Ordine:</label>
+        <select id="sortSelect" class="form-select shadow-sm" aria-label="Ordinamento">
+            <option value="relevance">Rilevanza</option>
+            <option value="name-asc" selected>Nome A–Z</option>
+            <option value="name-desc">Nome Z–A</option>
+            <option value="favorites-desc">Popolarità</option>
+        </select>
+    </div>
+</div>
+
 <!-- Griglia Personaggi Dinamica -->
 <div id="charactersContainer" class="row row-cols-1 row-cols-md-3 row-cols-lg-4 g-4 mb-5"></div>
 
@@ -74,6 +87,7 @@
     const pageSize = 8;
     let currentLetter = 'ALL';
     let currentQuery = '';
+    let currentSort = 'name-asc';
 
     // Elementi DOM
     const charactersContainer = document.getElementById('charactersContainer');
@@ -85,6 +99,7 @@
     const searchInput = document.getElementById('searchInput');
     const searchBtn = document.getElementById('searchBtn');
     const letterButtons = document.querySelectorAll('.letter-btn');
+    const sortSelect = document.getElementById('sortSelect');
 
     async function loadCharactersData(page) {
         statusMessage.classList.remove('d-none');
@@ -93,15 +108,15 @@
 
         try {
             // Indirizzo di default (lista base)
-            let fetchUrl = `/api/characters?page=${page}&size=${pageSize}`;
+            let fetchUrl = `/api/characters?page=${page}&size=${pageSize}&sort=${currentSort}`;
 
             // Seleziona i percorsi fisici richiesti dal Gateway
             if (currentLetter !== 'ALL') {
                 const encodedLetter = encodeURIComponent(currentLetter);
-                fetchUrl = `/api/characters/letter/${encodedLetter}?page=${page}&size=${pageSize}`;
+                fetchUrl = `/api/characters/letter/${encodedLetter}?page=${page}&size=${pageSize}&sort=${currentSort}`;
             } else if (currentQuery !== '') {
                 const encodedQuery = encodeURIComponent(currentQuery);
-                fetchUrl = `/api/characters/search?q=${encodedQuery}&page=${page}&size=${pageSize}`;
+                fetchUrl = `/api/characters/search?q=${encodedQuery}&page=${page}&size=${pageSize}&sort=${currentSort}`;
             }
 
             const response = await fetch(fetchUrl);
@@ -193,6 +208,7 @@
             searchInput.value = '';
             currentQuery = '';
             currentLetter = letter;
+            if (currentSort === 'relevance') { currentSort = 'name-asc'; sortSelect.value = currentSort; }
 
             currentPage = 0;
             loadCharactersData(currentPage);
@@ -206,6 +222,7 @@
         if (!query) {
             currentQuery = '';
             currentLetter = 'ALL';
+            if (currentSort === 'relevance') { currentSort = 'name-asc'; sortSelect.value = currentSort; }
             setActiveLetterButton('ALL');
             currentPage = 0;
             loadCharactersData(0);
@@ -215,10 +232,18 @@
         setActiveLetterButton(null);
         currentLetter = 'ALL';
         currentQuery = query;
+        currentSort = 'relevance';
+        sortSelect.value = currentSort;
 
         currentPage = 0;
         loadCharactersData(currentPage);
     }
+
+    sortSelect.addEventListener('change', () => {
+        currentSort = sortSelect.value;
+        currentPage = 0;
+        loadCharactersData(currentPage);
+    });
 
     searchBtn.addEventListener('click', performSearch);
     searchInput.addEventListener('keypress', (e) => {

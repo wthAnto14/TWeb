@@ -61,9 +61,10 @@ public class PersonController {
     public ResponseEntity<Page<Person>> getAllPeople(
             @Parameter(description = "Lettera iniziale per il filtro opzionale") @RequestParam(required = false) String letter,
             @Parameter(description = "Numero della pagina") @RequestParam(defaultValue = "0") int page,
-            @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "24") int size) {
+            @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "24") int size,
+            @Parameter(description = "Ordinamento: name-asc (A-Z), name-desc (Z-A), favorites-desc (popolarita')") @RequestParam(defaultValue = "name-asc") String sort) {
 
-        return ResponseEntity.ok(personService.getAllPeople(letter, page, size));
+        return ResponseEntity.ok(personService.getAllPeople(letter, page, size, sort));
     }
 
     @GetMapping("/search")
@@ -71,9 +72,10 @@ public class PersonController {
     public ResponseEntity<Page<Person>> searchPeople(
             @Parameter(description = "Parola chiave di ricerca") @RequestParam String q,
             @Parameter(description = "Numero della pagina") @RequestParam(defaultValue = "0") int page,
-            @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "24") int size) {
+            @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "24") int size,
+            @Parameter(description = "Ordinamento: relevance (predefinito), name-asc, name-desc, favorites-desc") @RequestParam(defaultValue = "relevance") String sort) {
 
-        return ResponseEntity.ok(personService.searchPeople(q, page, size));
+        return ResponseEntity.ok(personService.searchPeople(q, page, size, sort));
     }
 
     @GetMapping("/{id}/details")

@@ -37,8 +37,19 @@ public interface PersonRepository extends JpaRepository<Person, Long> {
     @Query(value = "SELECT DISTINCT language FROM person_voice_works WHERE language IS NOT NULL AND TRIM(language) != '' ORDER BY language", nativeQuery = true)
     List<String> findAllDistinctLanguages();
 
-    // 1. Ricerca testuale automatica di Spring Data JPA (non serve SQL)
-    Page<Person> findByNameContainingIgnoreCase(String name, Pageable pageable);
+    // 1. Ricerca testuale con ordinamento per rilevanza (predefinito): nome esatto,
+    // poi nomi che iniziano con il termine, poi quelli che lo contengono; a parita', nome A-Z.
+    // In alternativa name-asc, name-desc o favorites-desc (popolarita').
+    @Query(value = "SELECT * FROM person_details WHERE name ILIKE CONCAT('%', :query, '%') ORDER BY " +
+            "CASE WHEN :sort = 'relevance' THEN " +
+            "CASE WHEN LOWER(name) = LOWER(:query) THEN 0 " +
+            "WHEN name ILIKE CONCAT(:query, '%') THEN 1 ELSE 2 END ELSE 0 END, " +
+            "CASE WHEN :sort = 'name-desc' THEN name END DESC, " +
+            "CASE WHEN :sort = 'favorites-desc' THEN favorites END DESC NULLS LAST, " +
+            "name, person_mal_id",
+            countQuery = "SELECT count(*) FROM person_details WHERE name ILIKE CONCAT('%', :query, '%')",
+            nativeQuery = true)
+    Page<Person> searchByName(@Param("query") String query, @Param("sort") String sort, Pageable pageable);
 
     // 2. Ruoli di doppiaggio (unisce person_voice_works, characters e anime_details)
     @Query(value = "SELECT pvw.character_mal_id AS character_mal_id, " +
@@ -62,10 +73,13 @@ public interface PersonRepository extends JpaRepository<Person, Long> {
     Page<Person> findByNameStartingWithIgnoreCase(String letter, Pageable pageable);
 
     // 5. Ricerca per nomi che non iniziano con una lettera (per il tasto #)
-    @Query(value = "SELECT * FROM person_details WHERE SUBSTRING(name, 1, 1) NOT BETWEEN 'A' AND 'Z' AND SUBSTRING(name, 1, 1) NOT BETWEEN 'a' AND 'z' ORDER BY name ASC",
+    @Query(value = "SELECT * FROM person_details WHERE SUBSTRING(name, 1, 1) NOT BETWEEN 'A' AND 'Z' AND SUBSTRING(name, 1, 1) NOT BETWEEN 'a' AND 'z' ORDER BY " +
+            "CASE WHEN :sort = 'name-desc' THEN name END DESC, " +
+            "CASE WHEN :sort = 'favorites-desc' THEN favorites END DESC NULLS LAST, " +
+            "name, person_mal_id",
             countQuery = "SELECT COUNT(*) FROM person_details WHERE SUBSTRING(name, 1, 1) NOT BETWEEN 'A' AND 'Z' AND SUBSTRING(name, 1, 1) NOT BETWEEN 'a' AND 'z'",
             nativeQuery = true)
-    Page<Person> findNonAlphabeticalNames(Pageable pageable);
+    Page<Person> findNonAlphabeticalNames(@Param("sort") String sort, Pageable pageable);
 
     // 6. Nomi alternativi della persona
     @Query(value = "SELECT alt_name FROM person_alternate_names WHERE person_mal_id = :personId", nativeQuery = true)
