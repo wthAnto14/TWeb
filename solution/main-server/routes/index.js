@@ -104,8 +104,10 @@ router.get('/api/anime/letter/:letter', async (req, res) => {
 
 router.get('/api/anime/filter', async (req, res) => {
     try {
-        const { page = 0, size = 20, genres = '', lang = '' } = req.query;
-        const response = await axios.get(`http://127.0.0.1:8080/api/anime/filter?page=${page}&size=${size}&genres=${encodeURIComponent(genres)}&lang=${encodeURIComponent(lang)}`);
+        const { page = 0, size = 20, genres = '', lang = '', letter = '', q = '' } = req.query;
+        const response = await axios.get('http://127.0.0.1:8080/api/anime/filter', {
+            params: { page, size, genres, lang, letter, q }
+        });
         res.json(response.data);
     } catch (error) {
         res.status(500).json({ error: "Errore durante il filtraggio nel backend Java" });

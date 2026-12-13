@@ -92,9 +92,9 @@ public class AnimeService {
                 .collect(Collectors.toList());
     }
 
-    // Filtro avanzato
-    public Page<AnimeDTO> filterAnime(String genres, String langs, int page, int size) {
-        return repository.filterAnimeMulti(genres, langs, PageRequest.of(page, size))
+    // Filtro avanzato: generi, lingue, lettera iniziale e testo nel titolo, combinabili tra loro
+    public Page<AnimeDTO> filterAnime(String genres, String langs, String letter, String keyword, int page, int size) {
+        return repository.filterAnimeMulti(genres, langs, letter, keyword, PageRequest.of(page, size))
                 .map(this::convertToDTO);
     }
 }

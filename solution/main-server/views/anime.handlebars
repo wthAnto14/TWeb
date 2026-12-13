@@ -49,6 +49,7 @@
     <!-- Tasto Filtri a destra -->
     <button class="btn btn-primary shadow-sm" type="button" data-bs-toggle="offcanvas" data-bs-target="#filtersOffcanvas">
         <i class="bi bi-funnel"></i> Filtri Avanzati
+        <span id="activeFiltersBadge" class="badge text-bg-light ms-1 d-none"></span>
     </button>
 </div>
 
@@ -108,18 +109,31 @@
               <p class="small text-muted">Nessuna lingua disponibile.</p>
           {{/if}}
       </div>
+  </div>
 
-      <button class="btn btn-success w-100 mt-4" onclick="applyFilters()">Applica Filtri</button>
+  <!-- Barra azioni sempre visibile: resta ferma in fondo al pannello mentre l'elenco scorre -->
+  <div class="border-top bg-body p-3 d-flex gap-2">
+      <button type="button" class="btn btn-outline-secondary flex-fill" onclick="clearFilterCheckboxes()">
+          <i class="bi bi-x-circle me-1"></i>Rimuovi filtri
+      </button>
+      <button type="button" class="btn btn-success flex-fill" onclick="applyFilters()">Applica Filtri</button>
   </div>
 </div>
 
 <script>
-    let currentPage = 0;
+        let currentPage = 0;
         const pageSize = 9;
 
-        // VARIABILI PER LA PAGINAZIONE LOCALE ANTI-CRASH
-        let currentLocalData = [];
-        let isLocalMode = false;
+        // GESTIONE RICHIESTE CONCORRENTI: vale solo l'ultima richiesta avviata.
+        // Prima di ogni nuova fetch annulliamo quella ancora in corso, così una
+        // risposta "vecchia" non può sovrascrivere risultati o spinner.
+        let currentController = null;
+
+        function startRequest() {
+            if (currentController) currentController.abort();
+            currentController = new AbortController();
+            return currentController.signal;
+        }
 
         // Riferimenti agli elementi del DOM
         const animeContainer = document.getElementById('animeContainer');
@@ -131,42 +145,28 @@
         const searchInput = document.getElementById('searchInput');
         const searchBtn = document.getElementById('searchBtn');
         const letterButtons = document.querySelectorAll('.letter-btn');
+        const activeFiltersBadge = document.getElementById('activeFiltersBadge');
 
-        // FUNZIONE ANTI-CRASH: Mostra solo 9 elementi alla volta dalla memoria locale
-        function renderLocalPage() {
-            paginationContainer.classList.remove('d-none'); // Riattiva la barra
-
-            const startIndex = currentPage * pageSize;
-            const endIndex = startIndex + pageSize;
-
-            // Estraiamo solo i 9 anime che ci servono per questa pagina
-            const pageData = currentLocalData.slice(startIndex, endIndex);
-            renderAnimeCards(pageData);
-
-            // Aggiorniamo i bottoni Precedente/Successivo
-            currentPageNum.innerText = currentPage + 1;
-            prevPageBtn.disabled = (currentPage === 0);
-            nextPageBtn.disabled = (endIndex >= currentLocalData.length);
-        }
-
-        // Funzione principale: carica anime paginati dal backend (Filtri o base)
+        // Carica una pagina di anime dal backend. I criteri attivi (lettera, ricerca,
+        // generi, lingue) arrivano dall'URL e il server li applica TUTTI insieme.
         async function loadAnimeData(page) {
-            isLocalMode = false;
+            const signal = startRequest();
+            const view = readViewFromUrl();
             statusMessage.classList.remove('d-none');
             animeContainer.innerHTML = '';
             paginationContainer.classList.remove('d-none');
 
-            const urlParams = new URLSearchParams(window.location.search);
-            const genres = urlParams.get('genres') || '';
-            const lang = urlParams.get('lang') || '';
-
             let fetchUrl = `/api/anime?page=${page}&size=${pageSize}`;
-            if (genres || lang) {
-                fetchUrl = `/api/anime/filter?page=${page}&size=${pageSize}&genres=${encodeURIComponent(genres)}&lang=${encodeURIComponent(lang)}&letter=`;
+            if (view.q || view.letter || view.genres || view.lang) {
+                const params = new URLSearchParams({
+                    page, size: pageSize,
+                    genres: view.genres, lang: view.lang, letter: view.letter, q: view.q
+                });
+                fetchUrl = `/api/anime/filter?${params}`;
             }
 
             try {
-                const response = await fetch(fetchUrl);
+                const response = await fetch(fetchUrl, { signal });
                 if (!response.ok) throw new Error('Risposta di rete non valida dal server');
 
                 const data = await response.json();
@@ -176,86 +176,25 @@
                     renderAnimeCards(data.content);
                     updatePaginationControls(data);
                 } else {
-                    showEmptyState("Nessun record trovato per i parametri inseriti.");
+                    showEmptyState(emptyMessage(view));
                     paginationContainer.classList.add('d-none');
                 }
             } catch (error) {
+                if (error.name === 'AbortError') return; // richiesta superata: spinner e UI spettano a quella nuova
                 console.error('Errore:', error);
                 statusMessage.classList.add('d-none');
                 showErrorState("Errore di comunicazione: verifica che i server siano attivi.");
             }
         }
 
-        // Ricerca per iniziale con PAGINAZIONE LOCALE
-        async function loadAnimeByLetter(letter) {
-            if (letter === 'ALL') {
-                searchInput.value = '';
-                currentPage = 0;
-                loadAnimeData(0);
-                return;
-            }
-
-            isLocalMode = true;
-            statusMessage.classList.remove('d-none');
-            animeContainer.innerHTML = '';
-            paginationContainer.classList.add('d-none');
-
-            try {
-                const encodedLetter = encodeURIComponent(letter);
-                const response = await fetch(`/api/anime/letter/${encodedLetter}`);
-                if (!response.ok) throw new Error('Errore durante il recupero per lettera');
-
-                currentLocalData = await response.json();
-                statusMessage.classList.add('d-none');
-
-                if (currentLocalData && currentLocalData.length > 0) {
-                    currentPage = 0;
-                    renderLocalPage(); // Disegna solo i primi 9!
-                } else {
-                    showEmptyState(`Nessun anime trovato con iniziale "${letter}".`);
-                }
-            } catch (error) {
-                console.error('Errore durante il filtro per lettera:', error);
-                statusMessage.classList.add('d-none');
-                showErrorState("Errore nel recupero degli anime per la lettera selezionata.");
-            }
+        function escapeHtml(text) {
+            return String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         }
 
-        // Ricerca testuale con PAGINAZIONE LOCALE
-        async function performSearch() {
-            const query = searchInput.value.trim();
-
-            if (!query) {
-                setActiveLetterButton('ALL');
-                currentPage = 0;
-                loadAnimeData(0);
-                return;
-            }
-
-            setActiveLetterButton(null);
-            isLocalMode = true;
-            statusMessage.classList.remove('d-none');
-            animeContainer.innerHTML = '';
-            paginationContainer.classList.add('d-none');
-
-            try {
-                const response = await fetch(`/api/anime/search?q=${encodeURIComponent(query)}`);
-                if (!response.ok) throw new Error('Errore di rete durante la ricerca');
-
-                currentLocalData = await response.json();
-                statusMessage.classList.add('d-none');
-
-                if (currentLocalData && currentLocalData.length > 0) {
-                    currentPage = 0;
-                    renderLocalPage(); // Disegna solo i primi 9!
-                } else {
-                    showEmptyState(`Nessun anime trovato contenente la parola "${query}".`);
-                }
-            } catch (error) {
-                console.error('Errore durante la ricerca:', error);
-                statusMessage.classList.add('d-none');
-                showErrorState("Errore durante l'esecuzione della ricerca.");
-            }
+        function emptyMessage(view) {
+            const base = view.q ? `Nessun anime trovato contenente "${escapeHtml(view.q)}"` : 'Nessun anime trovato';
+            const otherFilters = view.letter || view.genres || view.lang;
+            return base + (otherFilters ? ' con i filtri selezionati.' : '.');
         }
 
         function parseGenres(genresData) {
@@ -343,77 +282,121 @@
                 </div>`;
         }
 
+        // ============================================================
+        // STATO DELLA VISTA NELL'URL (cronologia del browser)
+        // L'URL contiene i criteri attivi, combinabili tra loro:
+        //   /?letter=B&genres=Action&lang=Italian   -> iniziale + filtri avanzati
+        //   /?q=naruto&genres=Comedy                -> ricerca testuale + filtri avanzati
+        // Regole:
+        //   - generi e lingue si combinano con la lettera oppure con la ricerca, in qualsiasi ordine
+        //   - lettera e ricerca testuale si escludono a vicenda: sceglierne una toglie l'altra
+        //   - una nuova ricerca (testo non vuoto) riparte da zero: azzera anche lettera e filtri avanzati
+        // Ogni azione aggiorna l'URL (pushState) e ridisegna la pagina a partire da esso;
+        // Indietro/Avanti (popstate) fanno lo stesso.
+        // ============================================================
+        function readViewFromUrl() {
+            const params = new URLSearchParams(window.location.search);
+            const q = (params.get('q') || '').trim();
+            const rawLetter = (params.get('letter') || '').toUpperCase();
+            // la lettera vale solo se è A-Z oppure # e non c'è una ricerca testuale
+            const letter = (!q && /^([A-Z]|#)$/.test(rawLetter)) ? rawLetter : '';
+            return { q, letter, genres: params.get('genres') || '', lang: params.get('lang') || '' };
+        }
+
+        // Allinea barra di ricerca, lettera attiva, checkbox e contatore dei filtri alla vista
+        function syncControlsToView(view) {
+            const genres = new Set(view.genres ? view.genres.split(',') : []);
+            const langs = new Set(view.lang ? view.lang.split(',') : []);
+            document.querySelectorAll('.filter-checkbox').forEach(cb => {
+                const selected = cb.getAttribute('data-type') === 'genres' ? genres : langs;
+                cb.checked = selected.has(cb.value);
+            });
+            searchInput.value = view.q;
+            setActiveLetterButton(view.q ? null : (view.letter || 'ALL'));
+
+            const activeCount = genres.size + langs.size;
+            activeFiltersBadge.textContent = activeCount;
+            activeFiltersBadge.classList.toggle('d-none', activeCount === 0);
+        }
+
+        // Ridisegna la pagina in base all'URL corrente
+        function renderView() {
+            syncControlsToView(readViewFromUrl());
+            currentPage = 0;
+            loadAnimeData(0);
+        }
+
+        // Porta l'utente su una nuova vista: aggiunge una voce alla cronologia
+        // (solo se l'URL cambia davvero) e ridisegna la pagina
+        function navigateTo(params) {
+            const url = new URL('/', window.location.origin);
+            Object.entries(params).forEach(([key, value]) => {
+                if (value) url.searchParams.set(key, value);
+            });
+            if (url.href !== window.location.href) window.history.pushState({}, '', url);
+            renderView();
+        }
+
+        window.addEventListener('popstate', renderView);
+
+        // Lettera: sostituisce l'eventuale ricerca e mantiene i filtri avanzati attivi
         letterButtons.forEach(btn => {
             btn.addEventListener('click', (e) => {
-                const letter = e.target.getAttribute('data-letter');
-                window.history.pushState({}, '', '/');
-                document.querySelectorAll('.filter-checkbox').forEach(cb => cb.checked = false);
-                setActiveLetterButton(letter);
-                searchInput.value = '';
-                loadAnimeByLetter(letter);
+                e.preventDefault(); // href="#" aggiungerebbe una voce inutile alla cronologia
+                const letter = btn.getAttribute('data-letter');
+                const view = readViewFromUrl();
+                navigateTo({ letter: letter === 'ALL' ? '' : letter, genres: view.genres, lang: view.lang });
             });
         });
 
-        searchBtn.addEventListener('click', performSearch);
+        // Ricerca: con un testo riparte da zero; a campo vuoto toglie solo la ricerca
+        function submitSearch() {
+            const q = searchInput.value.trim();
+            if (q) {
+                navigateTo({ q });
+            } else {
+                const view = readViewFromUrl();
+                navigateTo({ letter: view.letter, genres: view.genres, lang: view.lang });
+            }
+        }
+
+        searchBtn.addEventListener('click', submitSearch);
         searchInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') performSearch();
+            if (e.key === 'Enter') submitSearch();
         });
 
         // BOTTONI DI PAGINAZIONE
         prevPageBtn.addEventListener('click', () => {
             if (currentPage > 0) {
                 currentPage--;
-                if (isLocalMode) renderLocalPage();
-                else loadAnimeData(currentPage);
+                loadAnimeData(currentPage);
             }
         });
 
         nextPageBtn.addEventListener('click', () => {
             currentPage++;
-            if (isLocalMode) renderLocalPage();
-            else loadAnimeData(currentPage);
-        });
-
-        document.addEventListener('DOMContentLoaded', () => {
-            const urlParams = new URLSearchParams(window.location.search);
-            const genresParam = urlParams.get('genres');
-            if (genresParam) genresParam.split(',').forEach(g => {
-                const cb = document.querySelector(`input[data-type="genres"][value="${g}"]`);
-                if (cb) cb.checked = true;
-            });
-
-            const langParam = urlParams.get('lang');
-            if (langParam) langParam.split(',').forEach(l => {
-                const cb = document.querySelector(`input[data-type="lang"][value="${l}"]`);
-                if (cb) cb.checked = true;
-            });
-
             loadAnimeData(currentPage);
         });
 
+        // Al caricamento (anche con ricarica o link condiviso) la vista nasce dall'URL
+        document.addEventListener('DOMContentLoaded', renderView);
+
+        // Filtri avanzati: si sommano a lettera o ricerca già attive
         function applyFilters() {
-            const url = new URL(window.location.href);
+            const view = readViewFromUrl();
             const genres = Array.from(document.querySelectorAll('input[data-type="genres"]:checked')).map(cb => cb.value);
             const langs = Array.from(document.querySelectorAll('input[data-type="lang"]:checked')).map(cb => cb.value);
-
-            if (genres.length > 0) url.searchParams.set('genres', genres.join(','));
-            else url.searchParams.delete('genres');
-
-            if (langs.length > 0) url.searchParams.set('lang', langs.join(','));
-            else url.searchParams.delete('lang');
-
-            url.searchParams.delete('page');
-            window.history.pushState({}, '', url);
-
-            setActiveLetterButton('ALL');
-            searchInput.value = '';
 
             const offcanvasEl = document.getElementById('filtersOffcanvas');
             const offcanvasInstance = bootstrap.Offcanvas.getInstance(offcanvasEl);
             if (offcanvasInstance) offcanvasInstance.hide();
 
-            currentPage = 0;
-            loadAnimeData(currentPage);
+            navigateTo({ q: view.q, letter: view.letter, genres: genres.join(','), lang: langs.join(',') });
+        }
+
+        // Deseleziona tutte le checkbox del pannello; i criteri cambiano solo cliccando "Applica Filtri"
+        function clearFilterCheckboxes() {
+            document.querySelectorAll('.filter-checkbox').forEach(cb => cb.checked = false);
         }
 </script>
 

@@ -73,14 +73,16 @@ public class AnimeController {
     }
 
     @GetMapping("/filter")
-    @Operation(summary = "Filtro avanzato", description = "Filtra gli anime combinando generi multipli e lingue di doppiaggio.")
+    @Operation(summary = "Filtro avanzato", description = "Filtra gli anime combinando generi multipli, lingue di doppiaggio, lettera iniziale e testo nel titolo. Tutti i criteri sono opzionali e, se presenti, si sommano.")
     public ResponseEntity<Page<AnimeDTO>> filterAnime(
             @Parameter(description = "Lista di generi separati da virgola") @RequestParam(defaultValue = "") String genres,
             @Parameter(description = "Lista di lingue separate da virgola") @RequestParam(defaultValue = "") String lang,
+            @Parameter(description = "Lettera iniziale del titolo ('#' o 'symbol' per numeri e simboli)") @RequestParam(defaultValue = "") String letter,
+            @Parameter(description = "Testo da cercare nel titolo") @RequestParam(defaultValue = "") String q,
             @Parameter(description = "Numero della pagina") @RequestParam(defaultValue = "0") int page,
             @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "20") int size) {
 
-        Page<AnimeDTO> animePage = animeService.filterAnime(genres, lang, page, size);
+        Page<AnimeDTO> animePage = animeService.filterAnime(genres, lang, letter, q, page, size);
         return ResponseEntity.ok(animePage);
     }
 }

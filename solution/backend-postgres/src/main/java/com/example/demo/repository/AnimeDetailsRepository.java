@@ -27,14 +27,33 @@ public interface AnimeDetailsRepository extends JpaRepository<AnimeDetails, Long
     @Query(value = "SELECT genres FROM anime_details WHERE genres IS NOT NULL AND TRIM(genres) != ''", nativeQuery = true)
     List<String> findAllGenresStrings();
 
-    @Query(value = "SELECT DISTINCT a.* FROM anime_details a " +
-            "LEFT JOIN person_voice_works pvw ON a.mal_id = pvw.anime_mal_id " +
+    // Filtro avanzato: tutti i criteri sono opzionali (stringa vuota = ignorato) e si sommano (AND).
+    //  - genres: generi separati da virgola (basta che l'anime ne abbia uno)
+    //  - langs:  lingue di doppiaggio separate da virgola (EXISTS evita il JOIN quando il filtro non serve)
+    //  - letter: iniziale del titolo ('#' o 'symbol' = numeri e simboli)
+    //  - q:      testo contenuto nel titolo, senza distinguere maiuscole/minuscole
+    // L'ORDER BY rende stabile la paginazione.
+    @Query(value = "SELECT a.* FROM anime_details a " +
             "WHERE (:genres = '' OR a.genres ~* REPLACE(:genres, ',', '|')) " +
-            "AND (:langs = '' OR pvw.language = ANY(string_to_array(:langs, ',')))",
-            countQuery = "SELECT count(DISTINCT a.mal_id) FROM anime_details a " +
-                    "LEFT JOIN person_voice_works pvw ON a.mal_id = pvw.anime_mal_id " +
+            "AND (:langs = '' OR EXISTS (SELECT 1 FROM person_voice_works pvw " +
+            "WHERE pvw.anime_mal_id = a.mal_id AND pvw.language = ANY(string_to_array(:langs, ',')))) " +
+            "AND (:letter = '' " +
+            "OR (:letter IN ('#', 'symbol') AND a.title ~ '^[^a-zA-Z]') " +
+            "OR (:letter NOT IN ('#', 'symbol') AND a.title ILIKE CONCAT(:letter, '%'))) " +
+            "AND (:q = '' OR a.title ILIKE CONCAT('%', :q, '%')) " +
+            "ORDER BY a.title, a.mal_id",
+            countQuery = "SELECT count(*) FROM anime_details a " +
                     "WHERE (:genres = '' OR a.genres ~* REPLACE(:genres, ',', '|')) " +
-                    "AND (:langs = '' OR pvw.language = ANY(string_to_array(:langs, ',')))",
+                    "AND (:langs = '' OR EXISTS (SELECT 1 FROM person_voice_works pvw " +
+                    "WHERE pvw.anime_mal_id = a.mal_id AND pvw.language = ANY(string_to_array(:langs, ',')))) " +
+                    "AND (:letter = '' " +
+                    "OR (:letter IN ('#', 'symbol') AND a.title ~ '^[^a-zA-Z]') " +
+                    "OR (:letter NOT IN ('#', 'symbol') AND a.title ILIKE CONCAT(:letter, '%'))) " +
+                    "AND (:q = '' OR a.title ILIKE CONCAT('%', :q, '%'))",
             nativeQuery = true)
-    Page<AnimeDetails> filterAnimeMulti(@Param("genres") String genres, @Param("langs") String langs, Pageable pageable);
+    Page<AnimeDetails> filterAnimeMulti(@Param("genres") String genres,
+                                        @Param("langs") String langs,
+                                        @Param("letter") String letter,
+                                        @Param("q") String q,
+                                        Pageable pageable);
 }
