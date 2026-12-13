@@ -6,6 +6,7 @@ import com.example.demo.repository.AnimeDetailsRepository;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.util.Arrays;
@@ -16,6 +17,10 @@ import java.util.stream.Collectors;
 public class AnimeService {
 
     private final AnimeDetailsRepository repository;
+
+    // Cache dell'elenco generi: il dataset è statico e la lista serve a ogni
+    // caricamento della home, quindi si calcola una sola volta.
+    private volatile List<String> cachedGenres;
 
     // Iniezione via costruttore
     public AnimeService(AnimeDetailsRepository repository) {
@@ -50,10 +55,21 @@ public class AnimeService {
         return dto;
     }
 
-    // Tutti gli anime con paginazione
+    // Tutti gli anime con paginazione, in ordine alfabetico stabile
+    // (stesso ordine del filtro avanzato; usa l'indice su title di db/indexes.sql)
     public Page<AnimeDTO> getAllAnime(int page, int size) {
         // .map() converte l'intera pagina di Entity in una pagina di DTO
-        return repository.findAll(PageRequest.of(page, size)).map(this::convertToDTO);
+        return repository.findAll(pageRequest(page, size, Sort.by(Sort.Direction.ASC, "title", "malId")))
+                .map(this::convertToDTO);
+    }
+
+    // Pagina e dimensione sane: niente pagine negative né richieste enormi
+    private PageRequest pageRequest(int page, int size) {
+        return PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100));
+    }
+
+    private PageRequest pageRequest(int page, int size, Sort sort) {
+        return PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100), sort);
     }
 
     // Singolo anime tramite ID
@@ -79,22 +95,31 @@ public class AnimeService {
                 .collect(Collectors.toList());
     }
 
-    // Restituisce solo stringhe, quindi non serve il DTO
+    // Restituisce solo stringhe, quindi non serve il DTO.
+    // Il risultato è in cache: il dataset non cambia durante l'esecuzione.
     public List<String> getAllGenres() {
-        List<String> rawGenresList = repository.findAllGenresStrings();
-
-        return rawGenresList.stream()
-                .flatMap(g -> Arrays.stream(g.replaceAll("[\\[\\]'\"]", "").split(",")))
-                .map(String::trim)
-                .filter(g -> !g.isEmpty())
-                .distinct()
-                .sorted()
-                .collect(Collectors.toList());
+        List<String> result = cachedGenres;
+        if (result == null) {
+            synchronized (this) {
+                result = cachedGenres;
+                if (result == null) {
+                    result = repository.findAllGenresStrings().stream()
+                            .flatMap(g -> Arrays.stream(g.replaceAll("[\\[\\]'\"]", "").split(",")))
+                            .map(String::trim)
+                            .filter(g -> !g.isEmpty())
+                            .distinct()
+                            .sorted()
+                            .collect(Collectors.toList());
+                    cachedGenres = result;
+                }
+            }
+        }
+        return result;
     }
 
     // Filtro avanzato: generi, lingue, lettera iniziale e testo nel titolo, combinabili tra loro
     public Page<AnimeDTO> filterAnime(String genres, String langs, String letter, String keyword, int page, int size) {
-        return repository.filterAnimeMulti(genres, langs, letter, keyword, PageRequest.of(page, size))
+        return repository.filterAnimeMulti(genres, langs, letter, keyword, pageRequest(page, size))
                 .map(this::convertToDTO);
     }
 }

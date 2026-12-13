@@ -69,14 +69,25 @@ router.get('/anime/:id', async (req, res) => {
 // PROXY API VERSO SPRING BOOT (FONDAMENTALI PER I DATI)
 // ==========================================
 
+// Timeout verso il backend Java: se non risponde, il client riceve subito
+// un errore chiaro (504) invece di restare appeso in attesa.
+const BACKEND_TIMEOUT_MS = 20000;
+
+function proxyError(res, error, message) {
+    if (error.code === 'ECONNABORTED') {
+        return res.status(504).json({ error: "Il backend sta impiegando troppo tempo a rispondere." });
+    }
+    return res.status(500).json({ error: message });
+}
+
 router.get('/api/anime', async (req, res) => {
     try {
         const page = req.query.page || 0;
         const size = req.query.size || 20;
-        const response = await axios.get(`http://127.0.0.1:8080/api/anime?page=${page}&size=${size}`);
+        const response = await axios.get(`http://127.0.0.1:8080/api/anime?page=${page}&size=${size}`, { timeout: BACKEND_TIMEOUT_MS });
         res.json(response.data);
     } catch (error) {
-        res.status(500).json({ error: "Impossibile recuperare i dati dal backend Java" });
+        proxyError(res, error, "Impossibile recuperare i dati dal backend Java");
     }
 });
 
@@ -106,11 +117,12 @@ router.get('/api/anime/filter', async (req, res) => {
     try {
         const { page = 0, size = 20, genres = '', lang = '', letter = '', q = '' } = req.query;
         const response = await axios.get('http://127.0.0.1:8080/api/anime/filter', {
-            params: { page, size, genres, lang, letter, q }
+            params: { page, size, genres, lang, letter, q },
+            timeout: BACKEND_TIMEOUT_MS
         });
         res.json(response.data);
     } catch (error) {
-        res.status(500).json({ error: "Errore durante il filtraggio nel backend Java" });
+        proxyError(res, error, "Errore durante il filtraggio nel backend Java");
     }
 });
 

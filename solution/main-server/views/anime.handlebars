@@ -55,11 +55,6 @@
 
 <div id="animeContainer" class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4"></div>
 
-<div id="statusMessage" class="d-none my-5 text-center">
-    <div class="spinner-border text-primary mb-2" role="status"></div>
-    <p class="text-muted">Cerco...</p>
-</div>
-
 <div id="paginationContainer" class="d-flex justify-content-between align-items-center mt-5 pt-4 border-top">
     <button class="btn btn-outline-secondary px-4 shadow-sm" id="prevPageBtn" disabled>
         <i class="bi bi-arrow-left me-2"></i>Precedente
@@ -128,16 +123,33 @@
         // Prima di ogni nuova fetch annulliamo quella ancora in corso, così una
         // risposta "vecchia" non può sovrascrivere risultati o spinner.
         let currentController = null;
+        let currentTimeoutId = null;
+        const REQUEST_TIMEOUT_MS = 15000;
 
+        // Avvia una richiesta annullando la precedente e arma un timeout:
+        // se il server non risponde entro REQUEST_TIMEOUT_MS la richiesta
+        // viene abortita e isTimeout() permette di distinguere questo caso
+        // dall'annullamento per una nuova ricerca dell'utente.
         function startRequest() {
             if (currentController) currentController.abort();
-            currentController = new AbortController();
-            return currentController.signal;
+            if (currentTimeoutId) clearTimeout(currentTimeoutId);
+            const controller = new AbortController();
+            currentController = controller;
+            let timedOut = false;
+            currentTimeoutId = setTimeout(() => {
+                timedOut = true;
+                controller.abort();
+            }, REQUEST_TIMEOUT_MS);
+            return { signal: controller.signal, isTimeout: () => timedOut };
+        }
+
+        function finishRequest() {
+            if (currentTimeoutId) clearTimeout(currentTimeoutId);
+            currentTimeoutId = null;
         }
 
         // Riferimenti agli elementi del DOM
         const animeContainer = document.getElementById('animeContainer');
-        const statusMessage = document.getElementById('statusMessage');
         const paginationContainer = document.getElementById('paginationContainer');
         const prevPageBtn = document.getElementById('prevPageBtn');
         const nextPageBtn = document.getElementById('nextPageBtn');
@@ -150,11 +162,14 @@
         // Carica una pagina di anime dal backend. I criteri attivi (lettera, ricerca,
         // generi, lingue) arrivano dall'URL e il server li applica TUTTI insieme.
         async function loadAnimeData(page) {
-            const signal = startRequest();
+            const request = startRequest();
             const view = readViewFromUrl();
-            statusMessage.classList.remove('d-none');
-            animeContainer.innerHTML = '';
+            // Skeleton al posto dei risultati precedenti: è chiaro che la
+            // lista sta caricando e non si confondono vecchi e nuovi risultati
+            renderSkeletonCards();
             paginationContainer.classList.remove('d-none');
+            prevPageBtn.disabled = true;
+            nextPageBtn.disabled = true;
 
             let fetchUrl = `/api/anime?page=${page}&size=${pageSize}`;
             if (view.q || view.letter || view.genres || view.lang) {
@@ -166,11 +181,11 @@
             }
 
             try {
-                const response = await fetch(fetchUrl, { signal });
+                const response = await fetch(fetchUrl, { signal: request.signal });
                 if (!response.ok) throw new Error('Risposta di rete non valida dal server');
 
                 const data = await response.json();
-                statusMessage.classList.add('d-none');
+                finishRequest();
 
                 if (data.content && data.content.length > 0) {
                     renderAnimeCards(data.content);
@@ -180,11 +195,32 @@
                     paginationContainer.classList.add('d-none');
                 }
             } catch (error) {
-                if (error.name === 'AbortError') return; // richiesta superata: spinner e UI spettano a quella nuova
+                finishRequest();
+                if (error.name === 'AbortError' && !request.isTimeout()) return; // richiesta superata: UI alla nuova
                 console.error('Errore:', error);
-                statusMessage.classList.add('d-none');
-                showErrorState("Errore di comunicazione: verifica che i server siano attivi.");
+                paginationContainer.classList.add('d-none');
+                showErrorState(request.isTimeout()
+                    ? "La ricerca sta impiegando troppo tempo. Riprova tra qualche istante."
+                    : "Errore di comunicazione: verifica che i server siano attivi.");
             }
+        }
+
+        // Schede segnaposto animate (placeholder Bootstrap) durante il caricamento
+        function renderSkeletonCards() {
+            const skeletonCard = `
+                    <div class="col" aria-hidden="true">
+                        <div class="card h-100 shadow-sm border-0 bg-light">
+                            <div class="placeholder-glow">
+                                <span class="placeholder w-100" style="aspect-ratio: 216 / 326;"></span>
+                            </div>
+                            <div class="card-body text-center placeholder-glow">
+                                <span class="placeholder col-6 mb-2"></span>
+                                <span class="placeholder col-8"></span>
+                            </div>
+                        </div>
+                    </div>`;
+            animeContainer.innerHTML = skeletonCard.repeat(pageSize);
+            animeContainer.setAttribute('aria-busy', 'true');
         }
 
         function escapeHtml(text) {
@@ -211,6 +247,7 @@
         }
 
         function renderAnimeCards(animeList) {
+            animeContainer.removeAttribute('aria-busy');
             animeContainer.innerHTML = '';
             animeList.forEach(anime => {
                 const displayTitle = anime.title || anime.name || 'Titolo non specificato';
@@ -267,6 +304,7 @@
         }
 
         function showEmptyState(message) {
+            animeContainer.removeAttribute('aria-busy');
             animeContainer.innerHTML = `
                 <div class="col-12 w-100 text-center py-5">
                     <i class="bi bi-search text-secondary display-4"></i>
@@ -275,11 +313,16 @@
         }
 
         function showErrorState(message) {
+            animeContainer.removeAttribute('aria-busy');
             animeContainer.innerHTML = `
                 <div class="col-12 w-100 text-center py-5">
                     <i class="bi bi-x-circle text-danger display-4"></i>
                     <p class="mt-3 text-danger fw-bold">${message}</p>
+                    <button type="button" class="btn btn-outline-primary px-4" id="retryBtn">
+                        <i class="bi bi-arrow-clockwise me-2"></i>Riprova
+                    </button>
                 </div>`;
+            document.getElementById('retryBtn').addEventListener('click', () => loadAnimeData(currentPage));
         }
 
         // ============================================================
