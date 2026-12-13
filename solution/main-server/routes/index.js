@@ -177,7 +177,27 @@ router.get('/people', async (req, res) => {
 
         const response = await axios.get(apiUrl);
         const data = response.data;
-        res.render('people', { people: data.content || data, currentLetter: letter, searchQuery: search, currentPage: (data.number || 0) + 1, prevPage: (data.number || 0) - 1, nextPage: (data.number || 0) + 1, isFirst: data.first, isLast: data.last });
+        const peopleList = data.content || data;
+        const totalElements = data.totalElements ?? peopleList.length;
+        const totalPages = Math.max(data.totalPages ?? 1, 1);
+        // La paginazione conserva il criterio attivo (ricerca oppure lettera)
+        const pageUrl = (targetPage) => {
+            const params = new URLSearchParams();
+            if (search) params.set('q', search);
+            else if (letter && letter !== 'ALL') params.set('letter', letter);
+            params.set('page', targetPage);
+            return `/people?${params}`;
+        };
+        res.render('people', {
+            people: peopleList, currentLetter: letter, searchQuery: search,
+            // Chip del criterio attivo e lettera da evidenziare ("Tutti" solo senza criteri)
+            activeFilterLabel: search ? `Ricerca: "${search}"` : (letter && letter !== 'ALL' ? `Iniziale: ${letter}` : ''),
+            activeLetterForUi: search ? '' : (letter || 'ALL'),
+            totalElements, totalPages, resultsLabel: totalElements === 1 ? 'risultato' : 'risultati',
+            currentPage: (data.number || 0) + 1,
+            prevPageUrl: pageUrl((data.number || 0) - 1), nextPageUrl: pageUrl((data.number || 0) + 1),
+            isFirst: data.first, isLast: data.last
+        });
     } catch (error) {
         res.status(500).send("Errore server Node");
     }

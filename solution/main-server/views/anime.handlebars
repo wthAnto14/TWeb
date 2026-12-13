@@ -53,6 +53,10 @@
     </button>
 </div>
 
+<!-- Filtri attivi rimovibili singolarmente e conteggio risultati -->
+<div id="activeFiltersChips" class="d-flex flex-wrap gap-2 mb-2" aria-label="Filtri attivi"></div>
+<p id="resultsSummary" class="text-body-secondary small mb-3" aria-live="polite"></p>
+
 <div id="animeContainer" class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4"></div>
 
 <div id="statusMessage" class="d-none my-5 text-center">
@@ -64,8 +68,8 @@
     <button class="btn btn-outline-secondary px-4 shadow-sm" id="prevPageBtn" disabled>
         <i class="bi bi-arrow-left me-2"></i>Precedente
     </button>
-    <span class="fw-bold text-muted bg-white px-3 py-2 rounded shadow-sm border" id="pageIndicator">
-        Pagina: <span id="currentPageNum">1</span>
+    <span class="fw-bold text-body-secondary bg-white px-3 py-2 rounded shadow-sm border" id="pageIndicator">
+        Pagina <span id="currentPageNum">1</span> di <span id="totalPagesNum">1</span>
     </span>
     <button class="btn btn-outline-primary px-4 shadow-sm" id="nextPageBtn">
         Successivo<i class="bi bi-arrow-right ms-2"></i>
@@ -146,6 +150,9 @@
         const searchBtn = document.getElementById('searchBtn');
         const letterButtons = document.querySelectorAll('.letter-btn');
         const activeFiltersBadge = document.getElementById('activeFiltersBadge');
+        const activeFiltersChips = document.getElementById('activeFiltersChips');
+        const resultsSummary = document.getElementById('resultsSummary');
+        const totalPagesNum = document.getElementById('totalPagesNum');
 
         // Carica una pagina di anime dal backend. I criteri attivi (lettera, ricerca,
         // generi, lingue) arrivano dall'URL e il server li applica TUTTI insieme.
@@ -176,6 +183,7 @@
                     renderAnimeCards(data.content);
                     updatePaginationControls(data);
                 } else {
+                    resultsSummary.textContent = '0 risultati';
                     showEmptyState(emptyMessage(view));
                     paginationContainer.classList.add('d-none');
                 }
@@ -261,7 +269,11 @@
         }
 
         function updatePaginationControls(pageMetaData) {
+            const totalElements = pageMetaData.totalElements ?? (pageMetaData.content ? pageMetaData.content.length : 0);
+            const totalPages = Math.max(pageMetaData.totalPages ?? 1, 1);
             currentPageNum.innerText = currentPage + 1;
+            totalPagesNum.innerText = totalPages;
+            resultsSummary.textContent = `${totalElements} ${totalElements === 1 ? 'risultato' : 'risultati'} — Pagina ${currentPage + 1} di ${totalPages}`;
             prevPageBtn.disabled = pageMetaData.first;
             nextPageBtn.disabled = pageMetaData.last;
         }
@@ -312,12 +324,48 @@
                 cb.checked = selected.has(cb.value);
             });
             searchInput.value = view.q;
-            setActiveLetterButton(view.q ? null : (view.letter || 'ALL'));
+            // "Tutti" è evidenziato solo senza ricerca, lettera e filtri avanzati
+            const noCriteria = !view.q && !view.letter && genres.size === 0 && langs.size === 0;
+            setActiveLetterButton(view.letter || (noCriteria ? 'ALL' : null));
+            renderActiveFilterChips(view, genres, langs);
 
             const activeCount = genres.size + langs.size;
             activeFiltersBadge.textContent = activeCount;
             activeFiltersBadge.classList.toggle('d-none', activeCount === 0);
         }
+
+        // Chip dei criteri attivi: ognuno si rimuove singolarmente con la x,
+        // mantenendo gli altri criteri (aggiorna URL, badge e risultati)
+        function renderActiveFilterChips(view, genres, langs) {
+            const chips = [];
+            if (view.q) chips.push({ type: 'q', value: view.q, label: `Ricerca: "${view.q}"` });
+            if (view.letter) chips.push({ type: 'letter', value: view.letter, label: `Iniziale: ${view.letter}` });
+            genres.forEach(g => chips.push({ type: 'genres', value: g, label: `Genere: ${g}` }));
+            langs.forEach(l => chips.push({ type: 'lang', value: l, label: `Lingua: ${l}` }));
+
+            activeFiltersChips.innerHTML = chips.map(chip => `
+                <span class="badge rounded-pill text-bg-primary d-inline-flex align-items-center gap-1 py-2 px-3" data-bs-theme="dark">
+                    ${escapeHtml(chip.label)}
+                    <button type="button" class="btn-close" style="font-size: 0.6rem;"
+                        data-chip-type="${chip.type}" data-chip-value="${escapeHtml(chip.value)}"
+                        aria-label="Rimuovi filtro ${escapeHtml(chip.label)}"></button>
+                </span>`).join('');
+        }
+
+        activeFiltersChips.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-chip-type]');
+            if (!btn) return;
+            const view = readViewFromUrl();
+            const type = btn.getAttribute('data-chip-type');
+            const value = btn.getAttribute('data-chip-value');
+            const without = (list) => list.split(',').filter(v => v && v !== value).join(',');
+            navigateTo({
+                q: type === 'q' ? '' : view.q,
+                letter: type === 'letter' ? '' : view.letter,
+                genres: type === 'genres' ? without(view.genres) : view.genres,
+                lang: type === 'lang' ? without(view.lang) : view.lang
+            });
+        });
 
         // Ridisegna la pagina in base all'URL corrente
         function renderView() {
@@ -394,9 +442,16 @@
             navigateTo({ q: view.q, letter: view.letter, genres: genres.join(','), lang: langs.join(',') });
         }
 
-        // Deseleziona tutte le checkbox del pannello; i criteri cambiano solo cliccando "Applica Filtri"
+        // Rimuove subito i filtri avanzati: deseleziona le checkbox e aggiorna
+        // URL, badge, chip e risultati senza bisogno di "Applica Filtri".
+        // Ricerca e lettera attive restano.
         function clearFilterCheckboxes() {
             document.querySelectorAll('.filter-checkbox').forEach(cb => cb.checked = false);
+            const view = readViewFromUrl();
+            const offcanvasEl = document.getElementById('filtersOffcanvas');
+            const offcanvasInstance = bootstrap.Offcanvas.getInstance(offcanvasEl);
+            if (offcanvasInstance) offcanvasInstance.hide();
+            navigateTo({ q: view.q, letter: view.letter });
         }
 </script>
 

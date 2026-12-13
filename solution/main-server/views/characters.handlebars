@@ -47,6 +47,10 @@
     </div>
 </div>
 
+<!-- Filtri attivi rimovibili singolarmente e conteggio risultati -->
+<div id="activeFiltersChips" class="d-flex flex-wrap gap-2 mb-2" aria-label="Filtri attivi"></div>
+<p id="resultsSummary" class="text-body-secondary small mb-3" aria-live="polite"></p>
+
 <!-- Griglia Personaggi Dinamica -->
 <div id="charactersContainer" class="row row-cols-1 row-cols-md-3 row-cols-lg-4 g-4 mb-5"></div>
 
@@ -61,8 +65,8 @@
     <button class="btn btn-outline-secondary px-4 shadow-sm" id="prevPageBtn" disabled>
         <i class="bi bi-arrow-left me-2"></i>Precedente
     </button>
-    <span class="fw-bold text-muted bg-white px-3 py-2 rounded shadow-sm border" id="pageIndicator">
-        Pagina: <span id="currentPageNum">1</span>
+    <span class="fw-bold text-body-secondary bg-white px-3 py-2 rounded shadow-sm border" id="pageIndicator">
+        Pagina <span id="currentPageNum">1</span> di <span id="totalPagesNum">1</span>
     </span>
     <button class="btn btn-outline-primary px-4 shadow-sm" id="nextPageBtn">
         Successivo<i class="bi bi-arrow-right ms-2"></i>
@@ -85,6 +89,9 @@
     const searchInput = document.getElementById('searchInput');
     const searchBtn = document.getElementById('searchBtn');
     const letterButtons = document.querySelectorAll('.letter-btn');
+    const activeFiltersChips = document.getElementById('activeFiltersChips');
+    const resultsSummary = document.getElementById('resultsSummary');
+    const totalPagesNum = document.getElementById('totalPagesNum');
 
     async function loadCharactersData(page) {
         statusMessage.classList.remove('d-none');
@@ -114,6 +121,7 @@
                 renderCharacterCards(data.content);
                 updatePaginationControls(data);
             } else {
+                resultsSummary.textContent = '0 risultati';
                 showEmptyState("Nessun personaggio trovato.");
                 paginationContainer.classList.add('d-none');
             }
@@ -162,10 +170,44 @@
     }
 
     function updatePaginationControls(pageMetaData) {
+        const totalElements = pageMetaData.totalElements ?? (pageMetaData.content ? pageMetaData.content.length : 0);
+        const totalPages = Math.max(pageMetaData.totalPages ?? 1, 1);
         currentPageNum.innerText = currentPage + 1;
+        totalPagesNum.innerText = totalPages;
+        resultsSummary.textContent = `${totalElements} ${totalElements === 1 ? 'risultato' : 'risultati'} — Pagina ${currentPage + 1} di ${totalPages}`;
         prevPageBtn.disabled = pageMetaData.first;
         nextPageBtn.disabled = pageMetaData.last;
     }
+
+    function escapeHtml(text) {
+        return String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    // Chip del criterio attivo (lettera o ricerca), rimovibile con la x.
+    // "Tutti" resta evidenziato solo senza lettera e senza ricerca.
+    function renderActiveFilterChips() {
+        let chip = null;
+        if (currentQuery) chip = { type: 'q', label: `Ricerca: "${currentQuery}"` };
+        else if (currentLetter !== 'ALL') chip = { type: 'letter', label: `Iniziale: ${currentLetter}` };
+
+        activeFiltersChips.innerHTML = chip ? `
+            <span class="badge rounded-pill text-bg-primary d-inline-flex align-items-center gap-1 py-2 px-3" data-bs-theme="dark">
+                ${escapeHtml(chip.label)}
+                <button type="button" class="btn-close" style="font-size: 0.6rem;"
+                    data-chip-type="${chip.type}" aria-label="Rimuovi filtro ${escapeHtml(chip.label)}"></button>
+            </span>` : '';
+    }
+
+    activeFiltersChips.addEventListener('click', (e) => {
+        if (!e.target.closest('[data-chip-type]')) return;
+        currentQuery = '';
+        currentLetter = 'ALL';
+        searchInput.value = '';
+        setActiveLetterButton('ALL');
+        renderActiveFilterChips();
+        currentPage = 0;
+        loadCharactersData(0);
+    });
 
     function showEmptyState(message) {
         charactersContainer.innerHTML = `
@@ -193,6 +235,7 @@
             searchInput.value = '';
             currentQuery = '';
             currentLetter = letter;
+            renderActiveFilterChips();
 
             currentPage = 0;
             loadCharactersData(currentPage);
@@ -207,6 +250,7 @@
             currentQuery = '';
             currentLetter = 'ALL';
             setActiveLetterButton('ALL');
+            renderActiveFilterChips();
             currentPage = 0;
             loadCharactersData(0);
             return;
@@ -215,6 +259,7 @@
         setActiveLetterButton(null);
         currentLetter = 'ALL';
         currentQuery = query;
+        renderActiveFilterChips();
 
         currentPage = 0;
         loadCharactersData(currentPage);

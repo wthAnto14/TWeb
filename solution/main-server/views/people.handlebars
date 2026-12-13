@@ -44,6 +44,17 @@
         </div>
     </div>
 
+<!-- Filtro attivo rimovibile e conteggio risultati -->
+{{#if activeFilterLabel}}
+<div class="d-flex flex-wrap gap-2 mb-2" aria-label="Filtri attivi">
+    <span class="badge rounded-pill text-bg-primary d-inline-flex align-items-center gap-1 py-2 px-3" data-bs-theme="dark">
+        {{activeFilterLabel}}
+        <a href="/people" class="btn-close" style="font-size: 0.6rem;" aria-label="Rimuovi filtro {{activeFilterLabel}}"></a>
+    </span>
+</div>
+{{/if}}
+<p class="text-body-secondary small mb-3">{{totalElements}} {{resultsLabel}} — Pagina {{currentPage}} di {{totalPages}}</p>
+
 <div class="row row-cols-1 row-cols-md-3 row-cols-lg-4 g-4 mb-5">
     {{#each people}}
     <div class="col">
@@ -77,21 +88,22 @@
 </div>
 
 <div class="d-flex justify-content-between align-items-center mt-5 pt-4 border-top">
-    <a href="/people?letter={{currentLetter}}&page={{prevPage}}" class="btn btn-outline-secondary px-4 shadow-sm {{#if isFirst}}disabled{{/if}}">
+    <a href="{{prevPageUrl}}" class="btn btn-outline-secondary px-4 shadow-sm {{#if isFirst}}disabled{{/if}}">
         <i class="bi bi-arrow-left me-2"></i>Precedente
     </a>
-    <span class="fw-bold text-muted bg-white px-3 py-2 rounded shadow-sm border">
-        Pagina: <span>{{currentPage}}</span>
+    <span class="fw-bold text-body-secondary bg-white px-3 py-2 rounded shadow-sm border">
+        Pagina {{currentPage}} di {{totalPages}}
     </span>
-    <a href="/people?letter={{currentLetter}}&page={{nextPage}}" class="btn btn-outline-primary px-4 shadow-sm {{#if isLast}}disabled{{/if}}">
+    <a href="{{nextPageUrl}}" class="btn btn-outline-primary px-4 shadow-sm {{#if isLast}}disabled{{/if}}">
         Successivo<i class="bi bi-arrow-right ms-2"></i>
     </a>
 </div>
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            // Legge la lettera corrente dal backend (se vuota, assegna 'ALL')
-            const activeLetter = "{{currentLetter}}" || "ALL";
+            // Lettera da evidenziare dal backend: vuota con ricerca attiva,
+            // così "Tutti" è evidenziato solo senza lettera e senza ricerca
+            const activeLetter = "{{activeLetterForUi}}";
 
             // Colora di blu solo il bottone corrispondente
             const letterButtons = document.querySelectorAll('.letter-btn');
