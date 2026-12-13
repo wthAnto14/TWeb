@@ -2,6 +2,9 @@ const express = require('express');
 const router = express.Router();
 const axios = require('axios');
 
+// Schede per pagina uniformi in Anime, Personaggi e Persone (griglie a 3 e 4 colonne).
+const PAGE_SIZE = 12;
+
 // ==========================================
 // ROTTE PRINCIPALI FRONTEND E FILTRI
 // ==========================================
@@ -149,9 +152,9 @@ router.get('/characters', async (req, res) => {
     try {
         const letter = req.query.letter || '';
         const page = req.query.page || 0;
-        const response = await axios.get(`http://localhost:8080/api/characters?letter=${letter}&page=${page}`);
+        const response = await axios.get(`http://localhost:8080/api/characters?letter=${encodeURIComponent(letter)}&page=${page}&size=${PAGE_SIZE}`);
         const data = response.data;
-        res.render('characters', { characters: data.content || data, currentLetter: letter, currentPage: (data.number || 0) + 1, prevPage: (data.number || 0) - 1, nextPage: (data.number || 0) + 1, isFirst: data.first, isLast: data.last });
+        res.render('characters', { characters: data.content || data, currentLetter: letter, currentPage: (data.number || 0) + 1, prevPage: Math.max((data.number || 0) - 1, 0), nextPage: (data.number || 0) + 1, isFirst: data.first !== false, isLast: data.last !== false || !(data.content || []).length });
     } catch (error) {
         res.status(500).send("Errore server Node");
     }
@@ -171,13 +174,22 @@ router.get('/people', async (req, res) => {
         const letter = req.query.letter || '';
         const page = req.query.page || 0;
         const search = req.query.q || '';
-        let apiUrl = `http://localhost:8080/api/people?page=${page}`;
-        if (search) apiUrl = `http://localhost:8080/api/people/search?q=${encodeURIComponent(search)}&page=${page}`;
-        else if (letter && letter !== 'ALL') apiUrl = `http://localhost:8080/api/people?letter=${encodeURIComponent(letter)}&page=${page}`;
+        let apiUrl = `http://localhost:8080/api/people?page=${page}&size=${PAGE_SIZE}`;
+        if (search) apiUrl = `http://localhost:8080/api/people/search?q=${encodeURIComponent(search)}&page=${page}&size=${PAGE_SIZE}`;
+        else if (letter && letter !== 'ALL') apiUrl = `http://localhost:8080/api/people?letter=${encodeURIComponent(letter)}&page=${page}&size=${PAGE_SIZE}`;
 
         const response = await axios.get(apiUrl);
         const data = response.data;
-        res.render('people', { people: data.content || data, currentLetter: letter, searchQuery: search, currentPage: (data.number || 0) + 1, prevPage: (data.number || 0) - 1, nextPage: (data.number || 0) + 1, isFirst: data.first, isLast: data.last });
+        const pageNumber = data.number || 0;
+        // I link di paginazione conservano ricerca e lettera attive.
+        const peoplePageUrl = (targetPage) => {
+            const params = new URLSearchParams();
+            if (search) params.set('q', search);
+            if (letter) params.set('letter', letter);
+            params.set('page', targetPage);
+            return `/people?${params}`;
+        };
+        res.render('people', { people: data.content || data, currentLetter: letter, searchQuery: search, currentPage: pageNumber + 1, prevPageUrl: peoplePageUrl(Math.max(pageNumber - 1, 0)), nextPageUrl: peoplePageUrl(pageNumber + 1), isFirst: data.first !== false, isLast: data.last !== false || !(data.content || []).length });
     } catch (error) {
         res.status(500).send("Errore server Node");
     }

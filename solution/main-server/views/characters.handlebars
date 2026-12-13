@@ -58,20 +58,21 @@
 
 <!-- Paginazione -->
 <div id="paginationContainer" class="d-flex justify-content-between align-items-center mt-5 pt-4 border-top">
-    <button class="btn btn-outline-secondary px-4 shadow-sm" id="prevPageBtn" disabled>
+    <button class="btn btn-outline-secondary px-4 shadow-sm" id="prevPageBtn" disabled aria-disabled="true">
         <i class="bi bi-arrow-left me-2"></i>Precedente
     </button>
     <span class="fw-bold text-muted bg-white px-3 py-2 rounded shadow-sm border" id="pageIndicator">
         Pagina: <span id="currentPageNum">1</span>
     </span>
-    <button class="btn btn-outline-primary px-4 shadow-sm" id="nextPageBtn">
+    <button class="btn btn-outline-primary px-4 shadow-sm" id="nextPageBtn" aria-disabled="false">
         Successivo<i class="bi bi-arrow-right ms-2"></i>
     </button>
 </div>
 
 <script>
     let currentPage = 0;
-    const pageSize = 8;
+    // 12 schede/pagina, come Anime e Persone (griglia a 4 colonne: 3 righe).
+    const pageSize = 12;
     let currentLetter = 'ALL';
     let currentQuery = '';
 
@@ -115,7 +116,7 @@
                 updatePaginationControls(data);
             } else {
                 showEmptyState("Nessun personaggio trovato.");
-                paginationContainer.classList.add('d-none');
+                updatePaginationControls({ first: true, last: true });
             }
         } catch (error) {
             console.error('Errore:', error);
@@ -163,8 +164,49 @@
 
     function updatePaginationControls(pageMetaData) {
         currentPageNum.innerText = currentPage + 1;
-        prevPageBtn.disabled = pageMetaData.first;
-        nextPageBtn.disabled = pageMetaData.last;
+        const isFirst = pageMetaData.first !== false;
+        const isLast = pageMetaData.last !== false;
+        prevPageBtn.disabled = isFirst;
+        prevPageBtn.setAttribute('aria-disabled', String(isFirst));
+        nextPageBtn.disabled = isLast;
+        nextPageBtn.setAttribute('aria-disabled', String(isLast));
+    }
+
+    // Al cambio pagina si torna all'inizio della griglia, come nelle altre sezioni.
+    function scrollToGridTop() {
+        charactersContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // Stato della vista nell'URL, come in Anime e Persone: ricerca, lettera e
+    // pagina restano nell'indirizzo e si conservano in paginazione.
+    function syncUrl() {
+        const params = new URLSearchParams();
+        if (currentQuery) params.set('q', currentQuery);
+        else if (currentLetter !== 'ALL') params.set('letter', currentLetter);
+        if (currentPage > 0) params.set('page', currentPage);
+        const url = params.toString() ? `/characters?${params}` : '/characters';
+        if (url !== window.location.pathname + window.location.search) {
+            window.history.pushState({}, '', url);
+        }
+    }
+
+    function readViewFromUrl() {
+        const params = new URLSearchParams(window.location.search);
+        const q = (params.get('q') || '').trim();
+        const rawLetter = (params.get('letter') || '').toUpperCase();
+        const letter = (!q && /^([A-Z]|#)$/.test(rawLetter)) ? rawLetter : 'ALL';
+        const page = Math.max(parseInt(params.get('page'), 10) || 0, 0);
+        return { q, letter, page };
+    }
+
+    function renderView() {
+        const view = readViewFromUrl();
+        currentQuery = view.q;
+        currentLetter = view.letter;
+        currentPage = view.page;
+        searchInput.value = view.q;
+        setActiveLetterButton(view.q ? null : view.letter);
+        loadCharactersData(currentPage);
     }
 
     function showEmptyState(message) {
@@ -195,6 +237,7 @@
             currentLetter = letter;
 
             currentPage = 0;
+            syncUrl();
             loadCharactersData(currentPage);
         });
     });
@@ -208,6 +251,7 @@
             currentLetter = 'ALL';
             setActiveLetterButton('ALL');
             currentPage = 0;
+            syncUrl();
             loadCharactersData(0);
             return;
         }
@@ -217,6 +261,7 @@
         currentQuery = query;
 
         currentPage = 0;
+        syncUrl();
         loadCharactersData(currentPage);
     }
 
@@ -226,20 +271,26 @@
     });
 
     prevPageBtn.addEventListener('click', () => {
-        if (currentPage > 0) {
+        if (currentPage > 0 && !prevPageBtn.disabled) {
             currentPage--;
+            syncUrl();
             loadCharactersData(currentPage);
+            scrollToGridTop();
         }
     });
 
     nextPageBtn.addEventListener('click', () => {
-        currentPage++;
-        loadCharactersData(currentPage);
+        if (!nextPageBtn.disabled) {
+            currentPage++;
+            syncUrl();
+            loadCharactersData(currentPage);
+            scrollToGridTop();
+        }
     });
 
-    document.addEventListener('DOMContentLoaded', () => {
-        loadCharactersData(currentPage);
-    });
+    window.addEventListener('popstate', renderView);
+
+    document.addEventListener('DOMContentLoaded', renderView);
 </script>
 
 <style>

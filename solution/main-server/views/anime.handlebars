@@ -61,13 +61,13 @@
 </div>
 
 <div id="paginationContainer" class="d-flex justify-content-between align-items-center mt-5 pt-4 border-top">
-    <button class="btn btn-outline-secondary px-4 shadow-sm" id="prevPageBtn" disabled>
+    <button class="btn btn-outline-secondary px-4 shadow-sm" id="prevPageBtn" disabled aria-disabled="true">
         <i class="bi bi-arrow-left me-2"></i>Precedente
     </button>
     <span class="fw-bold text-muted bg-white px-3 py-2 rounded shadow-sm border" id="pageIndicator">
         Pagina: <span id="currentPageNum">1</span>
     </span>
-    <button class="btn btn-outline-primary px-4 shadow-sm" id="nextPageBtn">
+    <button class="btn btn-outline-primary px-4 shadow-sm" id="nextPageBtn" aria-disabled="false">
         Successivo<i class="bi bi-arrow-right ms-2"></i>
     </button>
 </div>
@@ -122,7 +122,8 @@
 
 <script>
         let currentPage = 0;
-        const pageSize = 9;
+        // 12 schede/pagina, come Personaggi e Persone (griglia a 3 colonne: 4 righe).
+        const pageSize = 12;
 
         // GESTIONE RICHIESTE CONCORRENTI: vale solo l'ultima richiesta avviata.
         // Prima di ogni nuova fetch annulliamo quella ancora in corso, così una
@@ -177,7 +178,7 @@
                     updatePaginationControls(data);
                 } else {
                     showEmptyState(emptyMessage(view));
-                    paginationContainer.classList.add('d-none');
+                    updatePaginationControls({ first: true, last: true });
                 }
             } catch (error) {
                 if (error.name === 'AbortError') return; // richiesta superata: spinner e UI spettano a quella nuova
@@ -262,8 +263,17 @@
 
         function updatePaginationControls(pageMetaData) {
             currentPageNum.innerText = currentPage + 1;
-            prevPageBtn.disabled = pageMetaData.first;
-            nextPageBtn.disabled = pageMetaData.last;
+            const isFirst = pageMetaData.first !== false;
+            const isLast = pageMetaData.last !== false;
+            prevPageBtn.disabled = isFirst;
+            prevPageBtn.setAttribute('aria-disabled', String(isFirst));
+            nextPageBtn.disabled = isLast;
+            nextPageBtn.setAttribute('aria-disabled', String(isLast));
+        }
+
+        // Al cambio pagina si torna all'inizio della griglia, come nelle altre sezioni.
+        function scrollToGridTop() {
+            animeContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
         function showEmptyState(message) {
@@ -367,15 +377,19 @@
 
         // BOTTONI DI PAGINAZIONE
         prevPageBtn.addEventListener('click', () => {
-            if (currentPage > 0) {
+            if (currentPage > 0 && !prevPageBtn.disabled) {
                 currentPage--;
                 loadAnimeData(currentPage);
+                scrollToGridTop();
             }
         });
 
         nextPageBtn.addEventListener('click', () => {
-            currentPage++;
-            loadAnimeData(currentPage);
+            if (!nextPageBtn.disabled) {
+                currentPage++;
+                loadAnimeData(currentPage);
+                scrollToGridTop();
+            }
         });
 
         // Al caricamento (anche con ricarica o link condiviso) la vista nasce dall'URL
