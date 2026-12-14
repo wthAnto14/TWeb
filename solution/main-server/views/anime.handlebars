@@ -69,7 +69,7 @@
 
 <!-- Filtri attivi rimovibili singolarmente e conteggio risultati -->
 <div id="activeFiltersChips" class="d-flex flex-wrap gap-2 mb-2" aria-label="Filtri attivi"></div>
-<p id="resultsSummary" class="text-body-secondary small mb-3" aria-live="polite"></p>
+<p id="resultsSummary" class="text-body-secondary small mb-3" aria-live="polite">Caricamento in corso…</p>
 
 <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
     <div class="form-check form-switch mb-0">
@@ -91,9 +91,10 @@
         <i aria-hidden="true" class="bi bi-arrow-left me-2"></i>Precedente
     </button>
     <span class="fw-bold text-body-secondary bg-white px-3 py-2 rounded shadow-sm border indicatore-pagina" id="pageIndicator">
-        Pagina <span id="currentPageNum">1</span> di <span id="totalPagesNum">1</span>
+        <span id="pageIndicatorLoading">Caricamento…</span>
+        <span id="pageIndicatorText" class="d-none">Pagina <span id="currentPageNum">–</span> di <span id="totalPagesNum">–</span></span>
     </span>
-    <button class="btn btn-outline-primary px-4 shadow-sm" id="nextPageBtn" aria-disabled="false">
+    <button class="btn btn-outline-secondary px-4 shadow-sm" id="nextPageBtn" disabled aria-disabled="true">
         Successivo<i aria-hidden="true" class="bi bi-arrow-right ms-2"></i>
     </button>
 </div>
@@ -195,10 +196,59 @@
         const activeFiltersChips = document.getElementById('activeFiltersChips');
         const resultsSummary = document.getElementById('resultsSummary');
         const totalPagesNum = document.getElementById('totalPagesNum');
+        const pageIndicatorLoading = document.getElementById('pageIndicatorLoading');
+        const pageIndicatorText = document.getElementById('pageIndicatorText');
         const hideAdultSwitch = document.getElementById('hideAdultSwitch');
         const adultHiddenNote = document.getElementById('adultHiddenNote');
         let hideAdult = false;
         let lastAnimeList = null;
+
+        /**
+         * Stato disabilitato coerente dei pulsanti di paginazione: un
+         * pulsante disabilitato non resta blu (outline-primary) e
+         * aria-disabled riflette sempre lo stato reale.
+         * @param {boolean} isFirst - True se non esiste una pagina precedente.
+         * @param {boolean} isLast - True se non esiste una pagina successiva.
+         * @returns {void}
+         */
+        function setPaginationDisabled(isFirst, isLast) {
+            prevPageBtn.disabled = isFirst;
+            prevPageBtn.setAttribute('aria-disabled', String(isFirst));
+            nextPageBtn.disabled = isLast;
+            nextPageBtn.setAttribute('aria-disabled', String(isLast));
+            nextPageBtn.classList.toggle('btn-outline-primary', !isLast);
+            nextPageBtn.classList.toggle('btn-outline-secondary', isLast);
+        }
+
+        /**
+         * Stato neutro della paginazione mentre una richiesta e' in corso:
+         * conteggio e indicatore di pagina precedenti non devono restare
+         * visibili come se fossero quelli della nuova vista (cambio pagina,
+         * ordinamento, ricerca o filtri), quindi si mostra "Caricamento…"
+         * e si disabilitano entrambi i pulsanti finche' non arriva la
+         * risposta con i nuovi totali.
+         * @returns {void}
+         */
+        function setPaginationLoading() {
+            paginationContainer.classList.remove('d-none');
+            setPaginationDisabled(true, true);
+            pageIndicatorLoading.textContent = 'Caricamento…';
+            pageIndicatorLoading.classList.remove('d-none');
+            pageIndicatorText.classList.add('d-none');
+            resultsSummary.textContent = 'Caricamento in corso…';
+        }
+
+        /**
+         * Stato neutro senza pagina da dichiarare (nessun risultato o
+         * errore): indicatore senza numeri inventati e pulsanti disabilitati.
+         * @returns {void}
+         */
+        function setPaginationNeutral() {
+            setPaginationDisabled(true, true);
+            pageIndicatorLoading.textContent = '—';
+            pageIndicatorLoading.classList.remove('d-none');
+            pageIndicatorText.classList.add('d-none');
+        }
 
         // Carica una pagina di anime dal backend. I criteri attivi (lettera, ricerca,
         // generi, lingue) arrivano dall'URL e il server li applica TUTTI insieme.
@@ -208,12 +258,10 @@
             // Skeleton al posto dei risultati precedenti: è chiaro che la
             // lista sta caricando e non si confondono vecchi e nuovi risultati
             renderSkeletonCards();
-            // Niente conteggi della vista precedente durante il caricamento
-            resultsSummary.textContent = 'Caricamento in corso…';
+            // Niente conteggi ne' indicatore di pagina della vista
+            // precedente durante il caricamento
+            setPaginationLoading();
             adultHiddenNote.textContent = '';
-            paginationContainer.classList.remove('d-none');
-            prevPageBtn.disabled = true;
-            nextPageBtn.disabled = true;
 
             let apiUrl = `/api/anime?page=${page}&size=${pageSize}&sort=${view.sort}`;
             if (view.q || view.letter || view.genres || view.lang || view.sort !== 'title-asc') {
@@ -242,11 +290,17 @@
                     renderAnimeCards(data.content);
                     updatePaginationControls(data);
                 } else {
-                    resultsSummary.textContent = '0 risultati';
                     lastAnimeList = null;
                     adultHiddenNote.textContent = '';
                     showEmptyState(emptyMessage(view));
-                    updatePaginationControls({ first: true, last: true });
+                    // Pagina oltre l'ultima (totale > 0 ma nessun contenuto):
+                    // i totali reali restano; con 0 risultati niente pagina
+                    // inventata, solo conteggio e indicatore neutro.
+                    if (Number(data.totalElements) > 0) updatePaginationControls(data);
+                    else {
+                        resultsSummary.textContent = '0 risultati';
+                        setPaginationNeutral();
+                    }
                 }
             } catch (error) {
                 request.finish();
@@ -255,8 +309,7 @@
                 // In errore niente conteggi obsoleti e paginazione disattivata
                 resultsSummary.textContent = '';
                 adultHiddenNote.textContent = '';
-                prevPageBtn.disabled = true;
-                nextPageBtn.disabled = true;
+                setPaginationNeutral();
                 paginationContainer.classList.add('d-none');
                 showErrorState(request.isTimeout()
                     ? "La ricerca sta impiegando troppo tempo. Riprova tra qualche istante."
@@ -409,18 +462,27 @@
             });
         }
 
+        /**
+         * Aggiorna conteggio, indicatore di pagina e pulsanti con i totali
+         * della risposta appena arrivata: solo ora i numeri tornano
+         * visibili, sostituendo lo stato neutro di caricamento.
+         * @param {object} pageMetaData - Metadati di paginazione del backend.
+         * @returns {void}
+         */
         function updatePaginationControls(pageMetaData) {
             const totalElements = Number(pageMetaData.totalElements ?? (pageMetaData.content ? pageMetaData.content.length : 0)) || 0;
+            if (totalElements === 0) {
+                resultsSummary.textContent = '0 risultati';
+                setPaginationNeutral();
+                return;
+            }
             const totalPages = Math.max(pageMetaData.totalPages ?? 1, 1);
             currentPageNum.innerText = currentPage + 1;
             totalPagesNum.innerText = totalPages;
+            pageIndicatorLoading.classList.add('d-none');
+            pageIndicatorText.classList.remove('d-none');
             resultsSummary.textContent = `${totalElements} ${totalElements === 1 ? 'risultato' : 'risultati'} — Pagina ${currentPage + 1} di ${totalPages}`;
-            const isFirst = pageMetaData.first !== false;
-            const isLast = pageMetaData.last !== false;
-            prevPageBtn.disabled = isFirst;
-            prevPageBtn.setAttribute('aria-disabled', String(isFirst));
-            nextPageBtn.disabled = isLast;
-            nextPageBtn.setAttribute('aria-disabled', String(isLast));
+            setPaginationDisabled(pageMetaData.first !== false, pageMetaData.last !== false);
         }
 
         // Al cambio pagina si torna all'inizio della griglia, come nelle altre sezioni.

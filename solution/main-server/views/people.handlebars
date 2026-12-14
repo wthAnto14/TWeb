@@ -61,7 +61,7 @@
 
 <!-- Filtro attivo rimovibile e conteggio risultati: contenitore nascosto se vuoto -->
 <div id="activeFiltersChips" class="d-none flex-wrap gap-2 mb-2" aria-label="Filtri attivi"></div>
-<p id="resultsSummary" class="text-body-secondary small mb-3" aria-live="polite"></p>
+<p id="resultsSummary" class="text-body-secondary small mb-3" aria-live="polite">Caricamento in corso…</p>
 
 <!-- Griglia Persone Dinamica (scheletro Handlebars, schede da JSON via Axios) -->
 <div id="peopleContainer" class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3 g-md-4 mb-4"></div>
@@ -72,7 +72,8 @@
         <i aria-hidden="true" class="bi bi-arrow-left me-2"></i>Precedente
     </button>
     <span class="fw-bold text-body-secondary bg-white px-3 py-2 rounded shadow-sm border indicatore-pagina" id="pageIndicator">
-        Pagina <span id="currentPageNum">1</span> di <span id="totalPagesNum">1</span>
+        <span id="pageIndicatorLoading">Caricamento…</span>
+        <span id="pageIndicatorText" class="d-none">Pagina <span id="currentPageNum">–</span> di <span id="totalPagesNum">–</span></span>
     </span>
     <button type="button" class="btn btn-outline-secondary px-4 shadow-sm" id="nextPageBtn" disabled aria-disabled="true">
         Successivo<i aria-hidden="true" class="bi bi-arrow-right ms-2"></i>
@@ -126,6 +127,8 @@
     const relevanceOption = sortSelect.querySelector('option[value="relevance"]');
     const activeFiltersChips = document.getElementById('activeFiltersChips');
     const resultsSummary = document.getElementById('resultsSummary');
+    const pageIndicatorLoading = document.getElementById('pageIndicatorLoading');
+    const pageIndicatorText = document.getElementById('pageIndicatorText');
 
     function escapeHtml(text) {
         return String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -156,9 +159,9 @@
     async function loadPeopleData(page) {
         const request = startRequest();
         renderSkeletonCards();
-        paginationContainer.classList.remove('d-none');
-        setPaginationDisabled(true, true);
-        resultsSummary.textContent = 'Caricamento dei risultati…';
+        // Niente conteggi ne' indicatore di pagina della vista
+        // precedente durante il caricamento
+        setPaginationLoading();
 
         const params = { page, size: pageSize, sort: currentSort };
         if (currentQuery) params.q = currentQuery;
@@ -186,7 +189,7 @@
             console.error('Errore:', error);
             peopleContainer.removeAttribute('aria-busy');
             resultsSummary.textContent = '';
-            setPaginationDisabled(true, true);
+            setPaginationNeutral();
             showErrorState(request.isTimeout()
                 ? 'La ricerca sta impiegando troppo tempo. Riprova tra qualche istante.'
                 : 'Errore di comunicazione: verifica che i server siano attivi.');
@@ -270,11 +273,55 @@
         nextPageBtn.classList.toggle('btn-outline-secondary', isLast);
     }
 
+    /**
+     * Stato neutro della paginazione mentre una richiesta e' in corso:
+     * conteggio e indicatore di pagina precedenti non devono restare
+     * visibili come se fossero quelli della nuova vista (cambio pagina,
+     * ordinamento o ricerca), quindi si mostra "Caricamento…" e si
+     * disabilitano entrambi i pulsanti finche' non arriva la risposta
+     * con i nuovi totali.
+     * @returns {void}
+     */
+    function setPaginationLoading() {
+        paginationContainer.classList.remove('d-none');
+        setPaginationDisabled(true, true);
+        pageIndicatorLoading.textContent = 'Caricamento…';
+        pageIndicatorLoading.classList.remove('d-none');
+        pageIndicatorText.classList.add('d-none');
+        resultsSummary.textContent = 'Caricamento in corso…';
+    }
+
+    /**
+     * Stato neutro senza pagina da dichiarare (nessun risultato o
+     * errore): indicatore senza numeri inventati e pulsanti disabilitati.
+     * @returns {void}
+     */
+    function setPaginationNeutral() {
+        setPaginationDisabled(true, true);
+        pageIndicatorLoading.textContent = '—';
+        pageIndicatorLoading.classList.remove('d-none');
+        pageIndicatorText.classList.add('d-none');
+    }
+
+    /**
+     * Aggiorna conteggio, indicatore di pagina e pulsanti con i totali
+     * della risposta appena arrivata: solo ora i numeri tornano
+     * visibili, sostituendo lo stato neutro di caricamento.
+     * @param {object} pageMetaData - Metadati di paginazione del backend.
+     * @returns {void}
+     */
     function updatePaginationControls(pageMetaData) {
-        const totalElements = pageMetaData.totalElements ?? (pageMetaData.content ? pageMetaData.content.length : 0);
+        const totalElements = Number(pageMetaData.totalElements ?? (pageMetaData.content ? pageMetaData.content.length : 0)) || 0;
+        if (totalElements === 0) {
+            resultsSummary.textContent = '0 risultati';
+            setPaginationNeutral();
+            return;
+        }
         const totalPages = Math.max(pageMetaData.totalPages ?? 1, 1);
         currentPageNum.innerText = currentPage + 1;
         totalPagesNum.innerText = totalPages;
+        pageIndicatorLoading.classList.add('d-none');
+        pageIndicatorText.classList.remove('d-none');
         resultsSummary.textContent = `${totalElements} ${totalElements === 1 ? 'risultato' : 'risultati'} — Pagina ${currentPage + 1} di ${totalPages}`;
         setPaginationDisabled(pageMetaData.first !== false, pageMetaData.last !== false);
     }
