@@ -1,0 +1,18 @@
+{
+  "name": "tweb-import-scripts",
+  "version": "1.0.0",
+  "description": "Script di popolamento riproducibile di PostgreSQL e MongoDB dai CSV locali (i CSV non stanno nel repository)",
+  "private": true,
+  "scripts": {
+    "import:postgres": "node import-postgres.js",
+    "import:mongodb": "node import-mongodb.js",
+    "check": "node --check import-postgres.js && node --check import-mongodb.js && node --check lib/csv.js"
+  },
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "csv-parser": "^3.2.1",
+    "mongoose": "^9.7.4",
+    "pg": "^8.23.1"
+  }
+}
