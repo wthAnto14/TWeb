@@ -179,6 +179,102 @@ router.get('/api/stats/:username', async (req, res) => {
 
 /**
  * @swagger
+ * /api/profile/{username}/reviews:
+ *   get:
+ *     tags: [API Profili]
+ *     summary: 'Altre recensioni con commento di un utente (Mostra altri)'
+ *     description: 'Proxy verso MongoDB GET /api/users/{username}/ratings: recensioni con commento in ordine stabile, totali e media su tutte le valutazioni (solo voto incluso in totale e media, escluso dall''elenco), con titolo e immagine dell''anime arricchiti da Spring Boot. Inoltra limit ed exclude; un 400 del backend MongoDB viene restituito cosi com''e, gli altri errori diventano 500.'
+ *     parameters:
+ *       - in: path
+ *         name: username
+ *         required: true
+ *         description: 'Nome utente'
+ *         schema: { type: string }
+ *         example: utente_esempio
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         description: 'Numero di recensioni con commento, da 1 a 20'
+ *         schema: { type: integer, minimum: 1, maximum: 20, default: 5 }
+ *         example: 5
+ *       - in: query
+ *         name: exclude
+ *         required: false
+ *         description: 'Id delle recensioni gia mostrate, separati da virgola'
+ *         schema: { type: string }
+ *         example: 507f1f77bcf86cd799439011
+ *     responses:
+ *       '200':
+ *         description: 'Recensioni con commento arricchite, totali e media'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 reviews: { type: array, items: { type: object, additionalProperties: true } }
+ *                 totalRatings: { type: integer, example: 120 }
+ *                 totalComments: { type: integer, example: 35 }
+ *                 averageRating: { type: number, nullable: true, example: 8.4 }
+ *       '400':
+ *         description: 'Parametro limit o exclude non valido'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Errore'
+ *             example:
+ *               error: 'Parametro limit non valido: intero tra 1 e 20.'
+ *       '500':
+ *         description: 'Backend MongoDB irraggiungibile o in errore'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Errore'
+ *             example:
+ *               error: Errore interno del server MongoDB
+ */
+router.get('/api/profile/:username/reviews', async (req, res) => {
+    try {
+        const response = await axios.get(
+            `http://127.0.0.1:3001/api/users/${encodeURIComponent(req.params.username)}/ratings`,
+            { params: req.query }
+        );
+        const data = response.data || {};
+        const reviews = await Promise.all((Array.isArray(data.reviews) ? data.reviews : []).map(async (item) => {
+            let title = null;
+            let image = null;
+            if (item.anime_id) {
+                try {
+                    const animeResponse = await axios.get(`http://127.0.0.1:8080/api/anime/${item.anime_id}`);
+                    title = animeResponse.data.title || animeResponse.data.name || null;
+                    image = animeResponse.data.image_url || animeResponse.data.imageUrl || null;
+                } catch (err) {}
+            }
+            return {
+                reviewId: item.id || null,
+                id: item.anime_id || null,
+                title: title || 'Anime senza titolo',
+                image: image,
+                votoLabel: formatNumberIt(item.rating, { maximumFractionDigits: 1 }),
+                testo: item.reviewText || null
+            };
+        }));
+        res.json({
+            reviews: reviews,
+            totalRatings: Number(data.totalRatings) || 0,
+            totalComments: Number(data.totalComments) || 0,
+            averageRating: data.averageRating !== undefined ? data.averageRating : null
+        });
+    } catch (error) {
+        if (error.response && error.response.status === 400) {
+            return res.status(400).json(error.response.data);
+        }
+        console.error("Errore di comunicazione con il server MongoDB (Recensioni profilo):", error.message);
+        res.status(500).json({ error: "Errore interno del server MongoDB" });
+    }
+});
+
+/**
+ * @swagger
  * /profile/{username}:
  *   get:
  *     tags: [Pagine]
@@ -261,6 +357,9 @@ router.get('/profile/:username', async (req, res) => {
     const favorites = userData.favorites || favoritesVuoti;
     const statisticheGrezze = statisticheMongo || userData.statistics || [];
     const recensioniGrezze = Array.isArray(userData.ratings) ? userData.ratings : [];
+    const riepilogoRecensioni = userData.ratingsSummary || {};
+    const recensioniTotaliValutazioni = Number(riepilogoRecensioni.totalRatings) || 0;
+    const recensioniTotaliCommenti = Number(riepilogoRecensioni.totalComments) || 0;
     // Esistenza in qualsiasi sorgente dinamica: anche un utente presente
     // solo in Ratings (nome cliccato da una recensione, senza preferiti,
     // statistiche o raccomandazioni) deve aprire la scheda.
@@ -269,7 +368,7 @@ router.get('/profile/:username', async (req, res) => {
             .some(categoria => Array.isArray(favorites[categoria]) && favorites[categoria].length > 0)
         || (Array.isArray(statisticheGrezze) ? statisticheGrezze.length > 0 : Boolean(statisticheGrezze))
         || raccomandazioniGrezze.length > 0
-        || recensioniGrezze.length > 0;
+        || recensioniTotaliValutazioni > 0;
 
     // Profilo statico PostgreSQL via Spring Boot: e' lui a decidere
     // l'esistenza della scheda, ma solo un suo 404 e' un "non trovato".
@@ -357,6 +456,7 @@ router.get('/profile/:username', async (req, res) => {
         }
         const voto = item.rating !== undefined && item.rating !== null ? item.rating : item.score;
         return {
+            reviewId: item.id || null,
             id: animeId,
             title: titolo || 'Anime senza titolo',
             image: immagine,
@@ -413,6 +513,11 @@ router.get('/profile/:username', async (req, res) => {
         statistiche: statistiche,
         raccomandazioni: raccomandazioni,
         recensioni: recensioni,
+        recensioniTotaliValutazioni: recensioniTotaliValutazioni,
+        recensioniTotaliCommenti: recensioniTotaliCommenti,
+        recensioniMostrate: recensioni.length,
+        haAltreRecensioni: recensioni.length < recensioniTotaliCommenti,
+        username: username,
         avvisi: avvisi
     });
 });
