@@ -1,12 +1,29 @@
 #!/usr/bin/env node
 const app = require('../app');
 const http = require('http');
+const connectDB = require('../databases/database');
 
 const PORT = process.env.PORT || 3001;
 app.set('port', PORT);
 
 const server = http.createServer(app);
 
-server.listen(PORT, () => {
-    console.log(`Server MongoDB in ascolto sulla porta ${PORT}`);
-});
+/**
+ * Avvia il server solo dopo la connessione a MongoDB, come richiesto
+ * dalla struttura del progetto: se MongoDB non e' raggiungibile il
+ * processo si ferma subito invece di ascoltare senza database.
+ */
+async function startServer() {
+    try {
+        await connectDB();
+    } catch (err) {
+        console.error('Avvio interrotto: impossibile connettersi a MongoDB.', err);
+        process.exit(1);
+    }
+
+    server.listen(PORT, () => {
+        console.log(`Server MongoDB in ascolto sulla porta ${PORT}`);
+    });
+}
+
+startServer();

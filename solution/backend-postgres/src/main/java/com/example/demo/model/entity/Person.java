@@ -34,7 +34,25 @@ public class Person {
     @Column(name = "relevant_location")
     private String relevantLocation;
 
+    /**
+     * Costruttore vuoto richiesto da JPA.
+     */
     public Person() {}
+
+    /**
+     * Costruttore con parametri per tutti i campi dell'entita'.
+     */
+    public Person(Long personMalId, String websiteUrl, String imageUrl, String name, String givenName, String familyName, String birthday, Integer favorites, String relevantLocation) {
+        this.personMalId = personMalId;
+        this.websiteUrl = websiteUrl;
+        this.imageUrl = imageUrl;
+        this.name = name;
+        this.givenName = givenName;
+        this.familyName = familyName;
+        this.birthday = birthday;
+        this.favorites = favorites;
+        this.relevantLocation = relevantLocation;
+    }
 
     public Long getPersonMalId() { return personMalId; }
     public void setPersonMalId(Long personMalId) { this.personMalId = personMalId; }

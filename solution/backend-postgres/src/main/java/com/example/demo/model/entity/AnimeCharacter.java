@@ -39,7 +39,24 @@ public class AnimeCharacter {
     @Column(name = "nickname")
     private List<String> nicknames;
 
+    /**
+     * Costruttore vuoto richiesto da JPA.
+     */
     public AnimeCharacter() {}
+
+    /**
+     * Costruttore con parametri per tutti i campi dell'entita'.
+     */
+    public AnimeCharacter(Long characterMalId, String url, String name, String nameKanji, String image, Integer favorites, String about, List<String> nicknames) {
+        this.characterMalId = characterMalId;
+        this.url = url;
+        this.name = name;
+        this.nameKanji = nameKanji;
+        this.image = image;
+        this.favorites = favorites;
+        this.about = about;
+        this.nicknames = nicknames;
+    }
 
     public Long getCharacterMalId() { return characterMalId; }
     public void setCharacterMalId(Long characterMalId) { this.characterMalId = characterMalId; }

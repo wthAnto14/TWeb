@@ -54,7 +54,34 @@ public class AnimeDetails {
     @Column(name = "themes", columnDefinition = "text")
     private String themes;
 
+    /**
+     * Costruttore vuoto richiesto da JPA.
+     */
     public AnimeDetails() {}
+
+    /**
+     * Costruttore con parametri per tutti i campi dell'entita'.
+     */
+    public AnimeDetails(Long malId, String title, String titleJapanese, String type, String status, String year, String episodes, String synopsis, String imageUrl, String genres, String studios, String startDate, String endDate, String producers, String licensors, String streaming, String rating, String themes) {
+        this.malId = malId;
+        this.title = title;
+        this.titleJapanese = titleJapanese;
+        this.type = type;
+        this.status = status;
+        this.year = year;
+        this.episodes = episodes;
+        this.synopsis = synopsis;
+        this.imageUrl = imageUrl;
+        this.genres = genres;
+        this.studios = studios;
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.producers = producers;
+        this.licensors = licensors;
+        this.streaming = streaming;
+        this.rating = rating;
+        this.themes = themes;
+    }
 
     // --- GETTER E SETTER ---
     public Long getMalId() { return malId; }

@@ -1,13 +1,13 @@
 const express = require('express');
 const cors = require('cors');
 const swaggerUi = require('swagger-ui-express');
-const connectDB = require('./databases/database');
 const apiRoutes = require('./routes/index');
 
 const app = express();
 
-// Connessione al database
-connectDB();
+// La connessione a MongoDB avviene in bin/www con await connectDB()
+// prima di server.listen: qui non si apre nessuna connessione,
+// cosi' importare app (es. nei test) non ha effetti collaterali.
 
 app.use(cors());
 app.use(express.json());
