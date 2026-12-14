@@ -27,6 +27,10 @@ public interface CharacterRepository extends JpaRepository<AnimeCharacter, Long>
 
     /**
      * Personaggi il cui nome inizia con la lettera indicata, paginati e ordinati.
+     * Gli eventuali spazi iniziali del nome grezzo nel dataset vengono
+     * ignorati ({@code LTRIM}), cosi' un nome salvato come {@code " Abbott"}
+     * sta sotto la lettera A e non sotto il tasto {@code #}: conta la prima
+     * lettera visibile in scheda, senza correggere i dati.
      *
      * <p>L'ordinamento sta nella query, con i nomi reali delle colonne
      * ({@code character_mal_id}), e il {@link Pageable} porta solo pagina e
@@ -42,11 +46,11 @@ public interface CharacterRepository extends JpaRepository<AnimeCharacter, Long>
      * @param pageable pagina e dimensione (senza ordinamento)
      * @return pagina di personaggi con la lettera iniziale richiesta
      */
-    @Query(value = "SELECT * FROM characters WHERE name ILIKE CONCAT(:letter, '%') AND name NOT ILIKE '%- MyAnimeList.net%' ORDER BY " +
-            "CASE WHEN :sort = 'name-desc' THEN name END DESC, " +
+    @Query(value = "SELECT * FROM characters WHERE LTRIM(name) ILIKE CONCAT(:letter, '%') AND name NOT ILIKE '%- MyAnimeList.net%' ORDER BY " +
+            "CASE WHEN :sort = 'name-desc' THEN LTRIM(name) END DESC, " +
             "CASE WHEN :sort = 'favorites-desc' THEN favorites END DESC NULLS LAST, " +
-            "name, character_mal_id",
-            countQuery = "SELECT count(*) FROM characters WHERE name ILIKE CONCAT(:letter, '%') AND name NOT ILIKE '%- MyAnimeList.net%'",
+            "LTRIM(name), character_mal_id",
+            countQuery = "SELECT count(*) FROM characters WHERE LTRIM(name) ILIKE CONCAT(:letter, '%') AND name NOT ILIKE '%- MyAnimeList.net%'",
             nativeQuery = true)
     Page<AnimeCharacter> findByNameStartingWithIgnoreCase(@Param("letter") String letter, @Param("sort") String sort, Pageable pageable);
 
@@ -55,16 +59,26 @@ public interface CharacterRepository extends JpaRepository<AnimeCharacter, Long>
      * alfabetico: numeri e simboli), paginati e ordinati come
      * {@link #findByNameStartingWithIgnoreCase(String, String, Pageable)}.
      *
+     * <p>Stessa logica della sezione Anime ({@code title ~ '^[^a-zA-Z]'}):
+     * espressione regolare sulla prima lettera visibile, con {@code LTRIM}
+     * per ignorare gli spazi iniziali presenti in alcuni nomi grezzi del
+     * dataset. La vecchia condizione {@code SUBSTRING(name, 1, 1) NOT BETWEEN
+     * 'A' AND 'Z' AND ... NOT BETWEEN 'a' AND 'z'} guardava il primo carattere
+     * salvato: un nome con uno spazio (o un carattere non alfabetico) davanti
+     * a una lettera finiva sotto {@code #} pur sembrando, in scheda, un nome
+     * in A. Lettere accentate o non latine restano sotto {@code #}, come in
+     * Anime, perche' l'indice copre solo le lettere A-Z.
+     *
      * @param sort ordinamento validato nel service: {@code name-asc} (A-Z, predefinito),
      *             {@code name-desc} (Z-A) oppure {@code favorites-desc} (popolarita')
      * @param pageable pagina e dimensione (senza ordinamento)
      * @return pagina di personaggi con nome che non inizia con una lettera
      */
-    @Query(value = "SELECT * FROM characters WHERE SUBSTRING(name, 1, 1) NOT BETWEEN 'A' AND 'Z' AND SUBSTRING(name, 1, 1) NOT BETWEEN 'a' AND 'z' AND name NOT ILIKE '%- MyAnimeList.net%' ORDER BY " +
-            "CASE WHEN :sort = 'name-desc' THEN name END DESC, " +
+    @Query(value = "SELECT * FROM characters WHERE LTRIM(name) ~ '^[^a-zA-Z]' AND name NOT ILIKE '%- MyAnimeList.net%' ORDER BY " +
+            "CASE WHEN :sort = 'name-desc' THEN LTRIM(name) END DESC, " +
             "CASE WHEN :sort = 'favorites-desc' THEN favorites END DESC NULLS LAST, " +
-            "name, character_mal_id",
-            countQuery = "SELECT count(*) FROM characters WHERE SUBSTRING(name, 1, 1) NOT BETWEEN 'A' AND 'Z' AND SUBSTRING(name, 1, 1) NOT BETWEEN 'a' AND 'z' AND name NOT ILIKE '%- MyAnimeList.net%'",
+            "LTRIM(name), character_mal_id",
+            countQuery = "SELECT count(*) FROM characters WHERE LTRIM(name) ~ '^[^a-zA-Z]' AND name NOT ILIKE '%- MyAnimeList.net%'",
             nativeQuery = true)
     Page<AnimeCharacter> findNonAlphabeticalNames(@Param("sort") String sort, Pageable pageable);
 

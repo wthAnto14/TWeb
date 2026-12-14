@@ -103,27 +103,59 @@ public interface PersonRepository extends JpaRepository<Person, Long> {
             "WHERE paw.person_mal_id = :personId", nativeQuery = true)
     List<Map<String, Object>> findStaffRolesByPersonId(@Param("personId") Long personId);
 
-    // 4. Ricerca per lettera iniziale
+    // 4. Ricerca per lettera iniziale. Query nativa con ordinamento nella
+    // query (come Personaggi), per poter ignorare con LTRIM gli eventuali
+    // spazi iniziali dei nomi grezzi del dataset: conta la prima lettera
+    // visibile in scheda, senza correggere i dati. Il Pageable porta solo
+    // pagina e dimensione, senza Sort (con una query nativa Spring Data
+    // appenderebbe i nomi delle proprieta' dell'entita' come colonne).
     /**
-     * Cerca per iniziale del nome senza distinguere maiuscole e minuscole, con paginazione.
-     * @param letter parametro letter
-     * @param pageable parametro pageable
-     * @return il risultato dell'operazione
+     * Cerca le persone il cui nome inizia con la lettera indicata, senza
+     * distinguere maiuscole e minuscole e ignorando gli spazi iniziali del
+     * nome grezzo, con ordinamento dichiarato e paginazione.
+     * @param letter lettera iniziale del nome
+     * @param sort ordinamento validato nel service: {@code name-asc} (A-Z,
+     *             predefinito), {@code name-desc} (Z-A) oppure
+     *             {@code favorites-desc} (popolarita'); a parita' di criterio
+     *             valgono nome A-Z e id, per una paginazione stabile
+     * @param pageable pagina e dimensione (senza ordinamento)
+     * @return pagina di persone con la lettera iniziale richiesta
      */
-    Page<Person> findByNameStartingWithIgnoreCase(String letter, Pageable pageable);
-
-    // 5. Ricerca per nomi che non iniziano con una lettera (per il tasto #)
-    /**
-     * Cerca i nomi che non iniziano con una lettera, con ordinamento dichiarato e paginazione.
-     * @param sort parametro sort
-     * @param pageable parametro pageable
-     * @return il risultato dell'operazione
-     */
-    @Query(value = "SELECT * FROM person_details WHERE SUBSTRING(name, 1, 1) NOT BETWEEN 'A' AND 'Z' AND SUBSTRING(name, 1, 1) NOT BETWEEN 'a' AND 'z' ORDER BY " +
-            "CASE WHEN :sort = 'name-desc' THEN name END DESC, " +
+    @Query(value = "SELECT * FROM person_details WHERE LTRIM(name) ILIKE CONCAT(:letter, '%') ORDER BY " +
+            "CASE WHEN :sort = 'name-desc' THEN LTRIM(name) END DESC, " +
             "CASE WHEN :sort = 'favorites-desc' THEN favorites END DESC NULLS LAST, " +
-            "name, person_mal_id",
-            countQuery = "SELECT COUNT(*) FROM person_details WHERE SUBSTRING(name, 1, 1) NOT BETWEEN 'A' AND 'Z' AND SUBSTRING(name, 1, 1) NOT BETWEEN 'a' AND 'z'",
+            "LTRIM(name), person_mal_id",
+            countQuery = "SELECT count(*) FROM person_details WHERE LTRIM(name) ILIKE CONCAT(:letter, '%')",
+            nativeQuery = true)
+    Page<Person> findByNameStartingWithIgnoreCase(@Param("letter") String letter, @Param("sort") String sort, Pageable pageable);
+
+    // 5. Ricerca per nomi che non iniziano con una lettera (per il tasto #).
+    // Stessa logica della sezione Anime (title ~ '^[^a-zA-Z]'): espressione
+    // regolare sulla prima lettera visibile, con LTRIM per ignorare gli
+    // spazi iniziali presenti in alcuni nomi grezzi del dataset. La vecchia
+    // condizione SUBSTRING(name, 1, 1) NOT BETWEEN 'A' AND 'Z' AND ...
+    // NOT BETWEEN 'a' AND 'z' guardava il primo carattere salvato: un nome
+    // con uno spazio (o un carattere non alfabetico) davanti a una lettera
+    // finiva sotto # pur sembrando, in scheda, un nome con iniziale A-Z.
+    // Lettere accentate o non latine restano sotto #, come in Anime,
+    // perche' l'indice copre solo le lettere A-Z.
+    /**
+     * Cerca le persone il cui nome non inizia con una lettera A-Z (tasto
+     * {@code #} dell'indice alfabetico: numeri e simboli), ignorando gli
+     * spazi iniziali del nome grezzo, con ordinamento dichiarato e
+     * paginazione come
+     * {@link #findByNameStartingWithIgnoreCase(String, String, Pageable)}.
+     * @param sort ordinamento validato nel service: {@code name-asc} (A-Z,
+     *             predefinito), {@code name-desc} (Z-A) oppure
+     *             {@code favorites-desc} (popolarita')
+     * @param pageable pagina e dimensione (senza ordinamento)
+     * @return pagina di persone con nome che non inizia con una lettera A-Z
+     */
+    @Query(value = "SELECT * FROM person_details WHERE LTRIM(name) ~ '^[^a-zA-Z]' ORDER BY " +
+            "CASE WHEN :sort = 'name-desc' THEN LTRIM(name) END DESC, " +
+            "CASE WHEN :sort = 'favorites-desc' THEN favorites END DESC NULLS LAST, " +
+            "LTRIM(name), person_mal_id",
+            countQuery = "SELECT count(*) FROM person_details WHERE LTRIM(name) ~ '^[^a-zA-Z]'",
             nativeQuery = true)
     Page<Person> findNonAlphabeticalNames(@Param("sort") String sort, Pageable pageable);
 

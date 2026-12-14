@@ -111,11 +111,16 @@ public class PersonService {
     // 1. Lista paginata con ordinamento dichiarato (predefinito: nome A-Z)
     /**
      * Restituisce una pagina di persone, con filtro opzionale per iniziale e lavoro rappresentativo.
-     * @param letter parametro letter
-     * @param page parametro page
-     * @param size parametro size
-     * @param sort parametro sort
-     * @return il risultato dell'operazione
+     * Con {@code #} o {@code symbol} restituisce i nomi che non iniziano con
+     * una lettera A-Z (numeri e simboli), come nelle sezioni Anime e
+     * Personaggi; con una lettera A-Z i nomi con quella iniziale visibile.
+     * @param letter lettera iniziale, oppure {@code #} / {@code symbol} per
+     *               numeri e simboli; vuota o {@code ALL} per la lista completa
+     * @param page numero di pagina, a partire da 0
+     * @param size elementi per pagina
+     * @param sort ordinamento richiesto: {@code name-asc} (predefinito),
+     *             {@code name-desc} oppure {@code favorites-desc}
+     * @return pagina di schede persona con la lettera iniziale richiesta
      */
     @Transactional(readOnly = true)
     public Page<PersonDTO> getAllPeople(String letter, int page, int size, String sort) {
@@ -123,7 +128,7 @@ public class PersonService {
         Pageable pageable = pageableFor(page, size, normalized);
 
         if (letter != null && !letter.trim().isEmpty() && !letter.equals("ALL")) {
-            if (letter.equals("#")) {
+            if (letter.equals("#") || letter.equalsIgnoreCase("symbol")) {
                 /**
                  * Converte una pagina di entita in DTO aggiungendo le informazioni per le schede in lista con una sola query.
                  * @param size)) parametro size))
@@ -136,7 +141,7 @@ public class PersonService {
                  * @param pageable) parametro pageable)
                  * @return il risultato dell'operazione
                  */
-                return toDTOPage(personRepository.findByNameStartingWithIgnoreCase(letter, pageable));
+                return toDTOPage(personRepository.findByNameStartingWithIgnoreCase(letter, normalized, PageRequest.of(page, size)));
             }
         }
         /**
