@@ -86,7 +86,10 @@
     <p class="text-body-secondary">Cerco...</p>
 </div>
 
-<div id="paginationContainer" class="paginazione d-flex justify-content-between align-items-center mt-4 pt-4 border-top">
+<div id="paginationContainer" class="paginazione d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 pt-4 border-top">
+    <button type="button" class="btn btn-outline-secondary px-3 shadow-sm" id="firstPageBtn" disabled aria-disabled="true" aria-label="Vai alla prima pagina">
+        <i aria-hidden="true" class="bi bi-chevron-double-left me-1"></i>Prima
+    </button>
     <button class="btn btn-outline-secondary px-4 shadow-sm" id="prevPageBtn" disabled aria-disabled="true">
         <i aria-hidden="true" class="bi bi-arrow-left me-2"></i>Precedente
     </button>
@@ -97,6 +100,10 @@
     <button class="btn btn-outline-secondary px-4 shadow-sm" id="nextPageBtn" disabled aria-disabled="true">
         Successivo<i aria-hidden="true" class="bi bi-arrow-right ms-2"></i>
     </button>
+    <button type="button" class="btn btn-outline-secondary px-3 shadow-sm" id="lastPageBtn" disabled aria-disabled="true" aria-label="Vai all'ultima pagina">
+        Ultima<i aria-hidden="true" class="bi bi-chevron-double-right ms-1"></i>
+    </button>
+    <nav class="d-flex flex-wrap justify-content-center gap-1 w-100" id="pageNumbers" aria-label="Pagine"></nav>
 </div>
 
 <!-- Offcanvas Bootstrap per i Filtri -->
@@ -187,6 +194,10 @@
         const paginationContainer = document.getElementById('paginationContainer');
         const prevPageBtn = document.getElementById('prevPageBtn');
         const nextPageBtn = document.getElementById('nextPageBtn');
+        const firstPageBtn = document.getElementById('firstPageBtn');
+        const lastPageBtn = document.getElementById('lastPageBtn');
+        const pageNumbers = document.getElementById('pageNumbers');
+        let totalPagesState = 1;
         const currentPageNum = document.getElementById('currentPageNum');
         const searchInput = document.getElementById('searchInput');
         const searchBtn = document.getElementById('searchBtn');
@@ -219,6 +230,10 @@
             nextPageBtn.setAttribute('aria-disabled', String(isLast));
             nextPageBtn.classList.toggle('btn-outline-primary', !isLast);
             nextPageBtn.classList.toggle('btn-outline-secondary', isLast);
+        firstPageBtn.disabled = isFirst;
+        firstPageBtn.setAttribute('aria-disabled', String(isFirst));
+        lastPageBtn.disabled = isLast;
+        lastPageBtn.setAttribute('aria-disabled', String(isLast));
         }
 
         /**
@@ -233,6 +248,7 @@
         function setPaginationLoading() {
             paginationContainer.classList.remove('d-none');
             setPaginationDisabled(true, true);
+        pageNumbers.innerHTML = '';
             pageIndicatorLoading.textContent = 'Caricamento…';
             pageIndicatorLoading.classList.remove('d-none');
             pageIndicatorText.classList.add('d-none');
@@ -246,6 +262,7 @@
          */
         function setPaginationNeutral() {
             setPaginationDisabled(true, true);
+        pageNumbers.innerHTML = '';
             pageIndicatorLoading.textContent = '—';
             pageIndicatorLoading.classList.remove('d-none');
             pageIndicatorText.classList.add('d-none');
@@ -478,6 +495,45 @@
          * @param {object} pageMetaData - Metadati di paginazione del backend.
          * @returns {void}
          */
+        /**
+         * Numeri di pagina cliccabili: prima, ultima e finestra intorno alla
+         * pagina corrente, con puntini dove la sequenza salta. La pagina
+         * corrente e' evidenziata e dichiarata con aria-current.
+         * @param {number} totalPages - Numero totale di pagine della vista.
+         * @returns {void}
+         */
+        function renderPageNumbers(totalPages) {
+            const wanted = new Set([0, totalPages - 1]);
+            for (let page = currentPage - 2; page <= currentPage + 2; page++) {
+                if (page >= 0 && page < totalPages) wanted.add(page);
+            }
+            const pages = [...wanted].sort((a, b) => a - b);
+            let previous = -2;
+            pageNumbers.innerHTML = pages.map(page => {
+                const ellipsis = page > previous + 1
+                    ? '<span class="px-1 text-body-secondary" aria-hidden="true">…</span>' : '';
+                previous = page;
+                const current = page === currentPage;
+                return ellipsis + '<button type="button" class="btn btn-sm shadow-sm '
+                    + (current ? 'btn-primary' : 'btn-outline-secondary')
+                    + '" data-page="' + page + '" aria-label="Vai alla pagina ' + (page + 1) + '"'
+                    + (current ? ' aria-current="page"' : '') + '>' + (page + 1) + '</button>';
+            }).join('');
+        }
+        
+        /**
+         * Salto diretto a una pagina (prima, ultima o numero): passa dallo
+         * stesso meccanismo di Precedente/Successivo, cosi' filtri, ricerca
+         * e cronologia del browser restano coerenti.
+         * @param {number} page - Pagina di destinazione, base zero.
+         * @returns {void}
+         */
+        function goToPage(page) {
+            if (page < 0 || page >= totalPagesState || page === currentPage) return;
+            navigateTo({ ...readViewFromUrl(), page: page });
+            scrollToGridTop();
+        }
+        
         function updatePaginationControls(pageMetaData) {
             const totalElements = Number(pageMetaData.totalElements ?? (pageMetaData.content ? pageMetaData.content.length : 0)) || 0;
             if (totalElements === 0) {
@@ -492,7 +548,9 @@
             pageIndicatorText.classList.remove('d-none');
             const adultSuffix = readViewFromUrl().adult === 'hide' ? ' (contenuti per adulti esclusi)' : '';
             resultsSummary.textContent = `${totalElements} ${totalElements === 1 ? 'risultato' : 'risultati'}${adultSuffix} — Pagina ${currentPage + 1} di ${totalPages}`;
-            setPaginationDisabled(pageMetaData.first !== false, pageMetaData.last !== false);
+            totalPagesState = totalPages;
+        renderPageNumbers(totalPages);
+        setPaginationDisabled(pageMetaData.first !== false, pageMetaData.last !== false);
         }
 
         // Al cambio pagina si torna all'inizio della griglia, come nelle altre sezioni.
@@ -736,6 +794,13 @@
             }
         });
 
+        firstPageBtn.addEventListener('click', () => goToPage(0));
+        lastPageBtn.addEventListener('click', () => goToPage(totalPagesState - 1));
+        pageNumbers.addEventListener('click', (event) => {
+            const button = event.target.closest('[data-page]');
+            if (button) goToPage(Number(button.dataset.page));
+        });
+        
         hideAdultSwitch.addEventListener('change', () => {
             // Niente pagina corrente: con l'esclusione lato server il numero
             // di pagine cambia e la pagina attuale potrebbe non esistere piu'
