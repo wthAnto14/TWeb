@@ -22,11 +22,11 @@ function testoCommentoExpr() {
         $trim: {
             input: {
                 $cond: [
-                    { $isString: '$reviewText' }, '$reviewText',
+                    { $eq: [{ $type: '$reviewText' }, 'string'] }, '$reviewText',
                     {
                         $cond: [
-                            { $isString: '$text' }, '$text',
-                            { $cond: [{ $isString: '$comment' }, '$comment', ''] }
+                            { $eq: [{ $type: '$text' }, 'string'] }, '$text',
+                            { $cond: [{ $eq: [{ $type: '$comment' }, 'string'] }, '$comment', ''] }
                         ]
                     }
                 ]

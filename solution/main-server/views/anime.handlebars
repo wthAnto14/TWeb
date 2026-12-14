@@ -508,7 +508,7 @@
                 if (page >= 0 && page < totalPages) wanted.add(page);
             }
             const pages = [...wanted].sort((a, b) => a - b);
-            let previous = -2;
+            let previous = -1;
             pageNumbers.innerHTML = pages.map(page => {
                 const ellipsis = page > previous + 1
                     ? '<span class="px-1 text-body-secondary" aria-hidden="true">…</span>' : '';
