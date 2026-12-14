@@ -37,8 +37,19 @@ public interface PersonRepository extends JpaRepository<Person, Long> {
     @Query(value = "SELECT DISTINCT language FROM person_voice_works WHERE language IS NOT NULL AND TRIM(language) != '' ORDER BY language", nativeQuery = true)
     List<String> findAllDistinctLanguages();
 
-    // 1. Ricerca testuale automatica di Spring Data JPA (non serve SQL)
-    Page<Person> findByNameContainingIgnoreCase(String name, Pageable pageable);
+    // 1. Ricerca testuale con ordinamento per rilevanza (predefinito): nome esatto,
+    // poi nomi che iniziano con il termine, poi quelli che lo contengono; a parita', nome A-Z.
+    // In alternativa name-asc, name-desc o favorites-desc (popolarita').
+    @Query(value = "SELECT * FROM person_details WHERE name ILIKE CONCAT('%', :query, '%') ORDER BY " +
+            "CASE WHEN :sort = 'relevance' THEN " +
+            "CASE WHEN LOWER(name) = LOWER(:query) THEN 0 " +
+            "WHEN name ILIKE CONCAT(:query, '%') THEN 1 ELSE 2 END ELSE 0 END, " +
+            "CASE WHEN :sort = 'name-desc' THEN name END DESC, " +
+            "CASE WHEN :sort = 'favorites-desc' THEN favorites END DESC NULLS LAST, " +
+            "name, person_mal_id",
+            countQuery = "SELECT count(*) FROM person_details WHERE name ILIKE CONCAT('%', :query, '%')",
+            nativeQuery = true)
+    Page<Person> searchByName(@Param("query") String query, @Param("sort") String sort, Pageable pageable);
 
     // 2. Ruoli di doppiaggio (unisce person_voice_works, characters e anime_details)
     @Query(value = "SELECT pvw.character_mal_id AS character_mal_id, " +
@@ -62,10 +73,39 @@ public interface PersonRepository extends JpaRepository<Person, Long> {
     Page<Person> findByNameStartingWithIgnoreCase(String letter, Pageable pageable);
 
     // 5. Ricerca per nomi che non iniziano con una lettera (per il tasto #)
-    @Query(value = "SELECT * FROM person_details WHERE SUBSTRING(name, 1, 1) NOT BETWEEN 'A' AND 'Z' AND SUBSTRING(name, 1, 1) NOT BETWEEN 'a' AND 'z' ORDER BY name ASC",
+    @Query(value = "SELECT * FROM person_details WHERE SUBSTRING(name, 1, 1) NOT BETWEEN 'A' AND 'Z' AND SUBSTRING(name, 1, 1) NOT BETWEEN 'a' AND 'z' ORDER BY " +
+            "CASE WHEN :sort = 'name-desc' THEN name END DESC, " +
+            "CASE WHEN :sort = 'favorites-desc' THEN favorites END DESC NULLS LAST, " +
+            "name, person_mal_id",
             countQuery = "SELECT COUNT(*) FROM person_details WHERE SUBSTRING(name, 1, 1) NOT BETWEEN 'A' AND 'Z' AND SUBSTRING(name, 1, 1) NOT BETWEEN 'a' AND 'z'",
             nativeQuery = true)
-    Page<Person> findNonAlphabeticalNames(Pageable pageable);
+    Page<Person> findNonAlphabeticalNames(@Param("sort") String sort, Pageable pageable);
+
+    // Lavoro rappresentativo per le schede in lista: una riga per persona.
+    // Priorità: doppiaggio di un personaggio Main, poi ruolo nello staff,
+    // poi gli altri doppiaggi; a parità, titolo dell'anime alfabetico.
+    // work_type distingue 'voice' (role = ruolo del personaggio, character_name
+    // valorizzato se il personaggio esiste) da 'staff' (role = posizione).
+    @Query(value = "SELECT DISTINCT ON (w.person_id) w.person_id AS person_id, w.anime_id AS anime_id, " +
+            "w.anime_title AS anime_title, w.work_type AS work_type, w.role AS role, " +
+            "w.character_name AS character_name " +
+            "FROM ( " +
+            "    SELECT pvw.person_mal_id AS person_id, pvw.anime_mal_id AS anime_id, a.title AS anime_title, " +
+            "           'voice' AS work_type, pvw.role AS role, c.name AS character_name, " +
+            "           CASE WHEN pvw.role ILIKE 'main' THEN 0 ELSE 2 END AS priority " +
+            "    FROM person_voice_works pvw " +
+            "    INNER JOIN anime_details a ON pvw.anime_mal_id = a.mal_id " +
+            "    LEFT JOIN characters c ON pvw.character_mal_id = c.character_mal_id " +
+            "    WHERE pvw.person_mal_id IN (:personIds) " +
+            "    UNION ALL " +
+            "    SELECT paw.person_mal_id AS person_id, paw.anime_mal_id AS anime_id, a.title AS anime_title, " +
+            "           'staff' AS work_type, paw.position AS role, NULL AS character_name, 1 AS priority " +
+            "    FROM person_anime_works paw " +
+            "    INNER JOIN anime_details a ON paw.anime_mal_id = a.mal_id " +
+            "    WHERE paw.person_mal_id IN (:personIds) " +
+            ") w " +
+            "ORDER BY w.person_id, w.priority, w.anime_title ASC", nativeQuery = true)
+    List<Map<String, Object>> findKnownForByPersonIds(@Param("personIds") List<Long> personIds);
 
     // 6. Nomi alternativi della persona
     @Query(value = "SELECT alt_name FROM person_alternate_names WHERE person_mal_id = :personId", nativeQuery = true)

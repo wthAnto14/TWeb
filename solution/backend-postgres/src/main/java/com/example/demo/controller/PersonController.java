@@ -1,5 +1,6 @@
 package com.example.demo.controller;
 
+import com.example.demo.dto.PersonDTO;
 import com.example.demo.model.entity.Person;
 import com.example.demo.model.entity.StaffMember;
 import com.example.demo.model.entity.VoiceActor;
@@ -57,23 +58,25 @@ public class PersonController {
     }
 
     @GetMapping
-    @Operation(summary = "Ottieni tutte le Persone", description = "Restituisce una lista paginata di tutte le persone, con possibilità di filtraggio alfabetico.")
-    public ResponseEntity<Page<Person>> getAllPeople(
+    @Operation(summary = "Ottieni tutte le Persone", description = "Restituisce una lista paginata di tutte le persone, con possibilità di filtraggio alfabetico e lavoro rappresentativo (knownForLabel, knownForAnimeTitle) per le schede in lista.")
+    public ResponseEntity<Page<PersonDTO>> getAllPeople(
             @Parameter(description = "Lettera iniziale per il filtro opzionale") @RequestParam(required = false) String letter,
             @Parameter(description = "Numero della pagina") @RequestParam(defaultValue = "0") int page,
-            @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "24") int size) {
+            @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "24") int size,
+            @Parameter(description = "Ordinamento: name-asc (A-Z), name-desc (Z-A), favorites-desc (popolarita')") @RequestParam(defaultValue = "name-asc") String sort) {
 
-        return ResponseEntity.ok(personService.getAllPeople(letter, page, size));
+        return ResponseEntity.ok(personService.getAllPeople(letter, page, size, sort));
     }
 
     @GetMapping("/search")
     @Operation(summary = "Ricerca testuale", description = "Cerca membri dello staff o doppiatori tramite una parola chiave.")
-    public ResponseEntity<Page<Person>> searchPeople(
+    public ResponseEntity<Page<PersonDTO>> searchPeople(
             @Parameter(description = "Parola chiave di ricerca") @RequestParam String q,
             @Parameter(description = "Numero della pagina") @RequestParam(defaultValue = "0") int page,
-            @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "24") int size) {
+            @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "24") int size,
+            @Parameter(description = "Ordinamento: relevance (predefinito), name-asc, name-desc, favorites-desc") @RequestParam(defaultValue = "relevance") String sort) {
 
-        return ResponseEntity.ok(personService.searchPeople(q, page, size));
+        return ResponseEntity.ok(personService.searchPeople(q, page, size, sort));
     }
 
     @GetMapping("/{id}/details")

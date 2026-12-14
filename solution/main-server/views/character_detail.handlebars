@@ -1,41 +1,41 @@
 <div class="d-flex justify-content-start mb-4 mt-4">
     <a href="javascript:history.back()" class="btn btn-outline-secondary rounded-pill shadow-sm">
-        <i class="bi bi-arrow-left me-2"></i>Torna indietro
+        <i aria-hidden="true" class="bi bi-arrow-left me-2"></i>Torna indietro
     </a>
 </div>
 
 <!-- Header Personaggio -->
-<div class="row align-items-center mb-5 bg-white p-4 rounded shadow-sm border position-relative overflow-hidden">
+<div class="row align-items-center justify-content-center g-3 mb-4 bg-white p-4 rounded shadow-sm border position-relative overflow-hidden">
     <!-- Sfondo decorativo sfocato -->
-    <div class="position-absolute top-0 start-0 w-100 h-100 opacity-25" style="background-image: url('{{character.image}}'); background-size: cover; background-position: center; filter: blur(20px); z-index: 0;"></div>
+    <div class="position-absolute top-0 start-0 w-100 h-100 opacity-25" data-bg-image="{{character.image}}" style="background-size: cover; background-position: center; filter: blur(20px); z-index: 0;"></div>
 
-    <div class="col-auto position-relative z-1">
-        <img src="{{character.image}}" alt="{{character.name}}" class="rounded shadow border border-3 border-white object-fit-cover" style="width: 150px; height: 150px;">
+    <div class="col-12 col-sm-auto text-center position-relative z-1">
+        <img src="{{character.image}}" alt="{{character.name}}" class="rounded shadow border border-3 border-white object-fit-cover" style="width: 150px; aspect-ratio: 3 / 4; object-position: center top;" data-img-icon="bi-person" data-img-label="Nessuna immagine">
     </div>
 
-    <div class="col position-relative z-1">
+    <div class="col-12 col-sm position-relative z-1 text-center text-sm-start">
         <span class="badge bg-primary px-3 py-2 rounded-pill mb-2">Scheda Personaggio</span>
         <h1 class="display-5 fw-bold text-dark mb-1">{{character.name}}</h1>
         {{#if character.name_kanji}}
-            <h4 class="text-secondary mb-3">{{character.name_kanji}}</h4>
+            <h4 class="text-body-secondary mb-3">{{character.name_kanji}}</h4>
         {{/if}}
-        <p class="text-muted mb-0">
-            <i class="bi bi-heart-fill text-danger me-2"></i>Popolarità: <span class="fw-bold text-dark">{{character.favorites}} fans</span>
+        <p class="text-body-secondary mb-0">
+            <i aria-hidden="true" class="bi bi-heart-fill text-danger me-2"></i>Popolarità: <span class="fw-bold text-dark">{{#if character.favoritesLabel}}{{character.favoritesLabel}}{{else}}{{character.favorites}}{{/if}} utenti lo hanno tra i preferiti</span>
         </p>
     </div>
 </div>
 
-<div class="row g-4 mb-5">
+<div class="row g-4 mb-4">
     <!-- Colonna Sinistra (Dettagli) -->
     <div class="col-lg-4">
         <div class="card shadow-sm border-0 mb-4 h-100">
             <div class="card-header bg-light border-bottom-0 pt-3 pb-2">
-                <h5 class="fw-bold mb-0"><i class="bi bi-info-circle me-2"></i>Informazioni</h5>
+                <h5 class="fw-bold mb-0"><i aria-hidden="true" class="bi bi-info-circle me-2"></i>Informazioni</h5>
             </div>
             <div class="card-body">
                 <ul class="list-group list-group-flush">
                     <li class="list-group-item px-0 d-flex flex-column align-items-start bg-transparent py-3">
-                        <span class="text-muted mb-1"><i class="bi bi-tags me-2"></i>Soprannomi (Nickname):</span>
+                        <span class="text-body-secondary mb-1"><i aria-hidden="true" class="bi bi-tags me-2"></i>Soprannomi:</span>
                     </li>
                     <li class="list-group-item px-0 d-flex flex-column align-items-start bg-transparent py-3 border-bottom-0">
                         <span class="fw-bold text-dark fs-6">
@@ -59,15 +59,15 @@
         <!-- Sezione "Chi è?" -->
         <div class="card shadow-sm border-0 mb-4">
             <div class="card-header bg-white border-bottom pt-3 pb-2">
-                <h5 class="fw-bold text-dark mb-0"><i class="bi bi-file-text text-primary me-2"></i>Chi è {{character.name}}?</h5>
+                <h5 class="fw-bold text-dark mb-0"><i aria-hidden="true" class="bi bi-file-text text-primary me-2"></i>Chi è {{character.name}}?</h5>
             </div>
             <div class="card-body p-4 bg-light">
                 {{#if character.about}}
                     <p class="text-dark mb-0 lh-lg" style="white-space: pre-line;">{{character.about}}</p>
                 {{else}}
                     <div class="text-center py-4 bg-white rounded border border-dashed">
-                        <i class="bi bi-journal-x text-muted display-6"></i>
-                        <p class="text-muted mt-2 mb-0">Nessuna biografia disponibile per questo personaggio.</p>
+                        <i aria-hidden="true" class="bi bi-journal-x text-body-secondary display-6"></i>
+                        <p class="text-body-secondary mt-2 mb-0">Nessuna biografia disponibile per questo personaggio.</p>
                     </div>
                 {{/if}}
             </div>
@@ -81,12 +81,12 @@
                 <ul class="nav nav-tabs mb-4 border-bottom" id="characterTabs" role="tablist">
                     <li class="nav-item" role="presentation">
                         <button class="nav-link active fw-bold text-dark fs-5 py-2 px-3" id="anime-tab" data-bs-toggle="tab" data-bs-target="#anime-pane" type="button" role="tab" aria-controls="anime-pane" aria-selected="true">
-                            <i class="bi bi-tv text-success me-2"></i>Apparizioni Anime
+                            <i aria-hidden="true" class="bi bi-tv text-success me-2"></i>Apparizioni Anime
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
                         <button class="nav-link fw-bold text-dark fs-5 py-2 px-3" id="voice-actors-tab" data-bs-toggle="tab" data-bs-target="#voice-actors-pane" type="button" role="tab" aria-controls="voice-actors-pane" aria-selected="false">
-                            <i class="bi bi-mic text-primary me-2"></i>Doppiatori
+                            <i aria-hidden="true" class="bi bi-mic text-primary me-2"></i>Doppiatori
                         </button>
                     </li>
                 </ul>
@@ -97,37 +97,55 @@
                     <!-- Tab Apparizioni Anime -->
                     <div class="tab-pane fade show active bg-light p-4 rounded" id="anime-pane" role="tabpanel" aria-labelledby="anime-tab" tabindex="0">
                         <div class="d-flex justify-content-end mb-3">
-                            <span class="badge bg-success-subtle text-success rounded-pill">{{appearances.length}} opere</span>
+                            <span class="badge bg-success-subtle text-success-emphasis rounded-pill">{{appearances.length}} opere</span>
                         </div>
 
                         {{#if appearances.length}}
+                        <div data-long-list data-long-list-page-size="24">
+                            <div class="d-flex flex-wrap gap-2 mb-3 d-none" data-long-list-controls>
+                            <div class="input-group input-group-sm flex-grow-1" style="min-width: 200px;">
+                                <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                                <input type="search" class="form-control" placeholder="Cerca anime…" data-long-list-search aria-label="Cerca anime…">
+                            </div>
+                            <select class="form-select form-select-sm w-auto shadow-sm" data-long-list-sort-select aria-label="Ordina per titolo">
+                                <option value="original">Ordine originale</option>
+                                <option value="az">Titolo A–Z</option>
+                                <option value="za">Titolo Z–A</option>
+                            </select>
+                        </div>
                             <div class="row row-cols-2 row-cols-md-3 g-3">
                                 {{#each appearances}}
-                                    <div class="col">
+                                    <div class="col" data-long-list-item data-long-list-sort="{{this.title}}">
                                         <a href="/anime/{{this.anime_id}}" class="text-decoration-none">
                                             <div class="card h-100 border border-0 shadow-sm text-center p-3 hover-shadow bg-white rounded transition-all d-flex flex-column justify-content-between">
                                                 {{#if this.image_url}}
-                                                    <img src="{{this.image_url}}" alt="{{this.title}}" class="rounded mb-2 mx-auto object-fit-cover shadow-sm" style="width: 80px; height: 110px;">
+                                                    <img src="{{this.image_url}}" alt="{{this.title}}" class="rounded mb-2 mx-auto object-fit-cover shadow-sm" style="width: 80px; height: 110px; object-position: center;" data-img-icon="bi-film">
                                                 {{else}}
                                                     <div class="d-flex justify-content-center mb-3">
                                                         <div class="rounded-circle bg-primary-subtle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
-                                                            <i class="bi bi-film fs-3 text-primary"></i>
+                                                            <i aria-hidden="true" class="bi bi-film fs-3 text-primary"></i>
                                                         </div>
                                                     </div>
                                                 {{/if}}
-                                                <h6 class="text-dark fw-bold mb-1 text-truncate-2" title="{{this.title}}">{{this.title}}</h6>
-                                                <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2 py-1 small-font mt-2 w-100 text-truncate">
-                                                    Ruolo: {{this.role}}
+                                                    <h6 class="text-dark fw-bold mb-1 text-break" title="{{this.title}}">{{this.title}}</h6>
+                                                    <span class="badge badge-lungo bg-secondary-subtle text-secondary-emphasis px-2 py-1 small-font mt-2 w-100">
+                                                        Ruolo: {{#if this.roleLabel}}{{this.roleLabel}}{{else}}{{this.role}}{{/if}}
                                                 </span>
                                             </div>
                                         </a>
                                     </div>
                                 {{/each}}
                             </div>
+                            <p class="text-body-secondary mb-0 d-none" data-long-list-empty>Nessun risultato per la ricerca o i filtri selezionati.</p>
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 d-none" data-long-list-footer>
+                            <span class="small text-body-secondary" data-long-list-count aria-live="polite"></span>
+                            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill d-none" data-long-list-more>Mostra altri</button>
+                        </div>
+                        </div>
                         {{else}}
                             <div class="text-center py-4 bg-white rounded border border-dashed">
-                                <i class="bi bi-tv text-muted display-6"></i>
-                                <p class="text-muted mt-2 mb-0">Nessuna apparizione anime registrata nel database.</p>
+                                <i aria-hidden="true" class="bi bi-tv text-body-secondary display-6"></i>
+                                <p class="text-body-secondary mt-2 mb-0">Nessuna apparizione anime registrata nel database.</p>
                             </div>
                         {{/if}}
                     </div>
@@ -135,26 +153,41 @@
                     <!-- Tab Doppiatori -->
                     <div class="tab-pane fade bg-light p-4 rounded" id="voice-actors-pane" role="tabpanel" aria-labelledby="voice-actors-tab" tabindex="0">
                         <div class="d-flex justify-content-end mb-3">
-                            <span class="badge bg-primary-subtle text-primary rounded-pill">{{voiceActors.length}} doppiatori</span>
+                            <span class="badge bg-primary-subtle text-primary-emphasis rounded-pill">{{voiceActors.length}} doppiatori</span>
                         </div>
 
                         {{#if voiceActors.length}}
+                        <div data-long-list data-long-list-page-size="24">
+                            <div class="d-flex flex-wrap gap-2 mb-3 d-none" data-long-list-controls>
+                            <div class="input-group input-group-sm flex-grow-1" style="min-width: 200px;">
+                                <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                                <input type="search" class="form-control" placeholder="Cerca doppiatore…" data-long-list-search aria-label="Cerca doppiatore…">
+                            </div>
+                            <select class="form-select form-select-sm w-auto shadow-sm" data-long-list-filter data-long-list-filter-from-items aria-label="Filtra per lingua">
+                                <option value="all">Tutte le lingue</option>
+                            </select>
+                            <select class="form-select form-select-sm w-auto shadow-sm" data-long-list-sort-select aria-label="Ordina per nome">
+                                <option value="original">Ordine originale</option>
+                                <option value="az">Nome A–Z</option>
+                                <option value="za">Nome Z–A</option>
+                            </select>
+                        </div>
                             <div class="row g-3">
                                 {{#each voiceActors}}
-                                    <div class="col-6 col-sm-4 col-md-3">
+                                    <div class="col-6 col-sm-4 col-md-3" data-long-list-item data-long-list-sort="{{this.name}}" data-long-list-filter-value="{{this.language}}">
                                         <a href="/people/{{this.person_id}}" class="text-decoration-none">
-                                            <div class="card h-100 text-center border-0 bg-white shadow-xs d-flex flex-column justify-content-between p-3 rounded hover-shadow transition-all">
+                                            <div class="card h-100 text-center border-0 bg-white shadow-sm d-flex flex-column justify-content-between p-3 rounded hover-shadow transition-all">
                                                 <div class="d-flex flex-column align-items-center">
                                                     {{#if this.image_url}}
-                                                        <img src="{{this.image_url}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: cover;">
+                                                        <img src="{{this.image_url}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: cover; object-position: center top;" data-img-icon="bi-person">
                                                     {{else}}
                                                         <div class="rounded-circle bg-secondary-subtle d-flex align-items-center justify-content-center mb-2 shadow-sm" style="width: 65px; height: 65px;">
-                                                            <i class="bi bi-person fs-3 text-secondary"></i>
+                                                            <i aria-hidden="true" class="bi bi-person fs-3 text-secondary"></i>
                                                         </div>
                                                     {{/if}}
-                                                    <h6 class="fw-bold text-dark mb-1 text-truncate w-100">{{this.name}}</h6>
-                                                    <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1 small-font mt-1 text-wrap">
-                                                        {{this.language}}
+                                                    <h6 class="fw-bold text-dark mb-1 text-break w-100">{{this.name}}</h6>
+                                                    <span class="badge badge-lungo bg-success-subtle text-success-emphasis px-2 py-1 small-font mt-1">
+                                                        {{#if this.languageLabel}}{{this.languageLabel}}{{else}}{{this.language}}{{/if}}
                                                     </span>
                                                 </div>
                                             </div>
@@ -162,10 +195,16 @@
                                     </div>
                                 {{/each}}
                             </div>
+                            <p class="text-body-secondary mb-0 d-none" data-long-list-empty>Nessun risultato per la ricerca o i filtri selezionati.</p>
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 d-none" data-long-list-footer>
+                            <span class="small text-body-secondary" data-long-list-count aria-live="polite"></span>
+                            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill d-none" data-long-list-more>Mostra altri</button>
+                        </div>
+                        </div>
                         {{else}}
                             <div class="text-center py-4 bg-white rounded border border-dashed">
-                                <i class="bi bi-mic-mute text-muted display-6"></i>
-                                <p class="text-muted mt-2 mb-0">Nessun doppiatore registrato per questo personaggio.</p>
+                                <i aria-hidden="true" class="bi bi-mic-mute text-body-secondary display-6"></i>
+                                <p class="text-body-secondary mt-2 mb-0">Nessun doppiatore registrato per questo personaggio.</p>
                             </div>
                         {{/if}}
                     </div>
@@ -188,3 +227,4 @@
     .small-font { font-size: 0.75rem; }
     .z-1 { z-index: 1; }
 </style>
+<script src="/js/long-list.js"></script>

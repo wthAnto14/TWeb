@@ -1,5 +1,6 @@
 package com.example.demo.controller;
 
+import com.example.demo.dto.CharacterDTO;
 import com.example.demo.model.entity.AnimeCharacter;
 import com.example.demo.service.CharacterService;
 
@@ -7,8 +8,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -28,35 +27,35 @@ public class CharacterController {
     }
 
     @GetMapping
-    @Operation(summary = "Ottieni tutti i personaggi", description = "Restituisce una lista paginata di tutti i personaggi (escludendo nomi invalidi).")
-    public Page<AnimeCharacter> getAllCharacters(
+    @Operation(summary = "Ottieni tutti i personaggi", description = "Restituisce una lista paginata di tutti i personaggi (escludendo nomi invalidi), con apparizione principale (mainAnimeTitle, mainRoleLabel) per le schede in lista.")
+    public Page<CharacterDTO> getAllCharacters(
             @Parameter(description = "Numero della pagina") @RequestParam(defaultValue = "0") int page,
-            @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "20") int size) {
+            @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "20") int size,
+            @Parameter(description = "Ordinamento: name-asc (A-Z), name-desc (Z-A), favorites-desc (popolarita')") @RequestParam(defaultValue = "name-asc") String sort) {
 
-        PageRequest pageRequest = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "name"));
-        return characterService.getAllCharacters(pageRequest);
+        return characterService.getAllCharacters(CharacterService.pageableFor(page, size, sort));
     }
 
     @GetMapping("/letter/{letter}")
     @Operation(summary = "Ricerca per iniziale", description = "Restituisce i personaggi il cui nome inizia con la lettera specificata.")
-    public ResponseEntity<Page<AnimeCharacter>> getCharactersByLetter(
+    public ResponseEntity<Page<CharacterDTO>> getCharactersByLetter(
             @Parameter(description = "Lettera iniziale") @PathVariable String letter,
             @Parameter(description = "Numero della pagina") @RequestParam(defaultValue = "0") int page,
-            @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "20") int size) {
+            @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "20") int size,
+            @Parameter(description = "Ordinamento: name-asc (A-Z), name-desc (Z-A), favorites-desc (popolarita')") @RequestParam(defaultValue = "name-asc") String sort) {
 
-        PageRequest pageRequest = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "name"));
-        return ResponseEntity.ok(characterService.getCharactersByLetter(letter, pageRequest));
+        return ResponseEntity.ok(characterService.getCharactersByLetter(letter, CharacterService.pageableFor(page, size, sort)));
     }
 
     @GetMapping("/search")
     @Operation(summary = "Ricerca testuale", description = "Cerca i personaggi tramite una parola chiave presente nel loro nome.")
-    public ResponseEntity<Page<AnimeCharacter>> searchCharacters(
+    public ResponseEntity<Page<CharacterDTO>> searchCharacters(
             @Parameter(description = "Parola chiave di ricerca") @RequestParam("q") String query,
             @Parameter(description = "Numero della pagina") @RequestParam(defaultValue = "0") int page,
-            @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "20") int size) {
+            @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "20") int size,
+            @Parameter(description = "Ordinamento: relevance (predefinito), name-asc, name-desc, favorites-desc") @RequestParam(defaultValue = "relevance") String sort) {
 
-        PageRequest pageRequest = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "name"));
-        return ResponseEntity.ok(characterService.searchCharacters(query, pageRequest));
+        return ResponseEntity.ok(characterService.searchCharacters(query, page, size, sort));
     }
 
     @GetMapping("/anime/{animeId}")
