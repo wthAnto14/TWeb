@@ -1,20 +1,21 @@
 <div class="row mb-4 mt-4">
     <div class="col-md-8 mx-auto text-center">
-        <h1 class="display-4 fw-normal text-secondary mb-3">Tutte le Persone</h1>
-        <p class="text-muted mb-4">Esplora l'archivio completo di doppiatori e staff. Cerca per iniziale tramite l'indice alfabetico.</p>
+        <h1 class="display-4 fw-normal text-dark mb-3">Tutte le Persone</h1>
+        <p class="text-body-secondary mb-4">Esplora l'archivio completo di doppiatori e staff. Cerca per iniziale tramite l'indice alfabetico.</p>
 
         <form action="/people" method="GET" class="input-group input-group-lg shadow-sm mb-4">
-            <input type="text" name="q" value="{{searchQuery}}" class="form-control" placeholder="Cerca un doppiatore o membro dello staff..." aria-label="Cerca">
-            <button class="btn btn-primary px-4" type="submit">
-                <i class="bi bi-search"></i>
+            <input type="text" name="q" value="{{searchQuery}}" class="form-control" placeholder="Cerca un doppiatore o membro dello staff..." aria-label="Cerca un doppiatore o membro dello staff">
+            <button class="btn btn-primary px-4" type="submit" aria-label="Cerca persona">
+                <i aria-hidden="true" class="bi bi-search"></i>
             </button>
         </form>
+    </div>
 </div>
 
-    <div class="d-flex justify-content-center align-items-center mb-5 w-100 p-2">
-        <div class="d-flex flex-wrap gap-3 justify-content-center">
+    <div class="barra-indice mb-4 w-100">
+        <div class="indice-alfabetico" role="navigation" aria-label="Indice alfabetico delle persone">
             <a href="/people" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="ALL">Tutti</a>
-            <a href="/people?letter=%23" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="#">#</a>
+            <a href="/people?letter=%23" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="#" aria-label="Titoli che iniziano con un simbolo o un numero">#</a>
             <a href="/people?letter=A" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="A">A</a>
             <a href="/people?letter=B" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="B">B</a>
             <a href="/people?letter=C" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="C">C</a>
@@ -44,7 +45,7 @@
         </div>
     </div>
 
-<div class="row row-cols-1 row-cols-md-3 row-cols-lg-4 g-4 mb-5">
+<div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3 g-md-4 mb-4">
     {{#each people}}
     <div class="col">
         <div class="card h-100 shadow-sm border-0 bg-light transition-all hover-shadow">
@@ -70,21 +71,21 @@
     </div>
     {{else}}
     <div class="col-12 w-100 text-center py-5">
-        <i class="bi bi-search text-secondary display-4"></i>
-        <p class="mt-3 text-muted fw-bold">Nessuna persona trovata per questa ricerca.</p>
+        <i aria-hidden="true" class="bi bi-search text-body-secondary display-4"></i>
+        <p class="mt-3 text-body-secondary fw-bold">Nessuna persona trovata per questa ricerca.</p>
     </div>
     {{/each}}
 </div>
 
-<div class="d-flex justify-content-between align-items-center mt-5 pt-4 border-top">
-    <a href="/people?letter={{currentLetter}}&page={{prevPage}}" class="btn btn-outline-secondary px-4 shadow-sm {{#if isFirst}}disabled{{/if}}">
-        <i class="bi bi-arrow-left me-2"></i>Precedente
+<div class="paginazione d-flex justify-content-between align-items-center mt-4 pt-4 border-top">
+    <a href="/people?letter={{currentLetter}}&page={{prevPage}}" class="btn btn-outline-secondary px-4 shadow-sm {{#if isFirst}}disabled{{/if}}"{{#if isFirst}} aria-disabled="true" tabindex="-1"{{/if}}>
+        <i aria-hidden="true" class="bi bi-arrow-left me-2"></i>Precedente
     </a>
-    <span class="fw-bold text-muted bg-white px-3 py-2 rounded shadow-sm border">
+    <span class="fw-bold text-body-secondary bg-white px-3 py-2 rounded shadow-sm border indicatore-pagina">
         Pagina: <span>{{currentPage}}</span>
     </span>
-    <a href="/people?letter={{currentLetter}}&page={{nextPage}}" class="btn btn-outline-primary px-4 shadow-sm {{#if isLast}}disabled{{/if}}">
-        Successivo<i class="bi bi-arrow-right ms-2"></i>
+    <a href="/people?letter={{currentLetter}}&page={{nextPage}}" class="btn btn-outline-primary px-4 shadow-sm {{#if isLast}}disabled{{/if}}"{{#if isLast}} aria-disabled="true" tabindex="-1"{{/if}}>
+        Successivo<i aria-hidden="true" class="bi bi-arrow-right ms-2"></i>
     </a>
 </div>
 
@@ -98,8 +99,10 @@
             letterButtons.forEach(btn => {
                 if (btn.getAttribute('data-letter') === activeLetter) {
                     btn.style.setProperty('color', '#0d6efd', 'important');
+                    btn.setAttribute('aria-current', 'true');
                 } else {
                     btn.style.removeProperty('color'); // Resetta gli altri
+                    btn.removeAttribute('aria-current');
                 }
             });
         });
@@ -119,12 +122,4 @@
         overflow: hidden;
         }
 
-        .lettera-ombra {
-        color: #6c757d !important;
-        }
-
-        .lettera-ombra:hover {
-        color: #212529 !important;
-        }
     </style>
-</div>
