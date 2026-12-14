@@ -15,7 +15,7 @@
                         <img src="{{person.image_url}}" alt="{{person.name}}" class="img-fluid rounded shadow-sm" style="max-height: 350px; object-fit: cover;">
                     {{else}}
                         <div class="bg-light rounded d-flex align-items-center justify-content-center border" style="height: 250px;">
-                            <span class="text-muted">Nessuna immagine disponibile</span>
+                            <span class="text-body-secondary">Nessuna immagine disponibile</span>
                         </div>
                     {{/if}}
                 </div>
@@ -24,9 +24,9 @@
                     <h1 class="card-title fw-bold text-primary">{{person.name}}</h1>
 
                     {{#if person.givenName}}
-                        <h5 class="text-muted mb-3">{{person.givenName}} {{person.familyName}}</h5>
+                        <h5 class="text-body-secondary mb-3">{{person.givenName}} {{person.familyName}}</h5>
                     {{else if person.given_name}}
-                        <h5 class="text-muted mb-3">{{person.given_name}} {{person.family_name}}</h5>
+                        <h5 class="text-body-secondary mb-3">{{person.given_name}} {{person.family_name}}</h5>
                     {{/if}}
 
                     {{#if alternateNames}}
@@ -57,7 +57,7 @@
 
                         {{#if person.favorites}}
                             <li class="list-group-item px-0">
-                                <strong>Preferiti Utenti:</strong> {{person.favorites}}
+                                <strong>Utenti che l'hanno tra i preferiti:</strong> {{#if person.favoritesLabel}}{{person.favoritesLabel}}{{else}}{{person.favorites}}{{/if}}
                             </li>
                         {{/if}}
                     </ul>
@@ -76,7 +76,7 @@
 
     <div class="card shadow-sm mb-4">
         <div class="card-header bg-dark text-white">
-            <h4 class="mb-0">Ruoli come Doppiatore (Voice Roles)</h4>
+            <h4 class="mb-0">Ruoli come Doppiatore</h4>
         </div>
         <div class="card-body">
             {{#if voiceRoles.length}}
@@ -89,7 +89,7 @@
                                         {{#if this.character_image}}
                                             <img src="{{this.character_image}}" alt="{{this.character_name}}" class="img-fluid rounded" style="max-height: 90px; object-fit: cover;">
                                         {{else}}
-                                            <div class="bg-secondary text-white rounded p-2" style="font-size: 0.75rem;">No Immagine</div>
+                                            <div class="bg-secondary text-white rounded p-2" style="font-size: 0.75rem;">Nessuna immagine</div>
                                         {{/if}}
                                     </div>
                                     <div class="col-9">
@@ -99,15 +99,15 @@
                                                     {{this.character_name}}
                                                 </a>
                                             </h6>
-                                            <p class="card-text mb-1 small text-muted">
+                                            <p class="card-text mb-1 small text-body-secondary">
                                                 Anime:
                                                 <a href="/anime/{{this.anime_mal_id}}" class="text-decoration-none">
                                                     {{this.anime_title}}
                                                 </a>
                                             </p>
                                             <div class="d-flex justify-content-between align-items-center">
-                                                <span class="badge bg-info text-dark">{{this.role}}</span>
-                                                <span class="badge bg-light text-dark border">{{this.language}}</span>
+                                                <span class="badge bg-info text-dark">{{#if this.roleLabel}}{{this.roleLabel}}{{else}}{{this.role}}{{/if}}</span>
+                                                <span class="badge bg-light text-dark border">{{#if this.languageLabel}}{{this.languageLabel}}{{else}}{{this.language}}{{/if}}</span>
                                             </div>
                                         </div>
                                     </div>
@@ -117,7 +117,7 @@
                     {{/each}}
                 </div>
             {{else}}
-                <p class="text-muted mb-0">Nessun ruolo di doppiaggio registrato nel database.</p>
+                <p class="text-body-secondary mb-0">Nessun ruolo di doppiaggio registrato nel database.</p>
             {{/if}}
         </div>
     </div>
@@ -145,7 +145,7 @@
                                         </a>
                                     </td>
                                     <td>
-                                        <span class="badge bg-secondary">{{this.position}}</span>
+                                        <span class="badge bg-secondary">{{#if this.positionLabel}}{{this.positionLabel}}{{else}}{{this.position}}{{/if}}</span>
                                     </td>
                                 </tr>
                             {{/each}}
@@ -153,7 +153,7 @@
                     </table>
                 </div>
             {{else}}
-                <p class="text-muted mb-0">Nessun ruolo nello staff di produzione registrato nel database.</p>
+                <p class="text-body-secondary mb-0">Nessun ruolo nello staff di produzione registrato nel database.</p>
             {{/if}}
         </div>
     </div>

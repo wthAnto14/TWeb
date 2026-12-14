@@ -10,6 +10,12 @@
             <div>
                 <span class="badge bg-primary px-3 py-2 rounded-pill mb-2">Scheda Tecnica</span>
                 <h1 class="display-5 fw-bold text-dark my-0">{{anime.title}}{{anime.name}}</h1>
+                {{#if anime.isAdult}}
+                    <div class="alert alert-danger d-flex align-items-center gap-2 mt-3 mb-0" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        <span><strong>{{anime.adultBadge}}:</strong> questo titolo è classificato {{anime.ratingLabel}}.</span>
+                    </div>
+                {{/if}}
                 <!-- Immagine posizionata sotto il nome dell'anime -->
                 <img src="{{anime.image_url}}" class="img-fluid rounded shadow-sm mb-4 object-fit-cover" style="max-width: 280px; aspect-ratio: 216 / 326;" alt="Locandina di {{anime.title}}">
 
@@ -17,14 +23,14 @@
                 {{#if anime.synopsis}}
                     <div class="mt-2 mb-4">
                         <h5 class="fw-bold"><i class="bi bi-journal-text me-2"></i>Trama</h5>
-                        <p class="text-muted" style="line-height: 1.7;">{{anime.synopsis}}</p>
+                        <p class="text-body-secondary" style="line-height: 1.7;">{{anime.synopsis}}</p>
                     </div>
                 {{/if}}
             </div>
             <div class="bg-warning-subtle border border-warning text-warning-heading p-3 rounded shadow-sm text-center min-w-150 d-flex flex-column justify-content-center align-items-center">
                 <i class="bi bi-star-fill text-warning display-6 mb-1"></i>
                 <span class="fw-bold fs-5">{{averageRating}}</span>
-                <small class="text-muted text-uppercase tracking-wider small-font">Community</small>
+                <small class="text-body-secondary text-uppercase small-font">Voto della community</small>
             </div>
         </div>
 
@@ -34,59 +40,59 @@
                     <h4 class="text-secondary mb-3"><i class="bi bi-info-circle me-2"></i>Dettagli Generali</h4>
                     <ul class="list-group list-group-flush border-top border-bottom">
                         <li class="list-group-item d-flex justify-content-between align-items-center py-3 bg-transparent">
-                            <span class="text-muted">Tipo di contenuto:</span>
-                            <span class="fw-bold">{{anime.type}}</span>
+                            <span class="text-body-secondary">Tipo di contenuto:</span>
+                            <span class="fw-bold">{{#if anime.typeLabel}}{{anime.typeLabel}}{{else}}{{anime.type}}{{/if}}</span>
                         </li>
                         <li class="list-group-item d-flex justify-content-between align-items-center py-3 bg-transparent">
-                            <span class="text-muted">Stato rilascio:</span>
-                            <span class="badge bg-success bg-opacity-10 text-success border border-success px-3 py-2 rounded-pill">{{anime.status}}</span>
+                            <span class="text-body-secondary">Stato rilascio:</span>
+                            <span class="badge bg-success bg-opacity-10 text-success border border-success px-3 py-2 rounded-pill">{{#if anime.statusLabel}}{{anime.statusLabel}}{{else}}{{anime.status}}{{/if}}</span>
                         </li>
                         <li class="list-group-item d-flex justify-content-between align-items-center py-3 bg-transparent">
-                            <span class="text-muted">Data di rilascio:</span>
-                            <span class="fw-bold">{{anime.start_date}}</span>
+                            <span class="text-body-secondary">Data di rilascio:</span>
+                            <span class="fw-bold">{{#if anime.startDateLabel}}{{anime.startDateLabel}}{{else}}Non indicata{{/if}}</span>
                         </li>
                         <li class="list-group-item d-flex justify-content-between align-items-center py-3 bg-transparent">
-                            <span class="text-muted">Fine trasmissione:</span>
+                            <span class="text-body-secondary">Fine trasmissione:</span>
                             <span class="fw-bold text-end" id="endDateContainer" data-end="{{anime.end_date}}" data-status="{{anime.status}}">
-                                {{#if anime.end_date}}
-                                    {{anime.end_date}}
+                                {{#if anime.endDateLabel}}
+                                    {{anime.endDateLabel}}
                                 {{else}}
                                     <span class="text-primary">In corso o in arrivo una nuova stagione</span>
                                 {{/if}}
                             </span>
                         </li>
                         <li class="list-group-item d-flex justify-content-between align-items-center py-3 bg-transparent">
-                            <span class="text-muted">Episodi:</span>
-                            <span class="fw-bold">{{anime.episodes}}</span>
+                            <span class="text-body-secondary">Episodi:</span>
+                            <span class="fw-bold">{{#if anime.episodesLabel}}{{anime.episodesLabel}}{{else}}Non indicati{{/if}}</span>
                         </li>
                         <li class="list-group-item d-flex justify-content-between align-items-center py-3 bg-transparent">
-                            <span class="text-muted">Rating Pubblico:</span>
-                            <span class="fw-bold">{{anime.rating}}</span>
+                            <span class="text-body-secondary">Classificazione per età:</span>
+                            <span class="fw-bold">{{#if anime.ratingLabel}}{{anime.ratingLabel}}{{else}}Non indicata{{/if}}</span>
                         </li>
 
                         <!-- Array formattati inline nella barra -->
                         <li class="list-group-item py-3 bg-transparent flex-column align-items-start">
-                            <span class="text-muted d-block mb-2">Generi:</span>
+                            <span class="text-body-secondary d-block mb-2">Generi:</span>
                             <span class="array-formatter" data-raw="{{anime.genres}}"></span>
                         </li>
                         <li class="list-group-item py-3 bg-transparent flex-column align-items-start">
-                            <span class="text-muted d-block mb-2">Temi:</span>
+                            <span class="text-body-secondary d-block mb-2">Temi:</span>
                             <span class="array-formatter" data-raw="{{anime.themes}}"></span>
                         </li>
                         <li class="list-group-item py-3 bg-transparent flex-column align-items-start">
-                            <span class="text-muted d-block mb-2">Studios:</span>
+                            <span class="text-body-secondary d-block mb-2">Studi di animazione:</span>
                             <span class="array-formatter" data-raw="{{anime.studios}}"></span>
                         </li>
                         <li class="list-group-item py-3 bg-transparent flex-column align-items-start">
-                            <span class="text-muted d-block mb-2">Produttori:</span>
+                            <span class="text-body-secondary d-block mb-2">Produttori:</span>
                             <span class="array-formatter" data-raw="{{anime.producers}}"></span>
                         </li>
                         <li class="list-group-item py-3 bg-transparent flex-column align-items-start">
-                            <span class="text-muted d-block mb-2">Licenza:</span>
+                            <span class="text-body-secondary d-block mb-2">Licenziatari:</span>
                             <span class="array-formatter" data-raw="{{anime.licensors}}"></span>
                         </li>
                         <li class="list-group-item py-3 bg-transparent flex-column align-items-start">
-                            <span class="text-muted d-block mb-2">Dove vederlo?:</span>
+                            <span class="text-body-secondary d-block mb-2">Dove vederlo?:</span>
                             <span class="array-formatter" data-raw="{{anime.streaming}}"></span>
                         </li>
                     </ul>
@@ -96,10 +102,10 @@
             <div class="col-md-5">
                 <div class="card bg-dark text-light border-0 shadow-sm p-4 mt-4 rounded-4 align-self-start">
                     <h5 class="fw-bold text-primary mb-3"><i class="bi bi-people me-2"></i>Cosa ne pensi?</h5>
-                    <p class="small text-light text-opacity-75 mb-4">Aggiungi questo anime alla tua lista per non perderlo di vista, oppure condividi la tua opinione con la community scrivendo una recensione.</p>
-                    <button class="btn btn-primary w-100 mb-2 py-2 fw-bold"><i class="bi bi-heart me-2"></i>Aggiungi ai Preferiti</button>
+                    <p class="small text-light text-opacity-75 mb-4">Su Anime Hub Gateway non c'è registrazione né accesso: i profili, i preferiti e le recensioni che vedi provengono dal dataset del progetto e sono in sola lettura. Non è quindi possibile salvare questo anime tra i preferiti né pubblicare una recensione; più sotto puoi solo provarne un'anteprima locale, visibile in questa pagina e non salvata.</p>
+                    <button class="btn btn-primary w-100 mb-2 py-2 fw-bold" type="button" disabled aria-disabled="true" title="Non disponibile: non esiste un account utente"><i class="bi bi-heart me-2"></i>Preferiti non disponibili senza account</button>
                     <button class="btn btn-outline-light w-100 py-2" onclick="document.getElementById('reviewsSection').scrollIntoView({behavior: 'smooth'})">
-                        <i class="bi bi-chat-left-text me-2"></i>Scrivi una Recensione
+                        <i class="bi bi-chat-left-text me-2"></i>Prova l'anteprima di una recensione
                     </button>
                 </div>
             </div>
@@ -123,7 +129,7 @@
             </li>
             <li class="nav-item" role="presentation">
                 <button class="nav-link fw-bold text-dark fs-5 py-2 px-3" id="staff-tab" data-bs-toggle="tab" data-bs-target="#staff-pane" type="button" role="tab" aria-controls="staff-pane" aria-selected="false">
-                    <i class="bi bi-camera-reels me-2 text-warning"></i>Staff
+                    <i class="bi bi-camera-reels me-2 text-warning"></i>Staff di produzione
                 </button>
             </li>
         </ul>
@@ -148,7 +154,7 @@
                                                             </div>
                                                         {{/if}}
                                                         <h6 class="fw-bold text-dark mb-1 text-truncate w-100">{{this.name}}</h6>
-                                                        <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1 small-font">CAST</span>
+                                                        <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1 small-font">Personaggio</span>
                                                     </div>
                                                 </div>
                                             </a>
@@ -157,8 +163,8 @@
                                 </div>
                             {{else}}
                                 <div class="text-center py-4 bg-light rounded border border-dashed">
-                                    <i class="bi bi-person-slash text-muted display-6"></i>
-                                    <p class="text-muted mt-2 mb-0">Nessun personaggio registrato per questo anime.</p>
+                                    <i class="bi bi-person-slash text-body-secondary display-6"></i>
+                                    <p class="text-body-secondary mt-2 mb-0">Nessun personaggio registrato per questo anime.</p>
                                 </div>
                             {{/if}}
                         </div>
@@ -166,11 +172,11 @@
             <div class="tab-pane fade" id="voice-actors-pane" role="tabpanel" aria-labelledby="voice-actors-tab" tabindex="0">
                 {{#if availableLanguages.length}}
                     <div class="d-flex justify-content-end align-items-center mb-3">
-                        <label for="languageFilter" class="form-label mb-0 me-2 small text-muted fw-bold">Filtra per lingua:</label>
+                        <label for="languageFilter" class="form-label mb-0 me-2 small text-body-secondary fw-bold">Filtra per lingua:</label>
                         <select id="languageFilter" class="form-select form-select-sm w-auto shadow-sm cursor-pointer">
                             <option value="all">Tutte le lingue</option>
                             {{#each availableLanguages}}
-                                <option value="{{this}}">{{this}}</option>
+                                <option value="{{this.value}}">{{this.label}}</option>
                             {{/each}}
                         </select>
                     </div>
@@ -192,7 +198,7 @@
                                             {{/if}}
                                             <h6 class="fw-bold text-dark mb-1 text-truncate w-100">{{this.name}}</h6>
                                             <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1 small-font text-wrap">
-                                                {{this.language}} - {{this.role}}
+                                                {{#if this.languageLabel}}{{this.languageLabel}}{{else}}{{this.language}}{{/if}} · {{#if this.roleLabel}}{{this.roleLabel}}{{else}}{{this.role}}{{/if}}
                                             </span>
                                         </div>
                                     </div>
@@ -202,8 +208,8 @@
                     </div>
                 {{else}}
                     <div class="text-center py-4 bg-light rounded border border-dashed">
-                        <i class="bi bi-mic-mute text-muted display-6"></i>
-                        <p class="text-muted mt-2 mb-0">Nessun doppiatore registrato per questo anime.</p>
+                        <i class="bi bi-mic-mute text-body-secondary display-6"></i>
+                        <p class="text-body-secondary mt-2 mb-0">Nessun doppiatore registrato per questo anime.</p>
                     </div>
                 {{/if}}
             </div>
@@ -225,7 +231,7 @@
                                             {{/if}}
                                             <h6 class="fw-bold text-dark mb-1 text-truncate w-100">{{this.name}}</h6>
                                             <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2 py-1 small-font text-wrap">
-                                                {{this.position}}
+                                                {{#if this.positionLabel}}{{this.positionLabel}}{{else}}{{this.position}}{{/if}}
                                             </span>
                                         </div>
                                     </div>
@@ -235,8 +241,8 @@
                     </div>
                 {{else}}
                     <div class="text-center py-4 bg-light rounded border border-dashed">
-                        <i class="bi bi-camera-video-off text-muted display-6"></i>
-                        <p class="text-muted mt-2 mb-0">Nessun membro dello staff registrato per questo anime.</p>
+                        <i class="bi bi-camera-video-off text-body-secondary display-6"></i>
+                        <p class="text-body-secondary mt-2 mb-0">Nessun membro dello staff registrato per questo anime.</p>
                     </div>
                 {{/if}}
             </div>
@@ -247,12 +253,13 @@
 
 <div id="reviewsSection" class="card shadow-sm border-0 mt-5">
     <div class="card-body p-4">
-        <h3 class="fw-bold mb-4 text-dark border-bottom pb-2"><i class="bi bi-chat-square-quote me-2"></i>Recensioni degli Utenti</h3>
+        <h3 class="fw-bold mb-2 text-dark border-bottom pb-2"><i class="bi bi-chat-square-quote me-2"></i>Recensioni degli Utenti</h3>
+        <p class="text-body-secondary mb-4">Le recensioni qui sotto provengono dal dataset del progetto e sono in sola lettura: senza un account non è possibile pubblicarne di nuove. Il modulo seguente serve solo a provare un'anteprima locale, che resta in questa pagina e non viene salvata né pubblicata.</p>
 
         <!-- BOX: Lascia la tua recensione -->
         <div class="card mb-5 border-primary shadow-sm bg-white">
             <div class="card-body p-4">
-                <h5 class="card-title fw-bold text-primary mb-3">Lascia la tua recensione</h5>
+                <h5 class="card-title fw-bold text-primary mb-3">Prova a scrivere una recensione (anteprima locale)</h5>
 
                 <div class="mb-3 d-flex align-items-center">
                     <span class="me-3 fw-bold text-secondary">Valutazione:</span>
@@ -269,7 +276,7 @@
                         <i class="bi bi-star star-btn" data-value="9"></i>
                         <i class="bi bi-star star-btn" data-value="10"></i>
                     </div>
-                    <span id="ratingText" class="ms-3 text-muted fw-bold">0 / 10</span>
+                    <span id="ratingText" class="ms-3 text-body-secondary fw-bold">0 / 10</span>
                 </div>
 
                 <div class="mb-3">
@@ -277,8 +284,9 @@
                 </div>
 
                 <button id="submitReviewBtn" class="btn btn-primary fw-bold px-4">
-                    <i class="bi bi-send me-2"></i>Invia Recensione
+                    <i class="bi bi-eye me-2"></i>Mostra anteprima
                 </button>
+                <p class="small text-body-secondary mt-2 mb-0">L'anteprima è visibile solo a te, in questa pagina: ricaricandola sparisce.</p>
             </div>
         </div>
 
@@ -294,14 +302,14 @@
                             <p class="mb-0 text-secondary italic">"{{this.reviewText}}"</p>
                         </div>
                         <span class="badge bg-warning text-dark border border-warning px-3 py-2 rounded">
-                            Voto: {{this.rating}}/10
+                            Voto: {{#if this.ratingLabel}}{{this.ratingLabel}}{{else}}{{this.rating}}{{/if}}/10
                         </span>
                     </div>
                 {{/each}}
             {{else}}
                 <div id="emptyReviewsMsg" class="text-center py-4 bg-light rounded border border-dashed">
-                    <i class="bi bi-chat-dots text-muted display-6"></i>
-                    <p class="text-muted mt-2 mb-0">Nessuna recensione presente per questo anime. Sii il primo a scriverne una!</p>
+                    <i class="bi bi-chat-dots text-body-secondary display-6"></i>
+                    <p class="text-body-secondary mt-2 mb-0">Nessuna recensione presente nel dataset per questo anime.</p>
                 </div>
             {{/if}}
         </div>
@@ -334,7 +342,7 @@
             const rawText = el.getAttribute('data-raw');
 
             if (!rawText || rawText === 'null' || rawText === '') {
-                el.innerHTML = '<span class="text-muted small border px-2 py-1 rounded">N/D</span>';
+                el.innerHTML = '<span class="text-body-secondary small border px-2 py-1 rounded">N/D</span>';
                 return;
             }
 
@@ -349,7 +357,7 @@
                         .map(item => `<span class="badge bg-secondary bg-opacity-25 text-dark border me-1 mb-1 px-2 py-1">${item}</span>`)
                         .join('');
             } else {
-                el.innerHTML = '<span class="text-muted small border px-2 py-1 rounded">N/D</span>';
+                el.innerHTML = '<span class="text-body-secondary small border px-2 py-1 rounded">N/D</span>';
             }
         });
 
@@ -361,7 +369,7 @@
 
             // Se non c'è una data di fine vera e propria E l'anime è terminato
             if (!endDate && status === 'Finished Airing') {
-                endDateContainer.innerHTML = '<span class="text-muted">Non indicato</span>';
+                endDateContainer.innerHTML = '<span class="text-body-secondary">Non indicato</span>';
             }
         }
 
@@ -427,7 +435,7 @@
                     <div>
                         <i class="bi bi-person-circle text-primary me-2 fs-5"></i>
                         <strong class="fs-5">Tu</strong>
-                        <span class="badge bg-primary ms-2 small">Ora</span>
+                        <span class="badge bg-primary ms-2 small">Anteprima locale, non salvata</span>
                     </div>
                     <div class="d-flex align-items-center gap-2">
                         <span class="badge bg-warning text-dark border border-warning fs-6 px-3 py-2">Voto: ${currentRating}/10</span>

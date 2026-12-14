@@ -1,7 +1,8 @@
 <div class="row mb-4">
     <div class="col-md-8 mx-auto text-center">
-        <h1 class="display-4 fw-normal text-secondary mb-3">Esplora l'Archivio Anime</h1>
-        <p class="text-muted mb-4">Esplora un immenso catalogo di anime. Consulta trame, scopri i personaggi e affidati alle recensioni per la tua prossima visione.</p>
+        <h1 class="display-4 fw-normal text-secondary mb-3">Anime Hub Gateway</h1>
+        <p class="text-body-secondary mb-3">Un catalogo dimostrativo per esplorare il mondo degli anime: qui trovi le schede degli anime con trama, episodi, generi e classificazione per età, i loro personaggi, i doppiatori nelle varie lingue e lo staff di produzione. Usa la ricerca, l'indice alfabetico o i filtri avanzati (genere e lingua di doppiaggio), poi apri una scheda per scoprire cast, doppiatori e recensioni.</p>
+        <p class="text-body-secondary small mb-4">Profili, preferiti e recensioni provengono dal dataset del progetto: non è prevista registrazione né accesso, quindi non puoi salvare preferiti o pubblicare recensioni (nella scheda di un anime puoi solo provarne un'anteprima locale). I titoli per adulti sono segnalati con un badge e puoi nasconderli con l'interruttore qui sotto.</p>
         
         <div class="input-group input-group-lg shadow-sm mb-4">
             <input type="text" id="searchInput" class="form-control" placeholder="Cerca un anime" aria-label="Cerca un anime">
@@ -53,18 +54,26 @@
     </button>
 </div>
 
+<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+    <div class="form-check form-switch mb-0">
+        <input class="form-check-input" type="checkbox" role="switch" id="hideAdultSwitch">
+        <label class="form-check-label" for="hideAdultSwitch">Nascondi i contenuti per adulti</label>
+    </div>
+    <span class="small text-body-secondary" id="adultHiddenNote" aria-live="polite"></span>
+</div>
+
 <div id="animeContainer" class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4"></div>
 
 <div id="statusMessage" class="d-none my-5 text-center">
     <div class="spinner-border text-primary mb-2" role="status"></div>
-    <p class="text-muted">Cerco...</p>
+    <p class="text-body-secondary">Cerco...</p>
 </div>
 
 <div id="paginationContainer" class="d-flex justify-content-between align-items-center mt-5 pt-4 border-top">
     <button class="btn btn-outline-secondary px-4 shadow-sm" id="prevPageBtn" disabled>
         <i class="bi bi-arrow-left me-2"></i>Precedente
     </button>
-    <span class="fw-bold text-muted bg-white px-3 py-2 rounded shadow-sm border" id="pageIndicator">
+    <span class="fw-bold text-body-secondary bg-white px-3 py-2 rounded shadow-sm border" id="pageIndicator">
         Pagina: <span id="currentPageNum">1</span>
     </span>
     <button class="btn btn-outline-primary px-4 shadow-sm" id="nextPageBtn">
@@ -80,7 +89,7 @@
   </div>
 
   <div class="offcanvas-body">
-      <h6 class="text-muted mb-3">Generi</h6>
+      <h6 class="text-body-secondary mb-3">Generi</h6>
       <div class="mb-4">
           {{#if allGenres.length}}
               {{#each allGenres}}
@@ -90,23 +99,23 @@
               </div>
               {{/each}}
           {{else}}
-              <p class="small text-muted">Nessun genere disponibile.</p>
+              <p class="small text-body-secondary">Nessun genere disponibile.</p>
           {{/if}}
       </div>
 
       <hr class="my-4">
 
-      <h6 class="text-muted mb-3">Lingua Doppiaggio</h6>
+      <h6 class="text-body-secondary mb-3">Lingua Doppiaggio</h6>
       <div class="mb-4">
           {{#if allLanguages.length}}
               {{#each allLanguages}}
               <div class="form-check mb-2">
-                  <input class="form-check-input filter-checkbox" type="checkbox" value="{{this}}" data-type="lang" id="lang-{{this}}">
-                  <label class="form-check-label" for="lang-{{this}}">{{this}}</label>
+                  <input class="form-check-input filter-checkbox" type="checkbox" value="{{this.value}}" data-type="lang" id="lang-{{this.value}}">
+                  <label class="form-check-label" for="lang-{{this.value}}">{{this.label}}</label>
               </div>
               {{/each}}
           {{else}}
-              <p class="small text-muted">Nessuna lingua disponibile.</p>
+              <p class="small text-body-secondary">Nessuna lingua disponibile.</p>
           {{/if}}
       </div>
   </div>
@@ -146,6 +155,10 @@
         const searchBtn = document.getElementById('searchBtn');
         const letterButtons = document.querySelectorAll('.letter-btn');
         const activeFiltersBadge = document.getElementById('activeFiltersBadge');
+        const hideAdultSwitch = document.getElementById('hideAdultSwitch');
+        const adultHiddenNote = document.getElementById('adultHiddenNote');
+        let hideAdult = false;
+        let lastAnimeList = null;
 
         // Carica una pagina di anime dal backend. I criteri attivi (lettera, ricerca,
         // generi, lingue) arrivano dall'URL e il server li applica TUTTI insieme.
@@ -173,9 +186,12 @@
                 statusMessage.classList.add('d-none');
 
                 if (data.content && data.content.length > 0) {
+                    lastAnimeList = data.content;
                     renderAnimeCards(data.content);
                     updatePaginationControls(data);
                 } else {
+                    lastAnimeList = null;
+                    adultHiddenNote.textContent = '';
                     showEmptyState(emptyMessage(view));
                     paginationContainer.classList.add('d-none');
                 }
@@ -210,9 +226,28 @@
             return [];
         }
 
+        // Classificazione per adulti dal campo rating del dataset
+        // (formato MyAnimeList: "R - 17+ ...", "R+ - Mild Nudity", "Rx - Hentai").
+        // Se il dato manca non si segnala nulla: nessuna classificazione inventata.
+        function adultBadgeLabel(anime) {
+            const rating = typeof anime.rating === 'string' ? anime.rating.trim() : '';
+            if (/^Rx\b/i.test(rating)) return 'Per adulti (18+)';
+            if (/^R\+/i.test(rating) || /^R\b/i.test(rating)) return 'Per adulti (17+)';
+            return null;
+        }
+
         function renderAnimeCards(animeList) {
             animeContainer.innerHTML = '';
-            animeList.forEach(anime => {
+            const visibleList = hideAdult ? animeList.filter(anime => !adultBadgeLabel(anime)) : animeList;
+            const hiddenCount = animeList.length - visibleList.length;
+            adultHiddenNote.textContent = hideAdult && hiddenCount > 0
+                ? `${hiddenCount} ${hiddenCount === 1 ? 'titolo per adulti nascosto' : 'titoli per adulti nascosti'} in questa pagina.`
+                : '';
+            if (visibleList.length === 0) {
+                showEmptyState('In questa pagina ci sono solo contenuti per adulti, nascosti dall\'interruttore qui sopra.');
+                return;
+            }
+            visibleList.forEach(anime => {
                 const displayTitle = anime.title || anime.name || 'Titolo non specificato';
                 const animeId = anime.malId || 'N/D';
                 const imageUrl = anime.image_url || anime.imageUrl || 'https://via.placeholder.com/216x326?text=Locandina+Mancante';
@@ -221,25 +256,31 @@
                 let genresHtml = '';
                 if (genresArray.length > 0) {
                     genresHtml = genresArray.map(genre =>
-                        `<a href="/?genres=${genre}" class="badge bg-primary text-decoration-none">${genre}</a>`
+                        `<a href="/?genres=${encodeURIComponent(genre)}" class="badge bg-primary text-decoration-none">${escapeHtml(genre)}</a>`
                     ).join('');
                 } else {
-                    genresHtml = `<span class="text-muted small">Nessun genere</span>`;
+                    genresHtml = `<span class="text-body-secondary small">Nessun genere</span>`;
                 }
+
+                const adultBadge = adultBadgeLabel(anime);
+                const adultBadgeHtml = adultBadge
+                    ? `<span class="badge text-bg-danger"><i class="bi bi-exclamation-triangle me-1"></i>${adultBadge}</span>`
+                    : '';
 
                 const cardHtml = `
                     <div class="col">
                         <div class="card h-100 shadow-sm border-0 bg-light transition-all hover-shadow">
                             <a href="/anime/${animeId}">
-                                <img src="${imageUrl}" class="card-img-top object-fit-cover w-100" style="aspect-ratio: 216 / 326;" alt="${displayTitle}">
+                                <img src="${imageUrl}" class="card-img-top object-fit-cover w-100" style="aspect-ratio: 216 / 326;" alt="Locandina di ${escapeHtml(displayTitle)}">
                             </a>
                             <div class="card-body d-flex flex-column align-items-center">
                                 <div class="mb-3 w-100 text-center d-flex flex-wrap justify-content-center gap-1">
+                                    ${adultBadgeHtml}
                                     ${genresHtml}
                                 </div>
                                 <a href="/anime/${animeId}" class="text-decoration-none text-dark mt-auto text-center">
-                                    <h5 class="card-title fw-bold text-truncate-2" title="${displayTitle}">
-                                        ${displayTitle}
+                                    <h5 class="card-title fw-bold text-truncate-2" title="${escapeHtml(displayTitle)}">
+                                        ${escapeHtml(displayTitle)}
                                     </h5>
                                 </a>
                             </div>
@@ -270,7 +311,7 @@
             animeContainer.innerHTML = `
                 <div class="col-12 w-100 text-center py-5">
                     <i class="bi bi-search text-secondary display-4"></i>
-                    <p class="mt-3 text-muted fw-bold">${message}</p>
+                    <p class="mt-3 text-body-secondary fw-bold">${message}</p>
                 </div>`;
         }
 
@@ -376,6 +417,11 @@
         nextPageBtn.addEventListener('click', () => {
             currentPage++;
             loadAnimeData(currentPage);
+        });
+
+        hideAdultSwitch.addEventListener('change', () => {
+            hideAdult = hideAdultSwitch.checked;
+            if (lastAnimeList) renderAnimeCards(lastAnimeList);
         });
 
         // Al caricamento (anche con ricarica o link condiviso) la vista nasce dall'URL

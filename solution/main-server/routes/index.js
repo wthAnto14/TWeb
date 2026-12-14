@@ -1,6 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const axios = require('axios');
+const {
+    formatNumberIt, formatDateIt, roleIt, languageIt, statusIt, typeIt,
+    positionIt, ratingInfo, sendErrorPage
+} = require('../utils/format-it');
 
 // ==========================================
 // ROTTE PRINCIPALI FRONTEND E FILTRI
@@ -12,10 +16,15 @@ router.get('/', async (req, res) => {
             axios.get('http://127.0.0.1:8080/api/anime/genres'),
             axios.get('http://127.0.0.1:8080/api/people/languages').catch(() => ({ data: [] }))
         ]);
-        res.render('anime', { title: 'Anime Database - TWEB Project', allGenres: rispostaGeneri.data, allLanguages: rispostaLingue.data });
+        res.render('anime', {
+            title: 'Anime',
+            allGenres: rispostaGeneri.data,
+            // Il valore resta quello del dataset (serve al filtro), l'etichetta e' in italiano
+            allLanguages: (rispostaLingue.data || []).map(lang => ({ value: lang, label: languageIt(lang) }))
+        });
     } catch (error) {
         console.error("Errore filtri:", error.message);
-        res.render('anime', { title: 'Anime Database - TWEB Project', allGenres: [], allLanguages: [] });
+        res.render('anime', { title: 'Anime', allGenres: [], allLanguages: [] });
     }
 });
 
@@ -24,9 +33,9 @@ router.get('/anime/letter/:letter', async (req, res) => {
     const apiParam = (letter === '#' || letter === '%23') ? 'symbol' : letter;
     try {
         const response = await axios.get(`http://127.0.0.1:8080/api/anime/initial/${apiParam}`);
-        res.render('anime', { title: `Anime con iniziale '${letter}'`, animeList: response.data, activeLetter: letter === 'symbol' ? '#' : letter });
+        res.render('anime', { title: `Anime con iniziale ${letter === 'symbol' ? '#' : letter}`, animeList: response.data, activeLetter: letter === 'symbol' ? '#' : letter, allGenres: [], allLanguages: [] });
     } catch (error) {
-        res.status(500).send("<h1>Errore 500</h1><p>Impossibile filtrare gli anime per iniziale.</p>");
+        sendErrorPage(res, 500, 'Errore del server', 'Impossibile filtrare gli anime per iniziale.');
     }
 });
 
@@ -51,17 +60,42 @@ router.get('/anime/:id', async (req, res) => {
         let averageRating = "Nessuna valutazione";
         if (ratingsData && ratingsData.length > 0) {
             const sum = ratingsData.reduce((acc, curr) => acc + (Number(curr.rating) || 0), 0);
-            averageRating = (sum / ratingsData.length).toFixed(1) + " / 10";
+            averageRating = formatNumberIt(sum / ratingsData.length, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " / 10";
         }
-        const recensioniReali = ratingsData.filter(r => r.reviewText && r.reviewText !== "Nessun commento lasciato dall'utente.");
+        const recensioniReali = ratingsData
+            .filter(r => r.reviewText && r.reviewText !== "Nessun commento lasciato dall'utente.")
+            .map(r => ({ ...r, ratingLabel: formatNumberIt(r.rating, { maximumFractionDigits: 1 }) ?? r.rating }));
+
+        // Solo presentazione: etichette italiane, date e numeri formattati,
+        // avviso contenuti per adulti dal campo rating del dataset.
+        const rating = ratingInfo(animeData.rating);
+        const anime = {
+            ...animeData,
+            image_url: animeData.image_url || animeData.imageUrl || null,
+            start_date: animeData.start_date || animeData.startDate || null,
+            end_date: animeData.end_date || animeData.endDate || null,
+            typeLabel: typeIt(animeData.type),
+            statusLabel: statusIt(animeData.status),
+            startDateLabel: formatDateIt(animeData.start_date || animeData.startDate),
+            endDateLabel: formatDateIt(animeData.end_date || animeData.endDate),
+            episodesLabel: formatNumberIt(animeData.episodes) ?? animeData.episodes,
+            ratingLabel: rating.labelIt,
+            isAdult: rating.isAdult,
+            adultBadge: rating.badgeLabel
+        };
+        const voiceActors = voiceActorsData.map(actor => ({
+            ...actor, roleLabel: roleIt(actor.role), languageLabel: languageIt(actor.language)
+        }));
+        const staff = staffData.map(member => ({ ...member, positionLabel: positionIt(member.position) }));
 
         res.render('details', {
-            title: `Dettagli - ${animeData.title || animeData.name || 'Scheda'}`,
-            anime: animeData, characters: charactersData, voiceActors: voiceActorsData,
-            availableLanguages: lingueDisponibili, staff: staffData, ratings: recensioniReali, averageRating: averageRating
+            title: animeData.title || animeData.name || 'Scheda anime',
+            anime, characters: charactersData, voiceActors,
+            availableLanguages: lingueDisponibili.map(lang => ({ value: lang, label: languageIt(lang) })),
+            staff, ratings: recensioniReali, averageRating: averageRating
         });
     } catch (error) {
-        res.status(500).send("<h1>Errore 500</h1><p>Impossibile aggregare i dati statici e dinamici per questo anime.</p>");
+        sendErrorPage(res, 500, 'Errore del server', 'Impossibile caricare la scheda di questo anime.');
     }
 });
 
@@ -151,18 +185,30 @@ router.get('/characters', async (req, res) => {
         const page = req.query.page || 0;
         const response = await axios.get(`http://localhost:8080/api/characters?letter=${letter}&page=${page}`);
         const data = response.data;
-        res.render('characters', { characters: data.content || data, currentLetter: letter, currentPage: (data.number || 0) + 1, prevPage: (data.number || 0) - 1, nextPage: (data.number || 0) + 1, isFirst: data.first, isLast: data.last });
+        res.render('characters', { title: 'Personaggi', characters: data.content || data, currentLetter: letter, currentPage: (data.number || 0) + 1, prevPage: (data.number || 0) - 1, nextPage: (data.number || 0) + 1, isFirst: data.first, isLast: data.last });
     } catch (error) {
-        res.status(500).send("Errore server Node");
+        sendErrorPage(res, 500, 'Errore del server', 'Impossibile caricare l\'elenco dei personaggi.');
     }
 });
 
 router.get('/characters/:id', async (req, res) => {
     try {
         const response = await axios.get(`http://localhost:8080/api/characters/${req.params.id}/details`);
-        res.render('character_detail', response.data);
+        const detailsData = response.data || {};
+        const character = detailsData.character || {};
+        res.render('character_detail', {
+            ...detailsData,
+            title: character.name || 'Scheda personaggio',
+            character: { ...character, favoritesLabel: formatNumberIt(character.favorites) ?? character.favorites },
+            appearances: (detailsData.appearances || []).map(a => ({ ...a, roleLabel: roleIt(a.role) })),
+            voiceActors: (detailsData.voiceActors || []).map(a => ({ ...a, languageLabel: languageIt(a.language) }))
+        });
     } catch (error) {
-        res.status(error.response?.status === 404 ? 404 : 500).send("Personaggio non trovato");
+        if (error.response?.status === 404) {
+            sendErrorPage(res, 404, 'Personaggio non trovato', 'Il personaggio richiesto non esiste nel catalogo.');
+        } else {
+            sendErrorPage(res, 500, 'Errore del server', 'Impossibile caricare la scheda di questo personaggio.');
+        }
     }
 });
 
@@ -177,24 +223,39 @@ router.get('/people', async (req, res) => {
 
         const response = await axios.get(apiUrl);
         const data = response.data;
-        res.render('people', { people: data.content || data, currentLetter: letter, searchQuery: search, currentPage: (data.number || 0) + 1, prevPage: (data.number || 0) - 1, nextPage: (data.number || 0) + 1, isFirst: data.first, isLast: data.last });
+        res.render('people', {
+            title: search ? `Persone · ricerca "${search}"` : 'Persone',
+            people: data.content || data, currentLetter: letter, searchQuery: search, currentPage: (data.number || 0) + 1, prevPage: (data.number || 0) - 1, nextPage: (data.number || 0) + 1, isFirst: data.first, isLast: data.last
+        });
     } catch (error) {
-        res.status(500).send("Errore server Node");
+        sendErrorPage(res, 500, 'Errore del server', 'Impossibile caricare l\'elenco delle persone.');
     }
 });
 
 router.get('/people/:id', async (req, res) => {
     try {
         const response = await axios.get(`http://localhost:8080/api/people/${req.params.id}/details`);
-        const detailsData = response.data;
-        if (detailsData.person && detailsData.person.birthday && String(detailsData.person.birthday).includes('-')) {
-            const dataGrezza = String(detailsData.person.birthday).substring(0, 10);
-            const [anno, mese, giorno] = dataGrezza.split('-');
-            detailsData.person.birthday = `${giorno}/${mese}/${anno}`;
-        }
-        res.render('person_detail', detailsData);
+        const detailsData = response.data || {};
+        const person = detailsData.person || {};
+        res.render('person_detail', {
+            ...detailsData,
+            title: person.name || 'Scheda persona',
+            person: {
+                ...person,
+                birthday: formatDateIt(person.birthday) ?? person.birthday,
+                favoritesLabel: formatNumberIt(person.favorites) ?? person.favorites
+            },
+            voiceRoles: (detailsData.voiceRoles || []).map(r => ({
+                ...r, roleLabel: roleIt(r.role), languageLabel: languageIt(r.language)
+            })),
+            staffRoles: (detailsData.staffRoles || []).map(r => ({ ...r, positionLabel: positionIt(r.position) }))
+        });
     } catch (error) {
-        res.status(error.response?.status === 404 ? 404 : 500).send("Persona non trovata");
+        if (error.response?.status === 404) {
+            sendErrorPage(res, 404, 'Persona non trovata', 'La persona richiesta non esiste nel catalogo.');
+        } else {
+            sendErrorPage(res, 500, 'Errore del server', 'Impossibile caricare la scheda di questa persona.');
+        }
     }
 });
 

@@ -19,8 +19,8 @@
         {{#if character.name_kanji}}
             <h4 class="text-secondary mb-3">{{character.name_kanji}}</h4>
         {{/if}}
-        <p class="text-muted mb-0">
-            <i class="bi bi-heart-fill text-danger me-2"></i>Popolarità: <span class="fw-bold text-dark">{{character.favorites}} fans</span>
+        <p class="text-body-secondary mb-0">
+            <i class="bi bi-heart-fill text-danger me-2"></i>Popolarità: <span class="fw-bold text-dark">{{#if character.favoritesLabel}}{{character.favoritesLabel}}{{else}}{{character.favorites}}{{/if}} utenti lo hanno tra i preferiti</span>
         </p>
     </div>
 </div>
@@ -35,7 +35,7 @@
             <div class="card-body">
                 <ul class="list-group list-group-flush">
                     <li class="list-group-item px-0 d-flex flex-column align-items-start bg-transparent py-3">
-                        <span class="text-muted mb-1"><i class="bi bi-tags me-2"></i>Soprannomi (Nickname):</span>
+                        <span class="text-body-secondary mb-1"><i class="bi bi-tags me-2"></i>Soprannomi:</span>
                     </li>
                     <li class="list-group-item px-0 d-flex flex-column align-items-start bg-transparent py-3 border-bottom-0">
                         <span class="fw-bold text-dark fs-6">
@@ -66,8 +66,8 @@
                     <p class="text-dark mb-0 lh-lg" style="white-space: pre-line;">{{character.about}}</p>
                 {{else}}
                     <div class="text-center py-4 bg-white rounded border border-dashed">
-                        <i class="bi bi-journal-x text-muted display-6"></i>
-                        <p class="text-muted mt-2 mb-0">Nessuna biografia disponibile per questo personaggio.</p>
+                        <i class="bi bi-journal-x text-body-secondary display-6"></i>
+                        <p class="text-body-secondary mt-2 mb-0">Nessuna biografia disponibile per questo personaggio.</p>
                     </div>
                 {{/if}}
             </div>
@@ -117,7 +117,7 @@
                                                 {{/if}}
                                                 <h6 class="text-dark fw-bold mb-1 text-truncate-2" title="{{this.title}}">{{this.title}}</h6>
                                                 <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2 py-1 small-font mt-2 w-100 text-truncate">
-                                                    Ruolo: {{this.role}}
+                                                    Ruolo: {{#if this.roleLabel}}{{this.roleLabel}}{{else}}{{this.role}}{{/if}}
                                                 </span>
                                             </div>
                                         </a>
@@ -126,8 +126,8 @@
                             </div>
                         {{else}}
                             <div class="text-center py-4 bg-white rounded border border-dashed">
-                                <i class="bi bi-tv text-muted display-6"></i>
-                                <p class="text-muted mt-2 mb-0">Nessuna apparizione anime registrata nel database.</p>
+                                <i class="bi bi-tv text-body-secondary display-6"></i>
+                                <p class="text-body-secondary mt-2 mb-0">Nessuna apparizione anime registrata nel database.</p>
                             </div>
                         {{/if}}
                     </div>
@@ -154,7 +154,7 @@
                                                     {{/if}}
                                                     <h6 class="fw-bold text-dark mb-1 text-truncate w-100">{{this.name}}</h6>
                                                     <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1 small-font mt-1 text-wrap">
-                                                        {{this.language}}
+                                                        {{#if this.languageLabel}}{{this.languageLabel}}{{else}}{{this.language}}{{/if}}
                                                     </span>
                                                 </div>
                                             </div>
@@ -164,8 +164,8 @@
                             </div>
                         {{else}}
                             <div class="text-center py-4 bg-white rounded border border-dashed">
-                                <i class="bi bi-mic-mute text-muted display-6"></i>
-                                <p class="text-muted mt-2 mb-0">Nessun doppiatore registrato per questo personaggio.</p>
+                                <i class="bi bi-mic-mute text-body-secondary display-6"></i>
+                                <p class="text-body-secondary mt-2 mb-0">Nessun doppiatore registrato per questo personaggio.</p>
                             </div>
                         {{/if}}
                     </div>

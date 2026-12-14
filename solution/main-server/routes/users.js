@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const axios = require('axios');
+const { formatNumberIt, formatDateIt, genderIt, sendErrorPage } = require('../utils/format-it');
 
 // Rotta API: Recupera i profili
 router.get('/api/profiles', async (req, res) => {
@@ -43,14 +44,22 @@ router.get('/profile/:username', async (req, res) => {
         const enrichedPeople = await enrichFavorites(userData.favorites.people, ['people', 'person', 'persons', 'persone']);
         const enrichedCompanies = await enrichFavorites(userData.favorites.companies, ['companies', 'company']);
 
+        const profile = userData.profile || {};
         res.render('profile', {
-            title: `Profilo Utente - ${username}`,
-            profile: userData.profile,
+            title: `Profilo di ${username}`,
+            profile: {
+                ...profile,
+                joinedLabel: formatDateIt(profile.joined),
+                birthdayLabel: formatDateIt(profile.birthday),
+                genderLabel: genderIt(profile.gender),
+                daysWatchedLabel: formatNumberIt(profile.days_watched, { maximumFractionDigits: 1 }),
+                meanScoreLabel: formatNumberIt(profile.mean_score, { minimumFractionDigits: 1, maximumFractionDigits: 2 })
+            },
             favorites: { anime: enrichedAnime, characters: enrichedCharacters, people: enrichedPeople, companies: enrichedCompanies }
         });
     } catch (error) {
         console.error("Errore nel caricamento del profilo:", error.message);
-        res.status(404).send("<h1>Utente non trovato</h1>");
+        sendErrorPage(res, 404, 'Profilo non trovato', 'Il profilo richiesto non esiste nel dataset.');
     }
 });
 
