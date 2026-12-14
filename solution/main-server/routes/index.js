@@ -234,45 +234,107 @@ router.get('/characters/:id', async (req, res) => {
     }
 });
 
-router.get('/people', async (req, res) => {
+/**
+ * @swagger
+ * /api/people:
+ *   get:
+ *     summary: Elenco paginato delle persone (doppiatori e staff)
+ *     description: >
+ *       Smistamento puro del Main Server: chiama con Axios il backend
+ *       Spring Boot (/api/people oppure /api/people/search) e restituisce
+ *       la pagina JSON così com'è. Ricerca e lettera sono alternative.
+ *     tags: [Persone]
+ *     parameters:
+ *       - in: query
+ *         name: q
+ *         schema: { type: string }
+ *         description: Ricerca testuale sul nome (alternativa a letter)
+ *       - in: query
+ *         name: letter
+ *         schema: { type: string, pattern: '^([A-Z]|#|ALL)$' }
+ *         description: Iniziale del nome, # per simboli/numeri, ALL per tutte
+ *       - in: query
+ *         name: page
+ *         schema: { type: integer, minimum: 0, default: 0 }
+ *         description: Pagina richiesta (da 0)
+ *       - in: query
+ *         name: size
+ *         schema: { type: integer, minimum: 1, maximum: 100, default: 12 }
+ *         description: Schede per pagina
+ *       - in: query
+ *         name: sort
+ *         schema: { type: string, enum: [relevance, name-asc, name-desc, favorites-desc] }
+ *         description: Ordinamento (relevance solo con q; predefinito relevance con q, name-asc senza)
+ *     responses:
+ *       200:
+ *         description: Pagina di persone (content, totalElements, totalPages, number, first, last)
+ *       400:
+ *         description: Parametri non validi (pagina, dimensione, ordinamento, lettera, q con letter)
+ *       404:
+ *         description: Risorsa non trovata nel backend
+ *       500:
+ *         description: Errore di comunicazione con il backend
+ *       504:
+ *         description: Il backend non ha risposto entro il timeout
+ */
+router.get('/api/people', async (req, res) => {
     try {
-        const letter = req.query.letter || '';
-        const page = req.query.page || 0;
-        const search = req.query.q || '';
-        // Ordinamento dichiarato: con ricerca il predefinito e' la rilevanza, altrimenti nome A-Z
+        const search = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+        const letter = typeof req.query.letter === 'string' ? req.query.letter.toUpperCase() : '';
+        const page = req.query.page === undefined ? 0 : Number(req.query.page);
+        const size = req.query.size === undefined ? PAGE_SIZE : Number(req.query.size);
+        const allowedSorts = ['relevance', 'name-asc', 'name-desc', 'favorites-desc'];
         const sort = req.query.sort || (search ? 'relevance' : 'name-asc');
-        let apiUrl = `http://localhost:8080/api/people?page=${page}&size=${PAGE_SIZE}&sort=${encodeURIComponent(sort)}`;
-        if (search) apiUrl = `http://localhost:8080/api/people/search?q=${encodeURIComponent(search)}&page=${page}&size=${PAGE_SIZE}&sort=${encodeURIComponent(sort)}`;
-        else if (letter && letter !== 'ALL') apiUrl = `http://localhost:8080/api/people?letter=${encodeURIComponent(letter)}&page=${page}&size=${PAGE_SIZE}&sort=${encodeURIComponent(sort)}`;
 
-        const response = await axios.get(apiUrl);
-        const data = response.data;
-        const peopleList = data.content || data;
-        const totalElements = data.totalElements ?? peopleList.length;
-        const totalPages = Math.max(data.totalPages ?? 1, 1);
-        // La paginazione conserva il criterio attivo (ricerca oppure lettera)
-        const pageUrl = (targetPage) => {
-            const params = new URLSearchParams();
-            if (search) params.set('q', search);
-            else if (letter && letter !== 'ALL') params.set('letter', letter);
-            if (sort) params.set('sort', sort);
-            params.set('page', targetPage);
-            return `/people?${params}`;
-        };
-        res.render('people', {
-            title: search ? `Persone · ricerca "${search}"` : 'Persone',
-            people: peopleList, currentLetter: letter, searchQuery: search, currentSort: sort,
-            // Chip del criterio attivo e lettera da evidenziare ("Tutti" solo senza criteri)
-            activeFilterLabel: search ? `Ricerca: "${search}"` : (letter && letter !== 'ALL' ? `Iniziale: ${letter}` : ''),
-            activeLetterForUi: search ? '' : (letter || 'ALL'),
-            totalElements, totalPages, resultsLabel: totalElements === 1 ? 'risultato' : 'risultati',
-            currentPage: (data.number || 0) + 1,
-            prevPageUrl: pageUrl((data.number || 0) - 1), nextPageUrl: pageUrl((data.number || 0) + 1),
-            isFirst: data.first, isLast: data.last
-        });
+        // Validazione parametri: errori del client, non del server (400)
+        if (!Number.isInteger(page) || page < 0) {
+            return res.status(400).json({ error: 'Parametro page non valido: intero maggiore o uguale a 0.' });
+        }
+        if (!Number.isInteger(size) || size < 1 || size > 100) {
+            return res.status(400).json({ error: 'Parametro size non valido: intero tra 1 e 100.' });
+        }
+        if (!allowedSorts.includes(sort)) {
+            return res.status(400).json({ error: `Parametro sort non valido: usare uno tra ${allowedSorts.join(', ')}.` });
+        }
+        if (sort === 'relevance' && !search) {
+            return res.status(400).json({ error: 'Ordinamento relevance disponibile solo con una ricerca (q).' });
+        }
+        if (letter && letter !== 'ALL' && !/^([A-Z]|#)$/.test(letter)) {
+            return res.status(400).json({ error: 'Parametro letter non valido: una lettera A-Z, # oppure ALL.' });
+        }
+        if (search && letter && letter !== 'ALL') {
+            return res.status(400).json({ error: 'Ricerca (q) e lettera (letter) sono alternative: indicarne una sola.' });
+        }
+
+        // Smistamento puro: nessun accesso diretto ai database, solo Axios
+        // verso il backend Spring Boot con gli stessi parametri che espone.
+        const backendParams = { page, size, sort };
+        let backendUrl = 'http://127.0.0.1:8080/api/people';
+        if (search) {
+            backendUrl = 'http://127.0.0.1:8080/api/people/search';
+            backendParams.q = search;
+        } else if (letter && letter !== 'ALL') {
+            backendParams.letter = letter;
+        }
+        const response = await axios.get(backendUrl, { params: backendParams, timeout: BACKEND_TIMEOUT_MS });
+        res.status(200).json(response.data);
     } catch (error) {
-        sendErrorPage(res, 500, 'Errore del server', 'Impossibile caricare l\'elenco delle persone.');
+        // Status del backend inoltrati se sono errori del client (400/404);
+        // timeout distinto (504, come nelle altre route proxy); resto 500.
+        const backendStatus = error.response?.status;
+        if (backendStatus === 400 || backendStatus === 404) {
+            return res.status(backendStatus).json({ error: backendStatus === 404 ? 'Risorsa non trovata.' : 'Richiesta non valida.' });
+        }
+        proxyError(res, error, "Impossibile recuperare l'elenco delle persone dal backend Java");
     }
+});
+
+// Scheletro Handlebars della sezione Persone: nessun dato dal backend in
+// questa route, la lista arriva in JSON da /api/people via Axios dal
+// browser (come Anime e Personaggi), senza ricarica della pagina.
+router.get('/people', (req, res) => {
+    const search = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    res.render('people', { title: search ? `Persone · ricerca "${search}"` : 'Persone' });
 });
 
 router.get('/people/:id', async (req, res) => {

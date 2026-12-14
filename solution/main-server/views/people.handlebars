@@ -3,9 +3,10 @@
         <h1 class="display-4 fw-normal text-dark mb-3">Tutte le Persone</h1>
         <p class="text-body-secondary mb-4">Esplora l'archivio completo di doppiatori e staff. Cerca per iniziale tramite l'indice alfabetico.</p>
 
+        <!-- Ricerca dinamica: il submit e' intercettato da JS (preventDefault),
+             i dati arrivano in JSON dal Main Server via Axios, senza ricarica. -->
         <form action="/people" method="GET" id="peopleForm" class="input-group input-group-lg shadow-sm mb-4">
-            <input type="text" name="q" value="{{searchQuery}}" class="form-control" placeholder="Cerca un doppiatore o membro dello staff..." aria-label="Cerca un doppiatore o membro dello staff">
-            <input type="hidden" name="letter" value="{{currentLetter}}">
+            <input type="text" name="q" id="searchInput" class="form-control" placeholder="Cerca un doppiatore o membro dello staff..." aria-label="Cerca un doppiatore o membro dello staff">
             <button class="btn btn-primary px-4" type="submit" aria-label="Cerca persona">
                 <i aria-hidden="true" class="bi bi-search"></i>
             </button>
@@ -13,178 +14,466 @@
         <!-- Ordinamento dichiarato e cambiabile (predefinito: nome A-Z, con ricerca: rilevanza) -->
         <div class="d-flex justify-content-center align-items-center gap-2 mb-4">
             <label for="sortSelect" class="fw-bold text-body-secondary">Ordine:</label>
-            <select id="sortSelect" name="sort" form="peopleForm" class="form-select shadow-sm w-auto" aria-label="Ordinamento delle persone">
+            <select id="sortSelect" name="sort" class="form-select shadow-sm w-auto" aria-label="Ordinamento delle persone">
                 <option value="relevance">Rilevanza</option>
-                <option value="name-asc">Nome A–Z</option>
+                <option value="name-asc" selected>Nome A–Z</option>
                 <option value="name-desc">Nome Z–A</option>
                 <option value="favorites-desc">Popolarità</option>
             </select>
         </div>
-</div>
-
-    <div class="barra-indice mb-4 w-100">
-        <div class="indice-alfabetico" role="navigation" aria-label="Indice alfabetico delle persone">
-            <a href="/people?sort={{currentSort}}" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="ALL">Tutti</a>
-            <a href="/people?sort={{currentSort}}&letter=%23" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="#" aria-label="Titoli che iniziano con un simbolo o un numero">#</a>
-            <a href="/people?sort={{currentSort}}&letter=A" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="A">A</a>
-            <a href="/people?sort={{currentSort}}&letter=B" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="B">B</a>
-            <a href="/people?sort={{currentSort}}&letter=C" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="C">C</a>
-            <a href="/people?sort={{currentSort}}&letter=D" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="D">D</a>
-            <a href="/people?sort={{currentSort}}&letter=E" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="E">E</a>
-            <a href="/people?sort={{currentSort}}&letter=F" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="F">F</a>
-            <a href="/people?sort={{currentSort}}&letter=G" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="G">G</a>
-            <a href="/people?sort={{currentSort}}&letter=H" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="H">H</a>
-            <a href="/people?sort={{currentSort}}&letter=I" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="I">I</a>
-            <a href="/people?sort={{currentSort}}&letter=J" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="J">J</a>
-            <a href="/people?sort={{currentSort}}&letter=K" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="K">K</a>
-            <a href="/people?sort={{currentSort}}&letter=L" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="L">L</a>
-            <a href="/people?sort={{currentSort}}&letter=M" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="M">M</a>
-            <a href="/people?sort={{currentSort}}&letter=N" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="N">N</a>
-            <a href="/people?sort={{currentSort}}&letter=O" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="O">O</a>
-            <a href="/people?sort={{currentSort}}&letter=P" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="P">P</a>
-            <a href="/people?sort={{currentSort}}&letter=Q" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="Q">Q</a>
-            <a href="/people?sort={{currentSort}}&letter=R" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="R">R</a>
-            <a href="/people?sort={{currentSort}}&letter=S" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="S">S</a>
-            <a href="/people?sort={{currentSort}}&letter=T" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="T">T</a>
-            <a href="/people?sort={{currentSort}}&letter=U" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="U">U</a>
-            <a href="/people?sort={{currentSort}}&letter=V" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="V">V</a>
-            <a href="/people?sort={{currentSort}}&letter=W" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="W">W</a>
-            <a href="/people?sort={{currentSort}}&letter=X" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="X">X</a>
-            <a href="/people?sort={{currentSort}}&letter=Y" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="Y">Y</a>
-            <a href="/people?sort={{currentSort}}&letter=Z" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="Z">Z</a>
-        </div>
     </div>
-
-<!-- Filtro attivo rimovibile e conteggio risultati -->
-{{#if activeFilterLabel}}
-<div class="d-flex flex-wrap gap-2 mb-2" aria-label="Filtri attivi">
-    <span class="badge rounded-pill text-bg-primary d-inline-flex align-items-center gap-1 py-2 px-3" data-bs-theme="dark">
-        {{activeFilterLabel}}
-        <a href="/people" class="btn-close" style="font-size: 0.6rem;" aria-label="Rimuovi filtro {{activeFilterLabel}}"></a>
-    </span>
 </div>
-{{/if}}
-<p class="text-body-secondary small mb-3">{{totalElements}} {{resultsLabel}} — Pagina {{currentPage}} di {{totalPages}}</p>
 
-<div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3 g-md-4 mb-4">
-    {{#each people}}
-    <div class="col">
-        <div class="card h-100 shadow-sm border-0 bg-light transition-all hover-shadow">
-            <a href="/people/{{#if this.personMalId}}{{this.personMalId}}{{else if this.person_mal_id}}{{this.person_mal_id}}{{else}}{{this.id}}{{/if}}">
-                {{#if this.imageUrl}}
-                    <img src="{{this.imageUrl}}" class="card-img-top object-fit-cover w-100" style="aspect-ratio: 216 / 326; object-position: center top;" alt="{{this.name}}" data-img-icon="bi-person" data-img-label="Nessuna immagine">
-                {{else if this.image_url}}
-                    <img src="{{this.image_url}}" class="card-img-top object-fit-cover w-100" style="aspect-ratio: 216 / 326; object-position: center top;" alt="{{this.name}}" data-img-icon="bi-person" data-img-label="Nessuna immagine">
-                {{else}}
-                    <div class="card-img-top img-placeholder w-100" style="aspect-ratio: 216 / 326;" role="img" aria-label="Nessuna immagine disponibile">
-                        <i class="bi bi-person" aria-hidden="true"></i>
-                        <span class="img-placeholder-label">Nessuna immagine</span>
+<div class="barra-indice mb-4 w-100">
+    <div class="indice-alfabetico" role="navigation" aria-label="Indice alfabetico delle persone">
+            <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="ALL">Tutti</a>
+            <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="#" aria-label="Titoli che iniziano con un simbolo o un numero">#</a>
+            <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="A">A</a>
+            <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="B">B</a>
+            <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="C">C</a>
+            <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="D">D</a>
+            <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="E">E</a>
+            <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="F">F</a>
+            <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="G">G</a>
+            <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="H">H</a>
+            <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="I">I</a>
+            <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="J">J</a>
+            <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="K">K</a>
+            <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="L">L</a>
+            <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="M">M</a>
+            <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="N">N</a>
+            <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="O">O</a>
+            <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="P">P</a>
+            <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="Q">Q</a>
+            <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="R">R</a>
+            <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="S">S</a>
+            <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="T">T</a>
+            <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="U">U</a>
+            <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="V">V</a>
+            <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="W">W</a>
+            <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="X">X</a>
+            <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="Y">Y</a>
+            <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="Z">Z</a>
+    </div>
+</div>
+
+<!-- Filtro attivo rimovibile e conteggio risultati: contenitore nascosto se vuoto -->
+<div id="activeFiltersChips" class="d-none flex-wrap gap-2 mb-2" aria-label="Filtri attivi"></div>
+<p id="resultsSummary" class="text-body-secondary small mb-3" aria-live="polite"></p>
+
+<!-- Griglia Persone Dinamica (scheletro Handlebars, schede da JSON via Axios) -->
+<div id="peopleContainer" class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3 g-md-4 mb-4"></div>
+
+<!-- Paginazione -->
+<div id="paginationContainer" class="paginazione d-flex justify-content-between align-items-center mt-4 pt-4 border-top">
+    <button type="button" class="btn btn-outline-secondary px-4 shadow-sm" id="prevPageBtn" disabled aria-disabled="true">
+        <i aria-hidden="true" class="bi bi-arrow-left me-2"></i>Precedente
+    </button>
+    <span class="fw-bold text-body-secondary bg-white px-3 py-2 rounded shadow-sm border indicatore-pagina" id="pageIndicator">
+        Pagina <span id="currentPageNum">1</span> di <span id="totalPagesNum">1</span>
+    </span>
+    <button type="button" class="btn btn-outline-secondary px-4 shadow-sm" id="nextPageBtn" disabled aria-disabled="true">
+        Successivo<i aria-hidden="true" class="bi bi-arrow-right ms-2"></i>
+    </button>
+</div>
+
+<script>
+    let currentPage = 0;
+    // 12 schede/pagina, come Anime e Personaggi (griglia a 4 colonne: 3 righe).
+    const pageSize = 12;
+    let currentLetter = 'ALL';
+    let currentQuery = '';
+    let currentSort = 'name-asc';
+
+    // GESTIONE RICHIESTE CONCORRENTI: vale solo l'ultima richiesta avviata,
+    // come in Anime. Prima di ogni nuova richiesta Axios annulliamo quella
+    // ancora in corso (AbortController) e armiamo un timeout per-richiesta:
+    // timeout e pulizia sono legati alla singola richiesta (closure), così
+    // il catch di una richiesta superata non cancella il timeout della nuova.
+    let currentController = null;
+    const REQUEST_TIMEOUT_MS = 15000;
+
+    function startRequest() {
+        if (currentController) currentController.abort();
+        const controller = new AbortController();
+        currentController = controller;
+        let timedOut = false;
+        const timeoutId = setTimeout(() => {
+            timedOut = true;
+            controller.abort();
+        }, REQUEST_TIMEOUT_MS);
+        return {
+            signal: controller.signal,
+            isTimeout: () => timedOut,
+            isCurrent: () => currentController === controller,
+            finish: () => clearTimeout(timeoutId)
+        };
+    }
+
+    // Elementi DOM
+    const peopleForm = document.getElementById('peopleForm');
+    const peopleContainer = document.getElementById('peopleContainer');
+    const paginationContainer = document.getElementById('paginationContainer');
+    const prevPageBtn = document.getElementById('prevPageBtn');
+    const nextPageBtn = document.getElementById('nextPageBtn');
+    const currentPageNum = document.getElementById('currentPageNum');
+    const totalPagesNum = document.getElementById('totalPagesNum');
+    const searchInput = document.getElementById('searchInput');
+    const letterButtons = document.querySelectorAll('.letter-btn');
+    const sortSelect = document.getElementById('sortSelect');
+    const relevanceOption = sortSelect.querySelector('option[value="relevance"]');
+    const activeFiltersChips = document.getElementById('activeFiltersChips');
+    const resultsSummary = document.getElementById('resultsSummary');
+
+    function escapeHtml(text) {
+        return String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    // Schede segnaposto durante il caricamento (come Anime): la griglia
+    // conserva l'altezza, così lo scroll a inizio griglia resta stabile
+    // e i conteggi precedenti non restano visibili come se fossero attuali.
+    function renderSkeletonCards() {
+        const skeletonCard = `
+                    <div class="col" aria-hidden="true">
+                        <div class="card h-100 shadow-sm border-0 bg-light">
+                            <div class="placeholder-glow">
+                                <span class="placeholder w-100" style="aspect-ratio: 216 / 326;"></span>
+                            </div>
+                            <div class="card-body text-center placeholder-glow">
+                                <span class="placeholder col-6 mb-2"></span>
+                                <span class="placeholder col-8"></span>
+                            </div>
+                        </div>
+                    </div>`;
+        peopleContainer.innerHTML = skeletonCard.repeat(pageSize);
+        peopleContainer.setAttribute('aria-busy', 'true');
+    }
+
+    // Carica una pagina di persone dal Main Server in JSON via Axios:
+    // ricerca testuale oppure lettera, mai entrambe (come da stato URL).
+    async function loadPeopleData(page) {
+        const request = startRequest();
+        renderSkeletonCards();
+        paginationContainer.classList.remove('d-none');
+        setPaginationDisabled(true, true);
+        resultsSummary.textContent = 'Caricamento dei risultati…';
+
+        const params = { page, size: pageSize, sort: currentSort };
+        if (currentQuery) params.q = currentQuery;
+        else if (currentLetter !== 'ALL') params.letter = currentLetter;
+
+        try {
+            const response = await axios.get('/api/people', { params, signal: request.signal });
+            request.finish();
+            if (!request.isCurrent()) return; // superata: UI alla nuova richiesta
+            peopleContainer.removeAttribute('aria-busy');
+
+            const data = response.data || {};
+            const peopleList = data.content || [];
+            if (peopleList.length > 0) {
+                renderPeopleCards(peopleList);
+            } else {
+                showEmptyState('Nessuna persona trovata per questa ricerca.');
+            }
+            updatePaginationControls(data);
+        } catch (error) {
+            request.finish();
+            // Richiesta annullata perché superata da una più recente: niente UI.
+            if (axios.isCancel(error) && !request.isTimeout()) return;
+            if (!request.isCurrent()) return;
+            console.error('Errore:', error);
+            peopleContainer.removeAttribute('aria-busy');
+            resultsSummary.textContent = '';
+            setPaginationDisabled(true, true);
+            showErrorState(request.isTimeout()
+                ? 'La ricerca sta impiegando troppo tempo. Riprova tra qualche istante.'
+                : 'Errore di comunicazione: verifica che i server siano attivi.');
+        }
+    }
+
+    function renderPeopleCards(peopleList) {
+        peopleContainer.innerHTML = '';
+        peopleList.forEach(person => {
+            const name = person.name || 'Nome Sconosciuto';
+            const personId = person.personMalId ?? person.person_mal_id ?? person.id;
+            const imageUrl = person.imageUrl || person.image_url;
+
+            // Lavoro rappresentativo dal backend: ruolo principale, voce di
+            // un personaggio e anime cliccabile, solo se il dato esiste.
+            let knownForHtml = '';
+            if (person.knownForLabel) {
+                const characterHtml = person.knownForCharacterName
+                    ? `<span class="small text-body-secondary text-center text-truncate-2" title="Voce di ${escapeHtml(person.knownForCharacterName)}">Voce di ${escapeHtml(person.knownForCharacterName)}</span>`
+                    : '';
+                const animeHtml = person.knownForAnimeTitle
+                    ? (person.knownForAnimeId
+                        ? `<a href="/anime/${encodeURIComponent(person.knownForAnimeId)}" class="small text-body-secondary text-decoration-none text-center text-truncate-2" title="${escapeHtml(person.knownForAnimeTitle)}">${escapeHtml(person.knownForAnimeTitle)}</a>`
+                        : `<span class="small text-body-secondary text-center text-truncate-2" title="${escapeHtml(person.knownForAnimeTitle)}">${escapeHtml(person.knownForAnimeTitle)}</span>`)
+                    : '';
+                knownForHtml = `
+                                <div class="d-flex flex-column align-items-center gap-1 mt-2">
+                                    <span class="badge text-bg-secondary">${escapeHtml(person.knownForLabel)}</span>
+                                    ${characterHtml}
+                                    ${animeHtml}
+                                </div>`;
+            }
+
+            const cardHtml = `
+                <div class="col">
+                    <div class="card h-100 shadow-sm border-0 bg-light transition-all hover-shadow">
+                        <a href="/people/${encodeURIComponent(personId)}">
+                            ${window.ImageFallback.isUsableImageUrl(imageUrl)
+                                ? `<img src="${escapeHtml(imageUrl)}" class="card-img-top object-fit-cover w-100" style="aspect-ratio: 216 / 326; object-position: center top;" alt="${escapeHtml(name)}" data-img-icon="bi-person" data-img-label="Nessuna immagine">`
+                                : window.ImageFallback.placeholderHtml('bi-person', 'Nessuna immagine', 'card-img-top w-100', 'aspect-ratio: 216 / 326;')}
+                        </a>
+                        <div class="card-body d-flex flex-column align-items-center justify-content-center">
+                            <a href="/people/${encodeURIComponent(personId)}" class="text-decoration-none text-dark text-center">
+                                <h5 class="card-title fw-bold text-break m-0" title="${escapeHtml(name)}">
+                                    ${escapeHtml(name)}
+                                </h5>
+                            </a>
+                            ${knownForHtml}
+                        </div>
                     </div>
-                {{/if}}
-            </a>
-            <div class="card-body d-flex flex-column align-items-center justify-content-center">
-                <a href="/people/{{#if this.personMalId}}{{this.personMalId}}{{else if this.person_mal_id}}{{this.person_mal_id}}{{else}}{{this.id}}{{/if}}" class="text-decoration-none text-dark text-center">
-                    <h5 class="card-title fw-bold text-break m-0" title="{{this.name}}">
-                        {{this.name}}
-                    </h5>
-                </a>
-                {{!-- Lavoro rappresentativo dal backend: ruolo + anime, solo se il dato esiste --}}
-                {{#if this.knownForLabel}}
-                <div class="d-flex flex-column align-items-center gap-1 mt-2">
-                    <span class="badge text-bg-secondary">{{this.knownForLabel}}</span>
-                    {{#if this.knownForCharacterName}}
-                    <span class="small text-body-secondary text-center text-truncate-2" title="Voce di {{this.knownForCharacterName}}">Voce di {{this.knownForCharacterName}}</span>
-                    {{/if}}
-                    {{#if this.knownForAnimeTitle}}
-                        {{#if this.knownForAnimeId}}
-                    <a href="/anime/{{this.knownForAnimeId}}" class="small text-body-secondary text-decoration-none text-center text-truncate-2" title="{{this.knownForAnimeTitle}}">{{this.knownForAnimeTitle}}</a>
-                        {{else}}
-                    <span class="small text-body-secondary text-center text-truncate-2" title="{{this.knownForAnimeTitle}}">{{this.knownForAnimeTitle}}</span>
-                        {{/if}}
-                    {{/if}}
                 </div>
-                {{/if}}
-            </div>
-        </div>
-    </div>
-    {{else}}
-    <div class="col-12 w-100 text-center py-5">
-        <i aria-hidden="true" class="bi bi-search text-body-secondary display-4"></i>
-        <p class="mt-3 text-body-secondary fw-bold">Nessuna persona trovata per questa ricerca.</p>
-    </div>
-    {{/each}}
-</div>
-
-<div class="paginazione d-flex justify-content-between align-items-center mt-4 pt-4 border-top">
-    {{#if isFirst}}
-    <span class="btn btn-outline-secondary px-4 shadow-sm disabled" aria-disabled="true" tabindex="-1">
-        <i aria-hidden="true" class="bi bi-arrow-left me-2"></i>Precedente
-    </span>
-    {{else}}
-    <a href="{{prevPageUrl}}" class="btn btn-outline-secondary px-4 shadow-sm" aria-disabled="false">
-        <i aria-hidden="true" class="bi bi-arrow-left me-2"></i>Precedente
-    </a>
-    {{/if}}
-    <span class="fw-bold text-body-secondary bg-white px-3 py-2 rounded shadow-sm border indicatore-pagina">
-        Pagina {{currentPage}} di {{totalPages}}
-    </span>
-    {{#if isLast}}
-    <span class="btn btn-outline-primary px-4 shadow-sm disabled" aria-disabled="true" tabindex="-1">
-        Successivo<i aria-hidden="true" class="bi bi-arrow-right ms-2"></i>
-    </span>
-    {{else}}
-    <a href="{{nextPageUrl}}" class="btn btn-outline-primary px-4 shadow-sm" aria-disabled="false">
-        Successivo<i aria-hidden="true" class="bi bi-arrow-right ms-2"></i>
-    </a>
-    {{/if}}
-</div>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            // Lettera da evidenziare dal backend: vuota con ricerca attiva,
-            // così "Tutti" è evidenziato solo senza lettera e senza ricerca
-            const activeLetter = "{{activeLetterForUi}}";
-
-            // Allinea il selettore di ordinamento e ricarica la lista al cambio
-            const sortSelect = document.getElementById('sortSelect');
-            sortSelect.value = "{{currentSort}}" || "name-asc";
-            sortSelect.addEventListener('change', () => {
-                document.getElementById('peopleForm').submit();
-            });
-
-            // Colora di blu solo il bottone corrispondente
-            const letterButtons = document.querySelectorAll('.letter-btn');
-            letterButtons.forEach(btn => {
-                if (btn.getAttribute('data-letter') === activeLetter) {
-                    btn.style.setProperty('color', '#0d6efd', 'important');
-                    btn.setAttribute('aria-current', 'true');
-                } else {
-                    btn.style.removeProperty('color'); // Resetta gli altri
-                    btn.removeAttribute('aria-current');
-                }
-            });
+            `;
+            peopleContainer.innerHTML += cardHtml;
         });
-    </script>
+    }
 
-    <style>
-        .hover-shadow:hover {
+    // Evidenzia solo la lettera attiva (blu e grassetto); con ricerca attiva
+    // nessuna lettera è evidenziata, "Tutti" solo senza lettera né ricerca.
+    function setActiveLetterButton(activeLetter) {
+        letterButtons.forEach(btn => {
+            if (activeLetter && btn.getAttribute('data-letter') === activeLetter) {
+                btn.style.setProperty('color', '#0d6efd', 'important');
+                btn.classList.add('fw-bold');
+                btn.setAttribute('aria-current', 'true');
+            } else {
+                btn.style.removeProperty('color');
+                btn.classList.remove('fw-bold');
+                btn.removeAttribute('aria-current');
+            }
+        });
+    }
+
+    // Stato disabilitato visivamente coerente: un pulsante disabilitato
+    // non resta blu (outline-primary), diventa grigio (outline-secondary).
+    function setPaginationDisabled(isFirst, isLast) {
+        prevPageBtn.disabled = isFirst;
+        prevPageBtn.setAttribute('aria-disabled', String(isFirst));
+        nextPageBtn.disabled = isLast;
+        nextPageBtn.setAttribute('aria-disabled', String(isLast));
+        nextPageBtn.classList.toggle('btn-outline-primary', !isLast);
+        nextPageBtn.classList.toggle('btn-outline-secondary', isLast);
+    }
+
+    function updatePaginationControls(pageMetaData) {
+        const totalElements = pageMetaData.totalElements ?? (pageMetaData.content ? pageMetaData.content.length : 0);
+        const totalPages = Math.max(pageMetaData.totalPages ?? 1, 1);
+        currentPageNum.innerText = currentPage + 1;
+        totalPagesNum.innerText = totalPages;
+        resultsSummary.textContent = `${totalElements} ${totalElements === 1 ? 'risultato' : 'risultati'} — Pagina ${currentPage + 1} di ${totalPages}`;
+        setPaginationDisabled(pageMetaData.first !== false, pageMetaData.last !== false);
+    }
+
+    // Al cambio pagina si torna all'inizio della griglia, come in Anime.
+    function scrollToGridTop() {
+        peopleContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // Stato della vista nell'URL, come in Anime e Personaggi: ricerca oppure
+    // lettera, ordinamento (omesso se predefinito) e pagina (omessa se 0).
+    function syncUrl() {
+        const params = new URLSearchParams();
+        if (currentQuery) params.set('q', currentQuery);
+        else if (currentLetter !== 'ALL') params.set('letter', currentLetter);
+        if (currentSort && currentSort !== 'name-asc') params.set('sort', currentSort);
+        if (currentPage > 0) params.set('page', currentPage);
+        const url = params.toString() ? `/people?${params}` : '/people';
+        if (url !== window.location.pathname + window.location.search) {
+            window.history.pushState({}, '', url);
+        }
+    }
+
+    function readViewFromUrl() {
+        const params = new URLSearchParams(window.location.search);
+        const q = (params.get('q') || '').trim();
+        const rawLetter = (params.get('letter') || '').toUpperCase();
+        const letter = (!q && /^([A-Z]|#)$/.test(rawLetter)) ? rawLetter : 'ALL';
+        const page = Math.max(parseInt(params.get('page'), 10) || 0, 0);
+        const rawSort = params.get('sort') || '';
+        let sort = ['relevance', 'name-asc', 'name-desc', 'favorites-desc'].includes(rawSort) ? rawSort : (q ? 'relevance' : 'name-asc');
+        // La rilevanza senza ricerca non ha senso: si torna al nome A-Z.
+        if (sort === 'relevance' && !q) sort = 'name-asc';
+        return { q, letter, page, sort };
+    }
+
+    // Ridisegna controlli, chip, titolo e lista dallo stato in URL:
+    // usato a caricamento e a Indietro/Avanti (popstate).
+    function renderView() {
+        const view = readViewFromUrl();
+        currentQuery = view.q;
+        currentLetter = view.letter;
+        currentPage = view.page;
+        currentSort = view.sort;
+        sortSelect.value = currentSort;
+        relevanceOption.disabled = !view.q;
+        searchInput.value = view.q;
+        setActiveLetterButton(view.q ? null : view.letter);
+        renderActiveFilterChips();
+        document.title = view.q
+            ? `Persone · ricerca "${view.q}" · Anime Hub Gateway`
+            : 'Persone · Anime Hub Gateway';
+        loadPeopleData(currentPage);
+    }
+
+    // Chip del criterio attivo (ricerca oppure lettera), rimovibile con la x.
+    // Senza criteri il contenitore resta nascosto, senza spazio vuoto.
+    function renderActiveFilterChips() {
+        let chip = null;
+        if (currentQuery) chip = { type: 'q', label: `Ricerca: "${currentQuery}"` };
+        else if (currentLetter !== 'ALL') chip = { type: 'letter', label: `Iniziale: ${currentLetter}` };
+
+        activeFiltersChips.innerHTML = chip ? `
+            <span class="badge rounded-pill text-bg-primary d-inline-flex align-items-center gap-1 py-2 px-3" data-bs-theme="dark">
+                ${escapeHtml(chip.label)}
+                <button type="button" class="btn-close" style="font-size: 0.6rem;"
+                    data-chip-type="${chip.type}" aria-label="Rimuovi filtro ${escapeHtml(chip.label)}"></button>
+            </span>` : '';
+        activeFiltersChips.classList.toggle('d-none', !chip);
+        activeFiltersChips.classList.toggle('d-flex', Boolean(chip));
+    }
+
+    activeFiltersChips.addEventListener('click', (e) => {
+        if (!e.target.closest('[data-chip-type]')) return;
+        currentQuery = '';
+        currentLetter = 'ALL';
+        searchInput.value = '';
+        // Rimozione chip: conserva un ordinamento valido senza ricerca.
+        if (currentSort === 'relevance') currentSort = 'name-asc';
+        sortSelect.value = currentSort;
+        relevanceOption.disabled = true;
+        setActiveLetterButton('ALL');
+        renderActiveFilterChips();
+        document.title = 'Persone · Anime Hub Gateway';
+        currentPage = 0;
+        syncUrl();
+        loadPeopleData(0);
+    });
+
+    function showEmptyState(message) {
+        peopleContainer.innerHTML = `
+            <div class="col-12 w-100 text-center py-5">
+                <i aria-hidden="true" class="bi bi-search text-body-secondary display-4"></i>
+                <p class="mt-3 text-body-secondary fw-bold">${escapeHtml(message)}</p>
+            </div>`;
+    }
+
+    function showErrorState(message) {
+        peopleContainer.innerHTML = `
+            <div class="col-12 w-100 text-center py-5">
+                <i aria-hidden="true" class="bi bi-x-circle text-danger display-4"></i>
+                <p class="mt-3 text-danger fw-bold">${escapeHtml(message)}</p>
+            </div>`;
+    }
+
+    // LETTERE: sostituiscono l'eventuale ricerca e conservano un
+    // ordinamento valido (la rilevanza senza ricerca torna a nome A-Z).
+    letterButtons.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault(); // href="#" aggiungerebbe una voce inutile alla cronologia
+            const letter = btn.getAttribute('data-letter');
+            currentQuery = '';
+            currentLetter = letter;
+            searchInput.value = '';
+            if (currentSort === 'relevance') currentSort = 'name-asc';
+            sortSelect.value = currentSort;
+            relevanceOption.disabled = true;
+            setActiveLetterButton(letter);
+            renderActiveFilterChips();
+            document.title = 'Persone · Anime Hub Gateway';
+            currentPage = 0;
+            syncUrl();
+            loadPeopleData(currentPage);
+        });
+    });
+
+    // RICERCA TESTUALE: form intercettato con preventDefault, nessuna
+    // ricarica; azzera la lettera e imposta la rilevanza, come nelle
+    // altre liste. Ricerca vuota: torna all'elenco completo.
+    peopleForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const query = searchInput.value.trim();
+        currentQuery = query;
+        currentLetter = 'ALL';
+        currentSort = query ? 'relevance' : 'name-asc';
+        sortSelect.value = currentSort;
+        relevanceOption.disabled = !query;
+        setActiveLetterButton(query ? null : 'ALL');
+        renderActiveFilterChips();
+        document.title = query
+            ? `Persone · ricerca "${query}" · Anime Hub Gateway`
+            : 'Persone · Anime Hub Gateway';
+        currentPage = 0;
+        syncUrl();
+        loadPeopleData(currentPage);
+    });
+
+    // ORDINAMENTO: aggiorna URL e cronologia come gli altri criteri;
+    // la rilevanza è selezionabile solo con una ricerca attiva.
+    sortSelect.addEventListener('change', () => {
+        if (sortSelect.value === 'relevance' && !currentQuery) {
+            sortSelect.value = 'name-asc';
+        }
+        currentSort = sortSelect.value;
+        currentPage = 0;
+        syncUrl();
+        loadPeopleData(currentPage);
+    });
+
+    prevPageBtn.addEventListener('click', () => {
+        if (currentPage > 0 && !prevPageBtn.disabled) {
+            currentPage--;
+            syncUrl();
+            loadPeopleData(currentPage);
+            scrollToGridTop();
+        }
+    });
+
+    nextPageBtn.addEventListener('click', () => {
+        if (!nextPageBtn.disabled) {
+            currentPage++;
+            syncUrl();
+            loadPeopleData(currentPage);
+            scrollToGridTop();
+        }
+    });
+
+    window.addEventListener('popstate', renderView);
+
+    document.addEventListener('DOMContentLoaded', renderView);
+</script>
+
+<style>
+    .hover-shadow:hover {
         transform: translateY(-4px);
         box-shadow: 0 .5rem 1.5rem rgba(0,0,0,.08)!important;
         transition: all 0.25s ease-in-out;
-        }
-
-        .lettera-ombra {
+    }
+    .transition-all {
+        transition: all 0.25s ease-in-out;
+    }
+    .lettera-ombra {
         color: #6c757d !important;
-        }
-
-        .lettera-ombra:hover {
+    }
+    .lettera-ombra:hover {
         color: #212529 !important;
-        }
-        .text-truncate-2 {
+    }
+    .text-truncate-2 {
         display: -webkit-box;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
-        }
-
-    </style>
+    }
+</style>

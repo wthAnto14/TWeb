@@ -31,6 +31,7 @@ const swaggerDocument = {
     paths: {
         '/api/anime': { get: { summary: 'Recupera la lista degli anime', responses: { '200': { description: 'Successo' } } } },
         '/api/characters': { get: { summary: 'Recupera la lista dei personaggi', responses: { '200': { description: 'Successo' } } } },
+        '/api/people': { get: { summary: 'Recupera la lista paginata delle persone (ricerca q oppure lettera, ordinamento, pagina)', responses: { '200': { description: 'Successo' }, '400': { description: 'Parametri non validi' }, '404': { description: 'Risorsa non trovata' }, '500': { description: 'Errore del backend' }, '504': { description: 'Timeout del backend' } } } },
         '/api/profiles': { get: { summary: 'Recupera i profili utente', responses: { '200': { description: 'Successo' } } } }
     }
 };
