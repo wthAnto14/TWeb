@@ -135,33 +135,34 @@ I nomi dei file sono cercati senza distinguere maiuscole/minuscole (es. `Details
 | `Person_details.csv` | `person_details` | chiave `person_mal_id` |
 | `Person_anime_works.csv` | `person_anime_works` e/o `person_voice_works` | vedi assunzioni sotto |
 | `Person_alternate_names.csv` | `person_alternate_names` | colonne `person_mal_id`, `alt_name` |
+| `Profiles.csv` | `profiles` | chiave `username`, entità JPA `UserProfile`; vedi assunzioni sotto |
 
-**MongoDB** (`import-mongodb.js`): i documenti conservano tutte le colonne del CSV con il nome originale; solo i campi numerici letti dai controller (es. `anime_id`, `rating`, `days_watched`, `mean_score`) vengono convertiti in numeri.
+**MongoDB** (`import-mongodb.js`): i documenti conservano tutte le colonne del CSV con il nome originale; solo i campi numerici letti dai controller (es. `anime_id`, `rating`, `recommended_anime_id`) vengono convertiti in numeri.
 
 | File CSV | Collezione | Note |
 |---|---|---|
-| `Profiles.csv` | `profiles` | vedi nota sotto |
 | `Ratings.csv` | `ratings` | modello `models/Rating.js` |
 | `Favs.csv` | `favs` | modello `models/Fav.js` |
-| `Recommendations.csv` | `recommendations` | nessun modello/route nel codice: import grezzo, vedi nota |
-| `Stats.csv` | `stats` | nessun modello/route nel codice: import grezzo, vedi nota |
+| `Recommendations.csv` | `recommendations` | modello `Recommendation`, route `GET /api/recommendations` sul server MongoDB (proxy anche sul Main Server) |
+| `Stats.csv` | `stats` | modello `Stats`, route `GET /api/stats/{username}` sul server MongoDB (proxy anche sul Main Server); incluse anche in `GET /api/users/{username}` |
 
 ### Assunzioni su nomi e intestazioni dei CSV
 
-Gli schemi non sono inventati: tabelle e colonne PostgreSQL derivano dalle entità JPA (`AnimeDetails`, `AnimeCharacter`, `Person`) e dalle query native dei repository; le collezioni MongoDB dai modelli Mongoose esistenti. Restano queste assunzioni sui file, gestite dagli script in modo tollerante:
+Gli schemi non sono inventati: tabelle e colonne PostgreSQL derivano dalle entità JPA (`AnimeDetails`, `AnimeCharacter`, `Person`, `UserProfile`) e dalle query native dei repository; le collezioni MongoDB dai modelli Mongoose esistenti (`Fav`, `Rating`, `Recommendation`, `Stats`). Restano queste assunzioni sui file, gestite dagli script in modo tollerante:
 
 * **Intestazioni:** confronto senza maiuscole/minuscole e spazi. Per le chiavi sono accettati alias comuni: `mal_id` / `anime_mal_id` / `anime_id` per gli anime, `character_mal_id` / `character_id` per i personaggi, `person_mal_id` / `person_id` per le persone; `image` in alternativa a `image_url` e viceversa dove il codice usa l'altro nome. Le colonne CSV non usate dall'applicazione vengono ignorate; quelle mancanti non obbligatorie diventano `NULL` (PostgreSQL) o restano assenti (MongoDB). Valori vuoti e segnaposto `null`/`nan` diventano `NULL`/`null`.
 * **`Person_anime_works.csv`:** le regole elencano un solo CSV, ma il codice usa due tabelle: `person_anime_works` (staff, colonna `position`) e `person_voice_works` (doppiaggio: `character_mal_id`, `role`, `language`). Lo script popola ciascuna tabella solo se il CSV contiene le colonne corrispondenti e avvisa se una delle due resta vuota; se mancano entrambe, si ferma con errore.
-* **`Profiles.csv`:** le regole lo elencano tra i CSV statici di PostgreSQL, ma nel codice non esiste un'entità JPA per i profili, mentre il server MongoDB li legge dalla collezione `profiles` (modello `models/Profile.js`). Per non creare una tabella PostgreSQL inutilizzata inventando uno schema, `Profiles.csv` viene importato in MongoDB, dove l'applicazione lo usa davvero.
-* **`Recommendations.csv` e `Stats.csv`:** non hanno né modello Mongoose né route che li leggano (le statistiche del profilo sono oggi una lista vuota nel controller). Vengono comunque importati nelle collezioni `recommendations` e `stats` con tutti i campi del CSV, così il meccanismo è completo e riproducibile; finché non esisteranno modello e route, l'applicazione non li mostrerà.
-* **Tipi:** in PostgreSQL le chiavi sono `BIGINT`, `favorites` è `INTEGER`, tutto il resto `TEXT` (come i tipi `Long`/`Integer`/`String` delle entità); nessuna chiave esterna, perché il dataset contiene riferimenti non risolti e le query sono scritte per tollerarli (`LEFT JOIN`).
+* **`Profiles.csv`:** dataset statico, quindi sta in PostgreSQL (tabella `profiles`, entità JPA `UserProfile`, chiave primaria `username`, `days_watched` e `mean_score` come `DOUBLE PRECISION`). Il Main Server aggrega il profilo da Spring Boot con preferiti e statistiche da MongoDB.
+* **`Recommendations.csv` e `Stats.csv`:** dataset dinamici in MongoDB, con modelli Mongoose `Recommendation` e `Stats` (campi noti dichiarati, schema `strict: false` per conservare tutte le colonne del CSV) e route dedicate sul server MongoDB, esposte anche dal Main Server.
+* **Tipi:** in PostgreSQL le chiavi numeriche sono `BIGINT`, `favorites` è `INTEGER`, `days_watched` e `mean_score` sono `DOUBLE PRECISION`, tutto il resto `TEXT` (come i tipi `Long`/`Integer`/`Double`/`String` delle entità); nessuna chiave esterna, perché il dataset contiene riferimenti non risolti e le query sono scritte per tollerarli (`LEFT JOIN`).
 
 ### Verifica rapida del popolamento
 
 ```bash
 psql -U postgres -d tweb_anime_DB -c 'SELECT count(*) FROM anime_details;'
 psql -U postgres -d tweb_anime_DB -c 'SELECT count(*) FROM characters;'
-mongosh tweb_anime_db --eval 'db.profiles.countDocuments(); db.ratings.countDocuments();'
+psql -U postgres -d tweb_anime_DB -c 'SELECT count(*) FROM profiles;'
+mongosh tweb_anime_db --eval 'db.favs.countDocuments(); db.ratings.countDocuments(); db.recommendations.countDocuments(); db.stats.countDocuments();'
 ```
 
 ---

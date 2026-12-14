@@ -13,7 +13,7 @@
  * localhost:5432, database tweb_anime_DB, utente postgres.
  *
  * Tabelle e colonne NON sono inventate: derivano dalle entita' JPA
- * (AnimeDetails, AnimeCharacter, Person) e dalle query native dei
+ * (AnimeDetails, AnimeCharacter, Person, UserProfile) e dalle query native dei
  * repository (character_anime_works, character_nicknames,
  * person_anime_works, person_voice_works, person_alternate_names).
  * Le colonne CSV in piu' vengono ignorate; quelle mancanti non
@@ -36,6 +36,7 @@ const {
     hasAnyHeader,
     cleanText,
     toIntegerOrNull,
+    toNumberOrNull,
     parseCliArgs,
     requireCsvDir
 } = require('./lib/csv');
@@ -44,8 +45,8 @@ const BATCH_SIZE = 500;
 
 /**
  * Definizione di una colonna di destinazione.
- * type: 'bigint' | 'integer' | 'text' (dai tipi Java dell'entita':
- * Long -> BIGINT, Integer -> INTEGER, String -> TEXT).
+ * type: 'bigint' | 'integer' | 'double' | 'text' (dai tipi Java dell'entita':
+ * Long -> BIGINT, Integer -> INTEGER, Double -> DOUBLE PRECISION, String -> TEXT).
  * aliases: intestazioni CSV accettate, in ordine di preferenza.
  * required: se true, le righe senza valore valido vengono saltate e contate.
  */
@@ -260,6 +261,36 @@ const DATASETS = [
                 { name: 'alt_name', type: 'text', required: true, aliases: ['alt_name', 'alternate_name', 'alternative_name', 'name'] }
             ]
         }]
+    },
+    {
+        // Profiles.csv e un dataset statico: sta in PostgreSQL, servito
+        // dall'entita JPA UserProfile (tabella profiles), come previsto
+        // dalle regole del corso. Preferiti e statistiche restano in MongoDB.
+        key: 'profiles',
+        label: 'Profiles (profili utente statici)',
+        files: ['Profiles.csv', 'Profile.csv'],
+        targets: [{
+            table: 'profiles',
+            primaryKey: 'username',
+            ddl: `CREATE TABLE IF NOT EXISTS profiles (
+                username TEXT PRIMARY KEY,
+                joined TEXT,
+                location TEXT,
+                gender TEXT,
+                birthday TEXT,
+                days_watched DOUBLE PRECISION,
+                mean_score DOUBLE PRECISION
+            )`,
+            columns: [
+                { name: 'username', type: 'text', required: true, aliases: ['username'] },
+                { name: 'joined', type: 'text', aliases: ['joined'] },
+                { name: 'location', type: 'text', aliases: ['location'] },
+                { name: 'gender', type: 'text', aliases: ['gender'] },
+                { name: 'birthday', type: 'text', aliases: ['birthday'] },
+                { name: 'days_watched', type: 'double', aliases: ['days_watched', 'watching'] },
+                { name: 'mean_score', type: 'double', aliases: ['mean_score', 'score'] }
+            ]
+        }]
     }
 ];
 
@@ -273,6 +304,9 @@ const DATASETS = [
 function convertValue(column, rawValue) {
     if (column.type === 'bigint' || column.type === 'integer') {
         return toIntegerOrNull(rawValue);
+    }
+    if (column.type === 'double') {
+        return toNumberOrNull(rawValue);
     }
     return cleanText(rawValue);
 }

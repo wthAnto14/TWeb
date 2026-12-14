@@ -78,7 +78,7 @@ const PAGE_SIZE = 12;
  *         last: { type: boolean, example: false }
  *     Profilo:
  *       type: object
- *       description: 'Documento profilo MongoDB; lo schema Mongoose non e rigido, possono esserci altri campi del dataset'
+ *       description: 'Profilo utente statico servito da PostgreSQL via Spring Boot (entita JPA UserProfile, tabella profiles)'
  *       additionalProperties: true
  *       properties:
  *         username: { type: string, example: utente_esempio }
@@ -942,6 +942,12 @@ router.get('/characters/:id', async (req, res) => {
  *         description: Pagina di persone (content, totalElements, totalPages, number, first, last)
  *       400:
  *         description: Parametri non validi (pagina, dimensione, ordinamento, lettera, q con letter)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Errore'
+ *             example:
+ *               error: 'Parametro page non valido: intero maggiore o uguale a 0.'
  *       404:
  *         description: Risorsa non trovata nel backend
  *       500:
