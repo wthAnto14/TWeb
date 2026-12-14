@@ -49,11 +49,11 @@
         <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="Z">Z</a>
     </div>
 
-    <!-- Ordinamento dichiarato e cambiabile (predefinito: titolo A-Z, con ricerca: rilevanza) -->
+    <!-- Ordinamento dichiarato e cambiabile (predefinito: titolo A-Z; rilevanza solo con ricerca, altrimenti disabilitata) -->
     <div class="d-flex align-items-center gap-2">
         <label for="sortSelect" class="fw-bold text-body-secondary">Ordine:</label>
         <select id="sortSelect" class="form-select shadow-sm" aria-label="Ordinamento degli anime">
-            <option value="relevance">Rilevanza</option>
+            <option value="relevance" disabled>Rilevanza</option>
             <option value="title-asc" selected>Titolo A–Z</option>
             <option value="title-desc">Titolo Z–A</option>
             <option value="year-desc">Anno: più recenti</option>
@@ -192,6 +192,7 @@
         const letterButtons = document.querySelectorAll('.letter-btn');
         const activeFiltersBadge = document.getElementById('activeFiltersBadge');
         const sortSelect = document.getElementById('sortSelect');
+        const relevanceOption = sortSelect.querySelector('option[value="relevance"]');
         const activeFiltersChips = document.getElementById('activeFiltersChips');
         const resultsSummary = document.getElementById('resultsSummary');
         const totalPagesNum = document.getElementById('totalPagesNum');
@@ -487,6 +488,8 @@
             });
             searchInput.value = view.q;
             sortSelect.value = view.sort;
+            // Come in Persone: rilevanza disabilitata senza ricerca attiva
+            relevanceOption.disabled = !view.q;
             hideAdult = view.adult === 'hide';
             hideAdultSwitch.checked = hideAdult;
             // "Tutti" è evidenziato solo senza ricerca, lettera e filtri avanzati
@@ -534,9 +537,28 @@
             });
         });
 
+        /**
+         * Normalizza l'URL se dichiara la rilevanza senza ricerca: la
+         * rilevanza ha senso solo con un testo cercato, quindi il
+         * parametro sort viene tolto e resta il predefinito titolo A-Z
+         * gia' applicato a selettore e risultati. replaceState corregge
+         * la voce corrente senza aggiungerne una nuova: Indietro/Avanti
+         * conservano la loro pila, ma nessuna voce resta incoerente.
+         * @param {object} view - Vista letta dall'URL.
+         */
+        function normalizeRelevanceUrl(view) {
+            const params = new URLSearchParams(window.location.search);
+            if (!view.q && params.get('sort') === 'relevance') {
+                params.delete('sort');
+                const query = params.toString();
+                window.history.replaceState({}, '', window.location.pathname + (query ? `?${query}` : ''));
+            }
+        }
+
         // Ridisegna la pagina in base all'URL corrente
         function renderView() {
             const view = readViewFromUrl();
+            normalizeRelevanceUrl(view);
             syncControlsToView(view);
             currentPage = view.page;
             loadAnimeData(currentPage);
@@ -545,8 +567,12 @@
         // Porta l'utente su una nuova vista: aggiunge una voce alla cronologia
         // (solo se l'URL cambia davvero) e ridisegna la pagina
         function navigateTo(params) {
+            // La rilevanza senza ricerca non entra mai nell'URL:
+            // senza q si omette sort e vale il predefinito titolo A-Z
+            const nextParams = (params.sort === 'relevance' && !params.q)
+                ? { ...params, sort: '' } : params;
             const url = new URL('/', window.location.origin);
-            Object.entries(params).forEach(([key, value]) => {
+            Object.entries(nextParams).forEach(([key, value]) => {
                 if (value) url.searchParams.set(key, value);
             });
             if (url.href !== window.location.href) window.history.pushState({}, '', url);
@@ -619,9 +645,16 @@
             navigateTo({ q: view.q, letter: view.letter, genres: genres.join(','), lang: langs.join(','), sort: view.sort, adult: view.adult });
         }
 
-        // Cambio ordinamento: mantiene lettera, ricerca e filtri attivi
+        // Cambio ordinamento: mantiene lettera, ricerca e filtri attivi.
+        // La rilevanza e' disabilitata senza ricerca; se arrivasse
+        // comunque (es. da tastiera o script), si ripristina
+        // l'ordinamento precedente senza toccare URL e cronologia.
         sortSelect.addEventListener('change', () => {
             const view = readViewFromUrl();
+            if (sortSelect.value === 'relevance' && !view.q) {
+                sortSelect.value = view.sort;
+                return;
+            }
             navigateTo({ q: view.q, letter: view.letter, genres: view.genres, lang: view.lang, sort: sortSelect.value, adult: view.adult });
         });
 
