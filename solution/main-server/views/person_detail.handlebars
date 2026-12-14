@@ -1,3 +1,5 @@
+<!-- Stili specifici di questa pagina: file esterno, caricato dopo comune.css del layout -->
+<link rel="stylesheet" href="/css/dettaglio-persona.css">
 <div class="container my-4">
     <div class="d-flex justify-content-start mb-4">
         <a href="javascript:history.back()" class="btn btn-outline-secondary rounded-pill shadow-sm">
@@ -10,11 +12,11 @@
             <div class="row">
                 <div class="col-md-3 text-center mb-3 mb-md-0">
                     {{#if person.imageUrl}}
-                        <img src="{{person.imageUrl}}" alt="{{person.name}}" class="img-fluid rounded shadow-sm d-block mx-auto" style="width: 100%; max-width: 232px; aspect-ratio: 216 / 326; object-fit: cover; object-position: center top;" data-img-icon="bi-person" data-img-label="Nessuna immagine">
+                        <img src="{{person.imageUrl}}" alt="{{person.name}}" class="img-fluid rounded shadow-sm d-block mx-auto ritratto-persona-grande" data-img-icon="bi-person" data-img-label="Nessuna immagine">
                     {{else if person.image_url}}
-                        <img src="{{person.image_url}}" alt="{{person.name}}" class="img-fluid rounded shadow-sm d-block mx-auto" style="width: 100%; max-width: 232px; aspect-ratio: 216 / 326; object-fit: cover; object-position: center top;" data-img-icon="bi-person" data-img-label="Nessuna immagine">
+                        <img src="{{person.image_url}}" alt="{{person.name}}" class="img-fluid rounded shadow-sm d-block mx-auto ritratto-persona-grande" data-img-icon="bi-person" data-img-label="Nessuna immagine">
                     {{else}}
-                        <div class="img-placeholder rounded shadow-sm mx-auto" style="width: 100%; max-width: 232px; aspect-ratio: 216 / 326;" role="img" aria-label="Nessuna immagine disponibile">
+                        <div class="img-placeholder rounded shadow-sm mx-auto segnaposto-persona-grande" role="img" aria-label="Nessuna immagine disponibile">
                             <i aria-hidden="true" class="bi bi-person" aria-hidden="true"></i>
                             <span class="img-placeholder-label">Nessuna immagine</span>
                         </div>
@@ -83,7 +85,7 @@
             {{#if voiceRoles.length}}
             <div data-long-list data-long-list-page-size="24">
                 <div class="d-flex flex-wrap gap-2 mb-3 d-none" data-long-list-controls>
-                    <div class="input-group input-group-sm flex-grow-1" style="min-width: 200px;">
+                    <div class="input-group input-group-sm flex-grow-1 campo-ricerca-lista">
                         <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
                         <input type="search" class="form-control" placeholder="Cerca personaggio o anime…" data-long-list-search aria-label="Cerca personaggio o anime…">
                     </div>
@@ -103,9 +105,9 @@
                                 <div class="row g-0 align-items-center p-2">
                                     <div class="col-3 text-center">
                                         {{#if this.character_image}}
-                                            <img src="{{this.character_image}}" alt="{{this.character_name}}" class="img-fluid rounded" style="width: 60px; aspect-ratio: 216 / 326; object-fit: cover; object-position: center top;" data-img-icon="bi-person">
+                                            <img src="{{this.character_image}}" alt="{{this.character_name}}" class="img-fluid rounded miniatura-personaggio" data-img-icon="bi-person">
                                         {{else}}
-                                            <div class="img-placeholder rounded mx-auto" style="width: 60px; aspect-ratio: 216 / 326;" role="img" aria-label="Nessuna immagine disponibile">
+                                            <div class="img-placeholder rounded mx-auto segnaposto-miniatura-personaggio" role="img" aria-label="Nessuna immagine disponibile">
                                                 <i class="bi bi-person" aria-hidden="true"></i>
                                             </div>
                                         {{/if}}
@@ -154,7 +156,7 @@
             {{#if staffRoles.length}}
             <div data-long-list data-long-list-page-size="24">
                 <div class="d-flex flex-wrap gap-2 mb-3 d-none" data-long-list-controls>
-                    <div class="input-group input-group-sm flex-grow-1" style="min-width: 200px;">
+                    <div class="input-group input-group-sm flex-grow-1 campo-ricerca-lista">
                         <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
                         <input type="search" class="form-control" placeholder="Cerca anime o posizione…" data-long-list-search aria-label="Cerca anime o posizione…">
                     </div>

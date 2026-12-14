@@ -1,3 +1,5 @@
+<!-- Stili specifici di questa pagina: file esterno, caricato dopo comune.css del layout -->
+<link rel="stylesheet" href="/css/dettaglio-personaggio.css">
 <div class="d-flex justify-content-start mb-4 mt-4">
     <a href="javascript:history.back()" class="btn btn-outline-secondary rounded-pill shadow-sm">
         <i aria-hidden="true" class="bi bi-arrow-left me-2"></i>Torna indietro
@@ -7,10 +9,10 @@
 <!-- Header Personaggio -->
 <div class="row align-items-center justify-content-center g-3 mb-4 bg-white p-4 rounded shadow-sm border position-relative overflow-hidden">
     <!-- Sfondo decorativo sfocato -->
-    <div class="position-absolute top-0 start-0 w-100 h-100 opacity-25" data-bg-image="{{character.image}}" style="background-size: cover; background-position: center; filter: blur(20px); z-index: 0;"></div>
+    <div class="position-absolute top-0 start-0 w-100 h-100 opacity-25 sfondo-sfocato-personaggio" data-bg-image="{{character.image}}"></div>
 
     <div class="col-12 col-sm-auto text-center position-relative z-1">
-        <img src="{{character.image}}" alt="{{character.name}}" class="rounded shadow border border-3 border-white object-fit-cover" style="width: 150px; aspect-ratio: 3 / 4; object-position: center top;" data-img-icon="bi-person" data-img-label="Nessuna immagine">
+        <img src="{{character.image}}" alt="{{character.name}}" class="rounded shadow border border-3 border-white object-fit-cover foto-personaggio-grande" data-img-icon="bi-person" data-img-label="Nessuna immagine">
     </div>
 
     <div class="col-12 col-sm position-relative z-1 text-center text-sm-start">
@@ -63,7 +65,7 @@
             </div>
             <div class="card-body p-4 bg-light">
                 {{#if character.about}}
-                    <p class="text-dark mb-0 lh-lg" style="white-space: pre-line;">{{character.about}}</p>
+                    <p class="text-dark mb-0 lh-lg testo-con-a-capo">{{character.about}}</p>
                 {{else}}
                     <div class="text-center py-4 bg-white rounded border border-dashed">
                         <i aria-hidden="true" class="bi bi-journal-x text-body-secondary display-6"></i>
@@ -103,7 +105,7 @@
                         {{#if appearances.length}}
                         <div data-long-list data-long-list-page-size="24">
                             <div class="d-flex flex-wrap gap-2 mb-3 d-none" data-long-list-controls>
-                            <div class="input-group input-group-sm flex-grow-1" style="min-width: 200px;">
+                            <div class="input-group input-group-sm flex-grow-1 campo-ricerca-lista">
                                 <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
                                 <input type="search" class="form-control" placeholder="Cerca anime…" data-long-list-search aria-label="Cerca anime…">
                             </div>
@@ -119,10 +121,10 @@
                                         <a href="/anime/{{this.anime_id}}" class="text-decoration-none">
                                             <div class="card h-100 border border-0 shadow-sm text-center p-3 hover-shadow bg-white rounded transition-all d-flex flex-column justify-content-between">
                                                 {{#if this.image_url}}
-                                                    <img src="{{this.image_url}}" alt="{{this.title}}" class="rounded mb-2 mx-auto object-fit-cover shadow-sm" style="width: 80px; height: 110px; object-position: center;" data-img-icon="bi-film">
+                                                    <img src="{{this.image_url}}" alt="{{this.title}}" class="rounded mb-2 mx-auto object-fit-cover shadow-sm miniatura-anime" data-img-icon="bi-film">
                                                 {{else}}
                                                     <div class="d-flex justify-content-center mb-3">
-                                                        <div class="rounded-circle bg-primary-subtle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                                                        <div class="rounded-circle bg-primary-subtle d-flex align-items-center justify-content-center segnaposto-tondo-60">
                                                             <i aria-hidden="true" class="bi bi-film fs-3 text-primary"></i>
                                                         </div>
                                                     </div>
@@ -159,7 +161,7 @@
                         {{#if voiceActors.length}}
                         <div data-long-list data-long-list-page-size="24">
                             <div class="d-flex flex-wrap gap-2 mb-3 d-none" data-long-list-controls>
-                            <div class="input-group input-group-sm flex-grow-1" style="min-width: 200px;">
+                            <div class="input-group input-group-sm flex-grow-1 campo-ricerca-lista">
                                 <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
                                 <input type="search" class="form-control" placeholder="Cerca doppiatore…" data-long-list-search aria-label="Cerca doppiatore…">
                             </div>
@@ -179,9 +181,9 @@
                                             <div class="card h-100 text-center border-0 bg-white shadow-sm d-flex flex-column justify-content-between p-3 rounded hover-shadow transition-all">
                                                 <div class="d-flex flex-column align-items-center">
                                                     {{#if this.image_url}}
-                                                        <img src="{{this.image_url}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: cover; object-position: center top;" data-img-icon="bi-person">
+                                                        <img src="{{this.image_url}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm foto-tonda-65" data-img-icon="bi-person">
                                                     {{else}}
-                                                        <div class="rounded-circle bg-secondary-subtle d-flex align-items-center justify-content-center mb-2 shadow-sm" style="width: 65px; height: 65px;">
+                                                        <div class="rounded-circle bg-secondary-subtle d-flex align-items-center justify-content-center mb-2 shadow-sm segnaposto-tondo-65">
                                                             <i aria-hidden="true" class="bi bi-person fs-3 text-secondary"></i>
                                                         </div>
                                                     {{/if}}
@@ -214,17 +216,4 @@
         </div>
     </div>
 </div>
-
-<style>
-    .hover-shadow:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 .5rem 1.5rem rgba(0,0,0,.08)!important;
-    }
-    .transition-all {
-        transition: all 0.25s ease-in-out;
-    }
-    .border-dashed { border-style: dashed !important; }
-    .small-font { font-size: 0.75rem; }
-    .z-1 { z-index: 1; }
-</style>
 <script src="/js/long-list.js"></script>

@@ -1,0 +1,228 @@
+/*
+ * Stili comuni a tutte le pagine (prima nel blocco <style> del layout
+ * views/layouts/main.handlebars, più le classi condivise che sostituiscono
+ * gli attributi style= ripetuti in più viste).
+ * Caricato dal layout dopo Bootstrap 5.3.9: a parità di specificità queste
+ * regole vincono su quelle di Bootstrap, come succedeva con il blocco inline.
+ * Nota: nel blocco originale mancava la graffa di chiusura della regola
+ * html, quindi tutte le regole erano annidate (specificità "html .classe").
+ * Qui la graffa è corretta; dove un file di pagina sovrascriveva un valore
+ * con specificità più bassa (quindi senza effetto reale), il valore
+ * effettivamente renderizzato è stato mantenuto nel file di pagina.
+ */
+
+/* La testata è sticky (resta in cima scorrendo, senza coprire il
+   contenuto perché occupa il suo spazio nel flusso); lo scroll
+   verso gli ancoraggi interni si ferma sotto di essa. */
+html {
+    scroll-padding-top: 5rem;
+}
+/* Indice alfabetico: una sola riga su desktop (le lettere si
+   distribuiscono nello spazio disponibile), scorrimento
+   orizzontale su mobile invece di andare a capo in modo disordinato */
+.barra-indice {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+.indice-alfabetico {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 0.125rem;
+    padding: 0.25rem 0.125rem;
+    scrollbar-width: thin;
+}
+.indice-alfabetico .letter-btn {
+    flex: 0 0 auto;
+    min-width: 2.75rem;  /* target tattile di almeno 44px */
+    min-height: 2.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem 0.375rem;
+    border-radius: 0.5rem;
+    line-height: 1;
+}
+.indice-alfabetico .letter-btn[data-letter="ALL"] {
+    padding-inline: 0.75rem;
+}
+@media (min-width: 992px) {
+    .indice-alfabetico {
+        overflow-x: visible;
+    }
+    .indice-alfabetico .letter-btn {
+        flex: 1 1 0;
+        min-width: 0;
+        padding-inline: 0.125rem;
+    }
+    .indice-alfabetico .letter-btn[data-letter="ALL"] {
+        flex-grow: 1.9;
+    }
+}
+.lettera-ombra {
+    color: #495057 !important; /* grigio scuro: contrasto pieno su fondo chiaro */
+    transition: color 0.2s ease, background-color 0.2s ease, text-shadow 0.2s ease;
+    text-decoration: none;
+}
+.lettera-ombra:hover,
+.lettera-ombra:focus-visible {
+    color: #212529 !important;
+    background-color: var(--bs-secondary-bg);
+    text-shadow: 2px 2px 4px rgba(108, 117, 125, 0.45);
+}
+.lettera-ombra:focus-visible {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: 2px;
+}
+/* Badge con testo lungo: vanno a capo restando leggibili,
+   senza deformarsi in un ovale */
+.badge {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+}
+.badge.badge-lungo {
+    max-width: 100%;
+    border-radius: 0.75rem;
+    text-align: center;
+}
+.badge-filtri {
+    min-width: 1.5rem;
+}
+/* Schede a tab: su schermi stretti scorrono invece di comprimersi */
+.nav-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+}
+.nav-tabs .nav-link {
+    white-space: nowrap;
+}
+/* Paginazione: niente overflow su mobile */
+.paginazione {
+    gap: 0.5rem;
+}
+.paginazione .indicatore-pagina {
+    white-space: nowrap;
+}
+@media (max-width: 575.98px) {
+    .navbar-brand {
+        font-size: 1rem;
+    }
+    .paginazione .btn {
+        padding-inline: 0.75rem;
+    }
+    .paginazione .indicatore-pagina {
+        padding-inline: 0.5rem !important;
+    }
+}
+.min-w-0 {
+    min-width: 0;
+}
+.text-truncate-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.hover-shadow:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 .5rem 1.5rem rgba(0,0,0,.08) !important;
+}
+.transition-all {
+    transition: all 0.25s ease-in-out;
+}
+@media (prefers-reduced-motion: reduce) {
+    .lettera-ombra, .hover-shadow, .transition-all {
+        transition: none !important;
+    }
+    .hover-shadow:hover {
+        transform: none !important;
+    }
+}
+/* Segnaposto neutro per immagini mancanti/rotte (public/js/image-fallback.js):
+   icona piccola centrata su sfondo neutro, stesse dimensioni dell'immagine. */
+.img-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background-color: var(--bs-secondary-bg);
+    color: var(--bs-secondary-color);
+    text-align: center;
+}
+.img-placeholder .bi {
+    font-size: 2rem;
+    line-height: 1;
+}
+.img-placeholder-label {
+    font-size: 0.875rem;
+}
+
+/* --- Classi condivise ex attributi style= --- */
+
+/* Lettera selezionata nell'indice alfabetico: blu e in grassetto.
+   Il grassetto è solo qui: prima tutti i bottoni lettera avevano la classe
+   fw-bold, quindi "Tutti" restava in grassetto anche con una lettera scelta.
+   La specificità doppia (e le varianti hover/focus) mantiene il blu anche
+   al passaggio del mouse, come faceva lo style inline con !important. */
+.lettera-ombra.lettera-attiva,
+.lettera-ombra.lettera-attiva:hover,
+.lettera-ombra.lettera-attiva:focus-visible {
+    color: #0d6efd !important;
+    font-weight: 700;
+}
+
+/* Pulsante di chiusura piccolo nei chip dei filtri attivi */
+.chiudi-piccolo {
+    font-size: 0.6rem;
+}
+
+/* Contenitore chip "Filtri attivi": da vuoto non deve lasciare spazio
+   (la classe d-flex di Bootstrap ha !important, serve altrettanto) */
+#activeFiltersChips:empty {
+    display: none !important;
+}
+
+/* Paginazione: il pulsante disabilitato (es. "Successivo" sull'ultima
+   pagina) non deve restare blu come quello attivo */
+.paginazione .btn:disabled,
+.paginazione .btn.disabled {
+    color: var(--bs-secondary-color);
+    border-color: var(--bs-border-color);
+    background-color: transparent;
+    box-shadow: none;
+}
+
+/* Segnaposto/scheletro con le proporzioni di una locandina */
+.segnaposto-scheda {
+    aspect-ratio: 216 / 326;
+}
+
+/* Ritratto nelle schede elenco (Personaggi, Persone) */
+.ritratto-scheda {
+    aspect-ratio: 216 / 326;
+    object-position: center top;
+}
+
+/* Campo di ricerca nelle liste lunghe delle schede dettaglio */
+.campo-ricerca-lista {
+    min-width: 200px;
+}
+
+/* Foto tonda 65x65 (doppiatori, staff, personaggi) e suo segnaposto */
+.foto-tonda-65 {
+    width: 65px;
+    height: 65px;
+    object-fit: cover;
+    object-position: center top;
+}
+.segnaposto-tondo-65 {
+    width: 65px;
+    height: 65px;
+}

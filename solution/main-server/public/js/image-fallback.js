@@ -35,9 +35,8 @@
 
     // HTML del segnaposto, per le liste renderizzate via JS che preferiscono
     // non emettere proprio il tag <img> quando l'URL è inutilizzabile.
-    function placeholderHtml(icon, label, className, style) {
+    function placeholderHtml(icon, label, className) {
         var html = '<div class="img-placeholder ' + (className || '') + '"' +
-            (style ? ' style="' + style + '"' : '') +
             ' role="img" aria-label="' + (label || 'Nessuna immagine disponibile') + '">' +
             '<i class="bi ' + (icon || 'bi-image') + '" aria-hidden="true"></i>';
         if (label) html += '<span class="img-placeholder-label">' + label + '</span>';
@@ -50,7 +49,8 @@
         var placeholder = document.createElement('div');
         // Stesse classi e dimensioni dell'immagine: niente salti di layout.
         placeholder.className = (img.className ? img.className + ' ' : '') + 'img-placeholder';
-        placeholder.style.cssText = img.style.cssText;
+        // Dimensioni e aspetto vengono dalle classi copiate qui sopra
+        // (CSS esterni in public/css/), nessun attributo style da copiare.
         placeholder.setAttribute('role', 'img');
         placeholder.setAttribute('aria-label', img.alt || 'Nessuna immagine disponibile');
         var icon = document.createElement('i');
@@ -83,6 +83,8 @@
         var url = el.getAttribute('data-bg-image');
         if (!isUsableImageUrl(url)) return;
         var probe = new Image();
+        // Eccezione runtime: l'URL viene dal dataset, non è esprimibile
+        // in un file CSS statico; resta impostato da JS a caricamento riuscito.
         probe.onload = function () { el.style.backgroundImage = 'url("' + url + '")'; };
         probe.src = url;
     }

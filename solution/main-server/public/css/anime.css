@@ -1,0 +1,30 @@
+/*
+ * Stili specifici della pagina Anime (views/anime.handlebars).
+ * Prima erano in un blocco <style> in fondo alla vista e in attributi
+ * style=; caricato dalla vista dopo comune.css, quindi vince a parità
+ * di specificità come succedeva con il blocco inline.
+ */
+
+/* Colori della barra alfabetica. Nota: il valore originale qui era
+   #6c757d, ma non aveva effetto perché la regola del layout era annidata
+   dentro html (specificità più alta) e rendeva #495057: mantenuto quello
+   effettivo, così l'aspetto non cambia. */
+.lettera-ombra {
+    color: #495057 !important;
+}
+.lettera-ombra:hover {
+    color: #212529 !important;
+}
+
+.text-truncate-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Locandina nelle schede elenco (ex style inline) */
+.locandina-scheda {
+    aspect-ratio: 216 / 326;
+    object-position: center;
+}
