@@ -123,29 +123,30 @@
         // Prima di ogni nuova fetch annulliamo quella ancora in corso, così una
         // risposta "vecchia" non può sovrascrivere risultati o spinner.
         let currentController = null;
-        let currentTimeoutId = null;
         const REQUEST_TIMEOUT_MS = 15000;
 
         // Avvia una richiesta annullando la precedente e arma un timeout:
         // se il server non risponde entro REQUEST_TIMEOUT_MS la richiesta
         // viene abortita e isTimeout() permette di distinguere questo caso
         // dall'annullamento per una nuova ricerca dell'utente.
+        // Timeout e pulizia sono legati alla singola richiesta (closure):
+        // il catch di una richiesta superata non può cancellare il timeout
+        // della richiesta successiva già avviata.
         function startRequest() {
             if (currentController) currentController.abort();
-            if (currentTimeoutId) clearTimeout(currentTimeoutId);
             const controller = new AbortController();
             currentController = controller;
             let timedOut = false;
-            currentTimeoutId = setTimeout(() => {
+            const timeoutId = setTimeout(() => {
                 timedOut = true;
                 controller.abort();
             }, REQUEST_TIMEOUT_MS);
-            return { signal: controller.signal, isTimeout: () => timedOut };
-        }
-
-        function finishRequest() {
-            if (currentTimeoutId) clearTimeout(currentTimeoutId);
-            currentTimeoutId = null;
+            return {
+                signal: controller.signal,
+                isTimeout: () => timedOut,
+                isCurrent: () => currentController === controller,
+                finish: () => clearTimeout(timeoutId)
+            };
         }
 
         // Riferimenti agli elementi del DOM
@@ -185,7 +186,8 @@
                 if (!response.ok) throw new Error('Risposta di rete non valida dal server');
 
                 const data = await response.json();
-                finishRequest();
+                request.finish();
+                if (!request.isCurrent()) return; // superata durante la lettura
 
                 if (data.content && data.content.length > 0) {
                     renderAnimeCards(data.content);
@@ -195,7 +197,7 @@
                     paginationContainer.classList.add('d-none');
                 }
             } catch (error) {
-                finishRequest();
+                request.finish();
                 if (error.name === 'AbortError' && !request.isTimeout()) return; // richiesta superata: UI alla nuova
                 console.error('Errore:', error);
                 paginationContainer.classList.add('d-none');
