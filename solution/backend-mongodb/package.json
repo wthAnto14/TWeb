@@ -16,6 +16,7 @@
     "csv-parser": "^3.2.1",
     "express": "^5.2.1",
     "mongoose": "^9.7.4",
+    "swagger-jsdoc": "^6.3.0",
     "swagger-ui-express": "^5.0.1"
   }
 }

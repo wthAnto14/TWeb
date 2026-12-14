@@ -9,10 +9,114 @@ const {
 // Schede per pagina uniformi in Anime, Personaggi e Persone (griglie a 3 e 4 colonne).
 const PAGE_SIZE = 12;
 
+/**
+ * @swagger
+ * components:
+ *   schemas:
+ *     Anime:
+ *       type: object
+ *       description: 'Scheda anime restituita dal server Spring Boot (AnimeDTO)'
+ *       properties:
+ *         malId: { type: integer, format: int64, example: 1 }
+ *         title: { type: string, example: Cowboy Bebop }
+ *         titleJapanese: { type: string, example: カウボーイビバップ }
+ *         type: { type: string, example: TV }
+ *         status: { type: string, example: Finished Airing }
+ *         year: { type: string, example: '1998' }
+ *         episodes: { type: string, example: '26' }
+ *         synopsis: { type: string, example: Trama in inglese dal dataset }
+ *         imageUrl: { type: string, example: https://cdn.myanimelist.net/images/anime/esempio.jpg }
+ *         genres: { type: string, example: 'Action, Sci-Fi' }
+ *         studios: { type: string, example: Sunrise }
+ *         startDate: { type: string, example: '1998-04-03' }
+ *         endDate: { type: string, example: '1999-04-24' }
+ *         producers: { type: string, example: Bandai Visual }
+ *         licensors: { type: string, example: Funimation }
+ *         streaming: { type: string, example: Crunchyroll }
+ *         rating: { type: string, example: R - 17+ (violence and profanity) }
+ *         themes: { type: string, example: Space }
+ *     PaginaAnime:
+ *       type: object
+ *       description: 'Pagina Spring Data di anime'
+ *       properties:
+ *         content:
+ *           type: array
+ *           items: { $ref: '#/components/schemas/Anime' }
+ *         totalElements: { type: integer, format: int64, example: 12345 }
+ *         totalPages: { type: integer, example: 618 }
+ *         number: { type: integer, example: 0 }
+ *         size: { type: integer, example: 20 }
+ *         first: { type: boolean, example: true }
+ *         last: { type: boolean, example: false }
+ *     Personaggio:
+ *       type: object
+ *       description: 'Scheda personaggio per le liste (CharacterDTO del server Spring Boot)'
+ *       properties:
+ *         characterMalId: { type: integer, format: int64, example: 1 }
+ *         url: { type: string, example: https://myanimelist.net/character/1 }
+ *         name: { type: string, example: Spike Spiegel }
+ *         nameKanji: { type: string, example: スパイク・スピーゲル }
+ *         image: { type: string, example: https://cdn.myanimelist.net/images/characters/esempio.jpg }
+ *         favorites: { type: integer, example: 50000 }
+ *         about: { type: string, example: Biografia in inglese dal dataset }
+ *         nicknames: { type: array, items: { type: string }, example: [Space Cowboy] }
+ *         mainAnimeId: { type: integer, format: int64, nullable: true, example: 1 }
+ *         mainAnimeTitle: { type: string, nullable: true, example: Cowboy Bebop }
+ *         mainRoleLabel: { type: string, nullable: true, example: Protagonista }
+ *     PaginaPersonaggi:
+ *       type: object
+ *       description: 'Pagina Spring Data di personaggi'
+ *       properties:
+ *         content:
+ *           type: array
+ *           items: { $ref: '#/components/schemas/Personaggio' }
+ *         totalElements: { type: integer, format: int64, example: 54321 }
+ *         totalPages: { type: integer, example: 2717 }
+ *         number: { type: integer, example: 0 }
+ *         size: { type: integer, example: 20 }
+ *         first: { type: boolean, example: true }
+ *         last: { type: boolean, example: false }
+ *     Profilo:
+ *       type: object
+ *       description: 'Documento profilo MongoDB; lo schema Mongoose non e rigido, possono esserci altri campi del dataset'
+ *       additionalProperties: true
+ *       properties:
+ *         username: { type: string, example: utente_esempio }
+ *         joined: { type: string, nullable: true, example: '2020-01-15' }
+ *         location: { type: string, nullable: true, example: Torino }
+ *         gender: { type: string, nullable: true, example: Male }
+ *         birthday: { type: string, nullable: true, example: '2000-05-20' }
+ *         days_watched: { type: number, example: 120.5 }
+ *         mean_score: { type: number, example: 7.85 }
+ *     Errore:
+ *       type: object
+ *       description: 'Corpo JSON di errore restituito dalle rotte API del Main Server'
+ *       properties:
+ *         error: { type: string, example: Errore di comunicazione }
+ *       required: [error]
+ */
+
 // ==========================================
 // ROTTE PRINCIPALI FRONTEND E FILTRI
 // ==========================================
 
+/**
+ * @swagger
+ * /:
+ *   get:
+ *     tags: [Pagine]
+ *     summary: 'Home con catalogo anime'
+ *     description: 'Renderizza la pagina Anime con generi e lingue dai backend. Se il backend Spring Boot non risponde renderizza comunque la pagina con filtri vuoti, quindi questa rotta risponde sempre 200 e non restituisce 400, 404 o 500.'
+ *     responses:
+ *       '200':
+ *         description: 'Pagina HTML del catalogo anime'
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *             example:
+ *               '<!DOCTYPE html><html lang="it">...</html>'
+ */
 router.get('/', async (req, res) => {
     try {
         const [rispostaGeneri, rispostaLingue] = await Promise.all([
@@ -31,6 +135,39 @@ router.get('/', async (req, res) => {
     }
 });
 
+/**
+ * @swagger
+ * /anime/letter/{letter}:
+ *   get:
+ *     tags: [Pagine]
+ *     summary: 'Pagina anime per iniziale'
+ *     description: 'Renderizza la pagina Anime filtrata per iniziale tramite Spring Boot. Nessun 400 o 404: un errore del backend diventa una pagina di errore 500.'
+ *     parameters:
+ *       - in: path
+ *         name: letter
+ *         required: true
+ *         description: 'Lettera iniziale; usare symbol oppure %23 per numeri e simboli'
+ *         schema:
+ *           type: string
+ *         example: A
+ *     responses:
+ *       '200':
+ *         description: 'Pagina HTML con gli anime dell''iniziale richiesta'
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *             example:
+ *               '<!DOCTYPE html><html lang="it">...</html>'
+ *       '500':
+ *         description: 'Pagina HTML di errore se il backend non risponde'
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *             example:
+ *               '<!DOCTYPE html><html lang="it">...</html>'
+ */
 router.get('/anime/letter/:letter', async (req, res) => {
     let letter = req.params.letter;
     const apiParam = (letter === '#' || letter === '%23') ? 'symbol' : letter;
@@ -42,6 +179,39 @@ router.get('/anime/letter/:letter', async (req, res) => {
     }
 });
 
+/**
+ * @swagger
+ * /anime/{id}:
+ *   get:
+ *     tags: [Pagine]
+ *     summary: 'Scheda dettaglio anime'
+ *     description: 'Aggrega scheda anime, personaggi, doppiatori, staff e recensioni. Un id inesistente non da 404: Spring Boot risponde 404, Axios solleva un errore e la rotta renderizza la pagina di errore 500.'
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: 'ID MyAnimeList dell''anime'
+ *         schema:
+ *           type: integer
+ *         example: 1
+ *     responses:
+ *       '200':
+ *         description: 'Pagina HTML di dettaglio anime'
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *             example:
+ *               '<!DOCTYPE html><html lang="it">...</html>'
+ *       '500':
+ *         description: 'Pagina HTML di errore, anche per id inesistente o backend irraggiungibile'
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *             example:
+ *               '<!DOCTYPE html><html lang="it">...</html>'
+ */
 router.get('/anime/:id', async (req, res) => {
     const animeId = req.params.id;
     try {
@@ -114,6 +284,14 @@ router.get('/anime/:id', async (req, res) => {
 // un errore chiaro (504) invece di restare appeso in attesa.
 const BACKEND_TIMEOUT_MS = 20000;
 
+/**
+ * Risponde a un errore di proxy verso Spring Boot: 504 se e scaduto il
+ * timeout Axios, altrimenti 500 con il messaggio indicato dalla rotta.
+ * @param {import('express').Response} res - Risposta Express.
+ * @param {Error & {code?: string}} error - Errore sollevato da Axios.
+ * @param {string} message - Messaggio di errore per il caso 500.
+ * @returns {import('express').Response} La risposta JSON inviata.
+ */
 function proxyError(res, error, message) {
     if (error.code === 'ECONNABORTED') {
         return res.status(504).json({ error: "Il backend sta impiegando troppo tempo a rispondere." });
@@ -121,6 +299,68 @@ function proxyError(res, error, message) {
     return res.status(500).json({ error: message });
 }
 
+/**
+ * @swagger
+ * /api/anime:
+ *   get:
+ *     tags: [API Anime]
+ *     summary: 'Lista paginata degli anime'
+ *     description: 'Proxy verso Spring Boot GET /api/anime. Nessun 400 o 404: i parametri sono inoltrati cosi come arrivano e gli errori del backend diventano 500, o 504 se scade il timeout di 20 secondi.'
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         required: false
+ *         description: 'Numero della pagina, a partire da 0'
+ *         schema:
+ *           type: integer
+ *           default: 0
+ *         example: 0
+ *       - in: query
+ *         name: size
+ *         required: false
+ *         description: 'Numero di elementi per pagina'
+ *         schema:
+ *           type: integer
+ *           default: 20
+ *         example: 20
+ *       - in: query
+ *         name: sort
+ *         required: false
+ *         description: 'Ordinamento dichiarato'
+ *         schema:
+ *           type: string
+ *           default: title-asc
+ *           enum: [title-asc, title-desc, year-desc, year-asc]
+ *         example: title-asc
+ *     responses:
+ *       '200':
+ *         description: 'Pagina di anime'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/PaginaAnime'
+ *             example:
+ *               totalElements: 12345
+ *               totalPages: 618
+ *               number: 0
+ *               size: 20
+ *       '500':
+ *         description: 'Backend Java irraggiungibile o in errore'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Errore'
+ *             example:
+ *               error: Impossibile recuperare i dati dal backend Java
+ *       '504':
+ *         description: 'Timeout verso il backend Java'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Errore'
+ *             example:
+ *               error: Il backend sta impiegando troppo tempo a rispondere.
+ */
 router.get('/api/anime', async (req, res) => {
     try {
         const page = req.query.page || 0;
@@ -133,6 +373,51 @@ router.get('/api/anime', async (req, res) => {
     }
 });
 
+/**
+ * @swagger
+ * /api/anime/search:
+ *   get:
+ *     tags: [API Anime]
+ *     summary: 'Ricerca anime per titolo'
+ *     description: 'Proxy verso Spring Boot GET /api/anime/search. Senza parametro q la rotta non chiama il backend e restituisce subito un array vuoto con 200, quindi nessun 400. Nessun 404.'
+ *     parameters:
+ *       - in: query
+ *         name: q
+ *         required: false
+ *         description: 'Testo da cercare nel titolo; se assente la risposta e un array vuoto'
+ *         schema:
+ *           type: string
+ *         example: bebop
+ *       - in: query
+ *         name: sort
+ *         required: false
+ *         description: 'Ordinamento dichiarato'
+ *         schema:
+ *           type: string
+ *           default: relevance
+ *           enum: [relevance, title-asc, title-desc, year-desc, year-asc]
+ *         example: relevance
+ *     responses:
+ *       '200':
+ *         description: 'Lista di anime corrispondenti, vuota se q manca o non ci sono risultati'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Anime'
+ *             example:
+ *               - malId: 1
+ *                 title: Cowboy Bebop
+ *       '500':
+ *         description: 'Errore durante la ricerca nel backend Java'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Errore'
+ *             example:
+ *               error: Errore durante la ricerca nel backend Java
+ */
 router.get('/api/anime/search', async (req, res) => {
     try {
         const searchQuery = req.query.q;
@@ -144,6 +429,42 @@ router.get('/api/anime/search', async (req, res) => {
     }
 });
 
+/**
+ * @swagger
+ * /api/anime/letter/{letter}:
+ *   get:
+ *     tags: [API Anime]
+ *     summary: 'Anime per lettera iniziale'
+ *     description: 'Proxy verso Spring Boot GET /api/anime/initial/{letter}. Una lettera senza risultati da 200 con lista vuota; nessun 400 o 404.'
+ *     parameters:
+ *       - in: path
+ *         name: letter
+ *         required: true
+ *         description: 'Lettera iniziale; usare symbol oppure %23 per numeri e simboli'
+ *         schema:
+ *           type: string
+ *         example: A
+ *     responses:
+ *       '200':
+ *         description: 'Lista di anime con l''iniziale richiesta'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Anime'
+ *             example:
+ *               - malId: 1
+ *                 title: Cowboy Bebop
+ *       '500':
+ *         description: 'Impossibile filtrare gli anime per iniziale'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Errore'
+ *             example:
+ *               error: Impossibile filtrare gli anime per iniziale.
+ */
 router.get('/api/anime/letter/:letter', async (req, res) => {
     try {
         let letter = req.params.letter;
@@ -155,6 +476,99 @@ router.get('/api/anime/letter/:letter', async (req, res) => {
     }
 });
 
+/**
+ * @swagger
+ * /api/anime/filter:
+ *   get:
+ *     tags: [API Anime]
+ *     summary: 'Filtro avanzato anime'
+ *     description: 'Proxy verso Spring Boot GET /api/anime/filter: generi, lingua, iniziale e testo si sommano e sono tutti opzionali. Nessun 400 o 404; timeout del backend uguale 504.'
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         required: false
+ *         description: 'Numero della pagina, a partire da 0'
+ *         schema:
+ *           type: integer
+ *           default: 0
+ *         example: 0
+ *       - in: query
+ *         name: size
+ *         required: false
+ *         description: 'Numero di elementi per pagina'
+ *         schema:
+ *           type: integer
+ *           default: 20
+ *         example: 20
+ *       - in: query
+ *         name: genres
+ *         required: false
+ *         description: 'Generi separati da virgola'
+ *         schema:
+ *           type: string
+ *           default: ''
+ *         example: Action,Sci-Fi
+ *       - in: query
+ *         name: lang
+ *         required: false
+ *         description: 'Lingue di doppiaggio separate da virgola'
+ *         schema:
+ *           type: string
+ *           default: ''
+ *         example: Italian
+ *       - in: query
+ *         name: letter
+ *         required: false
+ *         description: 'Lettera iniziale del titolo'
+ *         schema:
+ *           type: string
+ *           default: ''
+ *         example: C
+ *       - in: query
+ *         name: q
+ *         required: false
+ *         description: 'Testo contenuto nel titolo'
+ *         schema:
+ *           type: string
+ *           default: ''
+ *         example: bebop
+ *       - in: query
+ *         name: sort
+ *         required: false
+ *         description: 'Ordinamento dichiarato; se assente decide il backend'
+ *         schema:
+ *           type: string
+ *           enum: [relevance, title-asc, title-desc, year-desc, year-asc]
+ *         example: title-asc
+ *     responses:
+ *       '200':
+ *         description: 'Pagina di anime filtrati'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/PaginaAnime'
+ *             example:
+ *               totalElements: 42
+ *               totalPages: 3
+ *               number: 0
+ *               size: 20
+ *       '500':
+ *         description: 'Errore durante il filtraggio nel backend Java'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Errore'
+ *             example:
+ *               error: Errore durante il filtraggio nel backend Java
+ *       '504':
+ *         description: 'Timeout verso il backend Java'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Errore'
+ *             example:
+ *               error: Il backend sta impiegando troppo tempo a rispondere.
+ */
 router.get('/api/anime/filter', async (req, res) => {
     try {
         const { page = 0, size = 20, genres = '', lang = '', letter = '', q = '', sort = '' } = req.query;
@@ -172,6 +586,60 @@ router.get('/api/anime/filter', async (req, res) => {
 // ROTTE FRONTEND E PROXY PER CHARACTERS E PEOPLE
 // ==========================================
 
+/**
+ * @swagger
+ * /api/characters:
+ *   get:
+ *     tags: [API Personaggi]
+ *     summary: 'Lista paginata dei personaggi'
+ *     description: 'Proxy verso Spring Boot GET /api/characters. Il backend non accetta un parametro letter su questa rotta: un eventuale letter in query viene ignorato dal Main Server, che inoltra solo page, size e sort. Per l''iniziale usare /api/characters/letter/{letter}. Nessun 400 o 404.'
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         required: false
+ *         description: 'Numero della pagina, a partire da 0'
+ *         schema:
+ *           type: integer
+ *           default: 0
+ *         example: 0
+ *       - in: query
+ *         name: size
+ *         required: false
+ *         description: 'Numero di elementi per pagina'
+ *         schema:
+ *           type: integer
+ *           default: 20
+ *         example: 20
+ *       - in: query
+ *         name: sort
+ *         required: false
+ *         description: 'Ordinamento dichiarato'
+ *         schema:
+ *           type: string
+ *           default: name-asc
+ *           enum: [name-asc, name-desc, favorites-desc]
+ *         example: name-asc
+ *     responses:
+ *       '200':
+ *         description: 'Pagina di personaggi'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/PaginaPersonaggi'
+ *             example:
+ *               totalElements: 54321
+ *               totalPages: 2717
+ *               number: 0
+ *               size: 20
+ *       '500':
+ *         description: 'Errore nel recupero dati Java'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Errore'
+ *             example:
+ *               error: Errore nel recupero dati Java
+ */
 router.get('/api/characters', async (req, res) => {
     try {
         const response = await axios.get('http://127.0.0.1:8080/api/characters', {
@@ -183,6 +651,67 @@ router.get('/api/characters', async (req, res) => {
     }
 });
 
+/**
+ * @swagger
+ * /api/characters/letter/{letter}:
+ *   get:
+ *     tags: [API Personaggi]
+ *     summary: 'Personaggi per lettera iniziale'
+ *     description: 'Proxy verso Spring Boot GET /api/characters/letter/{letter}: inoltra la lettera nel percorso e page, size e sort in query cosi come arrivano. BUG NOTO sul main attuale: la rotta risponde 500 Errore di comunicazione per ogni lettera, perche nel backend CharacterService.pageableFor ordina per la proprieta characterMalId su una query nativa senza ORDER BY e Spring Data la appende come colonna characterMalId, che non esiste (la colonna reale e character_mal_id). Inoltre la lettera # cerca nomi che iniziano con # e non i simboli. Nessun 400 o 404: ogni errore del backend diventa 500.'
+ *     parameters:
+ *       - in: path
+ *         name: letter
+ *         required: true
+ *         description: 'Lettera iniziale; usare symbol oppure %23 per numeri e simboli'
+ *         schema:
+ *           type: string
+ *         example: A
+ *       - in: query
+ *         name: page
+ *         required: false
+ *         description: 'Numero della pagina, a partire da 0'
+ *         schema:
+ *           type: integer
+ *           default: 0
+ *         example: 0
+ *       - in: query
+ *         name: size
+ *         required: false
+ *         description: 'Numero di elementi per pagina'
+ *         schema:
+ *           type: integer
+ *           default: 20
+ *         example: 20
+ *       - in: query
+ *         name: sort
+ *         required: false
+ *         description: 'Ordinamento dichiarato, inoltrato al backend'
+ *         schema:
+ *           type: string
+ *           default: name-asc
+ *           enum: [name-asc, name-desc, favorites-desc]
+ *         example: name-asc
+ *     responses:
+ *       '200':
+ *         description: 'Pagina di personaggi con l''iniziale richiesta; sul main attuale non raggiungibile per il bug noto descritto sopra'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/PaginaPersonaggi'
+ *             example:
+ *               totalElements: 100
+ *               totalPages: 5
+ *               number: 0
+ *               size: 20
+ *       '500':
+ *         description: 'Errore di comunicazione con il backend; e la risposta attuale per ogni lettera, vedi descrizione'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Errore'
+ *             example:
+ *               error: Errore di comunicazione
+ */
 router.get('/api/characters/letter/:letter', async (req, res) => {
     try {
         const response = await axios.get(`http://localhost:8080/api/characters/letter/${encodeURIComponent(req.params.letter)}`, { params: req.query });
@@ -192,6 +721,67 @@ router.get('/api/characters/letter/:letter', async (req, res) => {
     }
 });
 
+/**
+ * @swagger
+ * /api/characters/search:
+ *   get:
+ *     tags: [API Personaggi]
+ *     summary: 'Ricerca personaggi per nome'
+ *     description: 'Proxy verso Spring Boot GET /api/characters/search, inoltrando tutta la query. Il parametro q e obbligatorio per il backend: se manca, Spring Boot risponde 400 ma il Main Server lo maschera in 500 Errore di comunicazione, quindi qui non si osserva mai un 400. Nessun 404.'
+ *     parameters:
+ *       - in: query
+ *         name: q
+ *         required: true
+ *         description: 'Testo da cercare nel nome; obbligatorio per il backend'
+ *         schema:
+ *           type: string
+ *         example: spike
+ *       - in: query
+ *         name: page
+ *         required: false
+ *         description: 'Numero della pagina, a partire da 0'
+ *         schema:
+ *           type: integer
+ *           default: 0
+ *         example: 0
+ *       - in: query
+ *         name: size
+ *         required: false
+ *         description: 'Numero di elementi per pagina'
+ *         schema:
+ *           type: integer
+ *           default: 20
+ *         example: 20
+ *       - in: query
+ *         name: sort
+ *         required: false
+ *         description: 'Ordinamento dichiarato'
+ *         schema:
+ *           type: string
+ *           default: relevance
+ *           enum: [relevance, name-asc, name-desc, favorites-desc]
+ *         example: relevance
+ *     responses:
+ *       '200':
+ *         description: 'Pagina di personaggi corrispondenti'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/PaginaPersonaggi'
+ *             example:
+ *               totalElements: 3
+ *               totalPages: 1
+ *               number: 0
+ *               size: 20
+ *       '500':
+ *         description: 'Errore di comunicazione, anche se manca q'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Errore'
+ *             example:
+ *               error: Errore di comunicazione
+ */
 router.get('/api/characters/search', async (req, res) => {
     try {
         const response = await axios.get(`http://localhost:8080/api/characters/search`, { params: req.query });
@@ -201,6 +791,47 @@ router.get('/api/characters/search', async (req, res) => {
     }
 });
 
+/**
+ * @swagger
+ * /characters:
+ *   get:
+ *     tags: [Pagine]
+ *     summary: 'Pagina elenco personaggi'
+ *     description: 'Renderizza la pagina Personaggi. Il parametro letter viene inoltrato a Spring Boot GET /api/characters, che non lo dichiara e lo ignora: la prima renderizzazione e quindi sempre la lista completa, poi il client applica lettera, ricerca e ordinamento chiamando le rotte /api/characters. Nessun 400 o 404.'
+ *     parameters:
+ *       - in: query
+ *         name: letter
+ *         required: false
+ *         description: 'Iniziale richiesta nella URL; ignorata dal backend in questa rotta'
+ *         schema:
+ *           type: string
+ *         example: L
+ *       - in: query
+ *         name: page
+ *         required: false
+ *         description: 'Numero della pagina, a partire da 0'
+ *         schema:
+ *           type: integer
+ *           default: 0
+ *         example: 0
+ *     responses:
+ *       '200':
+ *         description: 'Pagina HTML elenco personaggi'
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *             example:
+ *               '<!DOCTYPE html><html lang="it">...</html>'
+ *       '500':
+ *         description: 'Pagina HTML di errore se il backend non risponde'
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *             example:
+ *               '<!DOCTYPE html><html lang="it">...</html>'
+ */
 router.get('/characters', async (req, res) => {
     try {
         const letter = req.query.letter || '';
@@ -213,6 +844,47 @@ router.get('/characters', async (req, res) => {
     }
 });
 
+/**
+ * @swagger
+ * /characters/{id}:
+ *   get:
+ *     tags: [Pagine]
+ *     summary: 'Scheda dettaglio personaggio'
+ *     description: 'Renderizza la scheda personaggio dai dettagli Spring Boot. E una delle poche rotte che distingue il 404 del backend dagli altri errori.'
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: 'ID MyAnimeList del personaggio'
+ *         schema:
+ *           type: integer
+ *         example: 1
+ *     responses:
+ *       '200':
+ *         description: 'Pagina HTML di dettaglio personaggio'
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *             example:
+ *               '<!DOCTYPE html><html lang="it">...</html>'
+ *       '404':
+ *         description: 'Pagina HTML personaggio non trovato'
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *             example:
+ *               '<!DOCTYPE html><html lang="it">...</html>'
+ *       '500':
+ *         description: 'Pagina HTML di errore per gli altri errori del backend'
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *             example:
+ *               '<!DOCTYPE html><html lang="it">...</html>'
+ */
 router.get('/characters/:id', async (req, res) => {
     try {
         const response = await axios.get(`http://localhost:8080/api/characters/${req.params.id}/details`);
@@ -234,6 +906,62 @@ router.get('/characters/:id', async (req, res) => {
     }
 });
 
+/**
+ * @swagger
+ * /people:
+ *   get:
+ *     tags: [Pagine]
+ *     summary: 'Pagina elenco persone'
+ *     description: 'Renderizza la pagina Persone con ricerca, iniziale e ordinamento dichiarati in URL, chiamando Spring Boot. Nessun 400 o 404: gli errori del backend diventano pagina di errore 500.'
+ *     parameters:
+ *       - in: query
+ *         name: letter
+ *         required: false
+ *         description: 'Iniziale del nome, oppure ALL per tutti'
+ *         schema:
+ *           type: string
+ *         example: A
+ *       - in: query
+ *         name: q
+ *         required: false
+ *         description: 'Testo da cercare nel nome; ha precedenza sulla lettera'
+ *         schema:
+ *           type: string
+ *         example: yuki
+ *       - in: query
+ *         name: page
+ *         required: false
+ *         description: 'Numero della pagina, a partire da 0'
+ *         schema:
+ *           type: integer
+ *           default: 0
+ *         example: 0
+ *       - in: query
+ *         name: sort
+ *         required: false
+ *         description: 'Ordinamento dichiarato; predefinito relevance con ricerca, name-asc senza'
+ *         schema:
+ *           type: string
+ *           enum: [relevance, name-asc, name-desc, favorites-desc]
+ *         example: name-asc
+ *     responses:
+ *       '200':
+ *         description: 'Pagina HTML elenco persone'
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *             example:
+ *               '<!DOCTYPE html><html lang="it">...</html>'
+ *       '500':
+ *         description: 'Pagina HTML di errore se il backend non risponde'
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *             example:
+ *               '<!DOCTYPE html><html lang="it">...</html>'
+ */
 router.get('/people', async (req, res) => {
     try {
         const letter = req.query.letter || '';
@@ -251,6 +979,12 @@ router.get('/people', async (req, res) => {
         const totalElements = data.totalElements ?? peopleList.length;
         const totalPages = Math.max(data.totalPages ?? 1, 1);
         // La paginazione conserva il criterio attivo (ricerca oppure lettera)
+        /**
+         * Costruisce la URL della pagina Persone conservando ricerca o
+         * lettera e ordinamento correnti.
+         * @param {number} targetPage - Pagina di destinazione, a partire da 0.
+         * @returns {string} URL relativa con query string.
+         */
         const pageUrl = (targetPage) => {
             const params = new URLSearchParams();
             if (search) params.set('q', search);
@@ -275,6 +1009,47 @@ router.get('/people', async (req, res) => {
     }
 });
 
+/**
+ * @swagger
+ * /people/{id}:
+ *   get:
+ *     tags: [Pagine]
+ *     summary: 'Scheda dettaglio persona'
+ *     description: 'Renderizza la scheda persona con ruoli di doppiaggio e staff. Distingue il 404 del backend dagli altri errori.'
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: 'ID MyAnimeList della persona'
+ *         schema:
+ *           type: integer
+ *         example: 1
+ *     responses:
+ *       '200':
+ *         description: 'Pagina HTML di dettaglio persona'
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *             example:
+ *               '<!DOCTYPE html><html lang="it">...</html>'
+ *       '404':
+ *         description: 'Pagina HTML persona non trovata'
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *             example:
+ *               '<!DOCTYPE html><html lang="it">...</html>'
+ *       '500':
+ *         description: 'Pagina HTML di errore per gli altri errori del backend'
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *             example:
+ *               '<!DOCTYPE html><html lang="it">...</html>'
+ */
 router.get('/people/:id', async (req, res) => {
     try {
         const response = await axios.get(`http://localhost:8080/api/people/${req.params.id}/details`);
@@ -306,6 +1081,23 @@ router.get('/people/:id', async (req, res) => {
 // CASE PRODUTTRICI (sezione in preparazione)
 // ==========================================
 
+/**
+ * @swagger
+ * /caseproduttrici:
+ *   get:
+ *     tags: [Pagine]
+ *     summary: 'Pagina case produttrici'
+ *     description: 'Sezione in preparazione: renderizza una pagina statica senza chiamare i backend, quindi risponde sempre 200 e non restituisce 400, 404 o 500.'
+ *     responses:
+ *       '200':
+ *         description: 'Pagina HTML case produttrici'
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *             example:
+ *               '<!DOCTYPE html><html lang="it">...</html>'
+ */
 router.get('/caseproduttrici', (req, res) => {
     res.render('caseproduttrici', { title: 'Case Produttrici - Anime Hub Gateway' });
 });

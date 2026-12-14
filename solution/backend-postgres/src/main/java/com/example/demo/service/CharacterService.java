@@ -16,38 +16,82 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+/**
+ * Logica applicativa dei personaggi: converte le entita in DTO con l'apparizione principale e normalizza gli ordinamenti.
+ */
 @Service
 public class CharacterService {
 
     private final CharacterRepository characterRepository;
 
     // Iniezione via costruttore
+    /**
+     * Costruisce CharacterService con iniezione delle dipendenze via costruttore.
+     * @param characterRepository parametro characterRepository
+     */
     public CharacterService(CharacterRepository characterRepository) {
         this.characterRepository = characterRepository;
     }
 
+    /**
+     * Restituisce una pagina di personaggi con l'apparizione principale per le schede in lista.
+     * @param pageable parametro pageable
+     * @return il risultato dell'operazione
+     */
     @Transactional(readOnly = true)
 
     public Page<CharacterDTO> getAllCharacters(Pageable pageable) {
+        /**
+         * Converte una pagina di entita in DTO aggiungendo le informazioni per le schede in lista con una sola query.
+         * @param pageable) parametro pageable)
+         * @return il risultato dell'operazione
+         */
         return toDTOPage(characterRepository.findByNameNotContainingIgnoreCase("- MyAnimeList.net", pageable));
     }
 
+    /**
+     * Restituisce i personaggi che appaiono in un anime; lista vuota se l'anime non esiste.
+     * @param animeId parametro animeId
+     * @return il risultato dell'operazione
+     */
     public List<AnimeCharacter> getCharactersByAnimeId(Long animeId) {
         return characterRepository.findCharactersByAnimeId(animeId);
     }
 
+    /**
+     * Restituisce i dati base di un personaggio, oppure 404 con corpo vuoto se non esiste.
+     * @param id parametro id
+     * @return il risultato dell'operazione
+     */
     public Optional<AnimeCharacter> getCharacterById(long id) {
         return characterRepository.findById(id);
     }
 
+    /**
+     * Restituisce una pagina di personaggi il cui nome inizia con la lettera indicata.
+     * @param letter parametro letter
+     * @param pageable parametro pageable
+     * @return il risultato dell'operazione
+     */
     @Transactional(readOnly = true)
 
     public Page<CharacterDTO> getCharactersByLetter(String letter, Pageable pageable) {
+        /**
+         * Converte una pagina di entita in DTO aggiungendo le informazioni per le schede in lista con una sola query.
+         * @param pageable) parametro pageable)
+         * @return il risultato dell'operazione
+         */
         return toDTOPage(characterRepository.findByNameStartingWithIgnoreCase(letter, pageable));
     }
 
     // Ordinamenti ammessi: name-asc (A-Z, predefinito), name-desc (Z-A),
     // favorites-desc (popolarita', dal dato favorites del dataset) e relevance (solo ricerca).
+    /**
+     * Normalizza l'ordinamento richiesto: valori non ammessi ricadono sul predefinito.
+     * @param sort parametro sort
+     * @param defaultSort parametro defaultSort
+     * @return il risultato dell'operazione
+     */
     public static String normalizeSort(String sort, String defaultSort) {
         if (sort == null) {
             return defaultSort;
@@ -59,6 +103,13 @@ public class CharacterService {
     }
 
     // Pageable con l'ordinamento scelto, per lista completa e filtro per iniziale
+    /**
+     * Costruisce la paginazione con l'ordinamento dichiarato scelto.
+     * @param page parametro page
+     * @param size parametro size
+     * @param sort parametro sort
+     * @return il risultato dell'operazione
+     */
     public static Pageable pageableFor(int page, int size, String sort) {
         Sort ordering = switch (normalizeSort(sort, "name-asc")) {
             case "name-desc" -> Sort.by(Sort.Order.desc("name"), Sort.Order.asc("characterMalId"));
@@ -68,13 +119,31 @@ public class CharacterService {
         return PageRequest.of(page, size, ordering);
     }
 
+    /**
+     * Cerca i personaggi il cui nome contiene la parola chiave.
+     * @param query parametro query
+     * @param page parametro page
+     * @param size parametro size
+     * @param sort parametro sort
+     * @return il risultato dell'operazione
+     */
     @Transactional(readOnly = true)
     public Page<CharacterDTO> searchCharacters(String query, int page, int size, String sort) {
         // L'ordinamento e' nella query (rilevanza inclusa): il Pageable porta solo pagina e dimensione
+        /**
+         * Converte una pagina di entita in DTO aggiungendo le informazioni per le schede in lista con una sola query.
+         * @param size)) parametro size))
+         * @return il risultato dell'operazione
+         */
         return toDTOPage(characterRepository.searchByName(query, normalizeSort(sort, "relevance"), PageRequest.of(page, size)));    }
 
     // Converte una pagina di entità in DTO aggiungendo, con una sola query,
     // l'apparizione principale (anime e ruolo) di ciascun personaggio.
+    /**
+     * Converte una pagina di entita in DTO aggiungendo le informazioni per le schede in lista con una sola query.
+     * @param page parametro page
+     * @return il risultato dell'operazione
+     */
     private Page<CharacterDTO> toDTOPage(Page<AnimeCharacter> page) {
         List<Long> ids = page.getContent().stream()
                 .map(AnimeCharacter::getCharacterMalId)
@@ -107,6 +176,11 @@ public class CharacterService {
 
     // I ruoli nel dataset sono in inglese (Main/Supporting): in scheda si mostrano in italiano,
     // eventuali altri valori restano come sono; ruolo assente o vuoto -> nessuna etichetta.
+    /**
+     * Etichetta italiana del ruolo di un personaggio; valori sconosciuti restano originali.
+     * @param role parametro role
+     * @return il risultato dell'operazione
+     */
     private String roleLabel(String role) {
         if (role == null || role.isBlank()) {
             return null;
@@ -120,6 +194,11 @@ public class CharacterService {
         return role.trim();
     }
 
+    /**
+     * Restituisce l'aggregato di dettaglio di un personaggio, oppure 404 con corpo vuoto se non esiste.
+     * @param characterId parametro characterId
+     * @return il risultato dell'operazione
+     */
     public Map<String, Object> getCharacterDetails(Long characterId) {
         AnimeCharacter character = characterRepository.findById(characterId).orElse(null);
         if (character == null) {

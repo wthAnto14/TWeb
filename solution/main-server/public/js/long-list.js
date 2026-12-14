@@ -17,9 +17,18 @@
 // Senza JavaScript la lista resta interamente visibile e i controlli restano
 // nascosti (progressive enhancement). I controlli compaiono solo se gli
 // elementi sono più di data-long-list-threshold (default 12).
+/**
+ * Liste lunghe nelle schede dettaglio: ricerca, filtro, ordinamento
+ * e mostra altri, tutto lato client sugli elementi gia renderizzati.
+ */
 (function () {
     'use strict';
 
+    /**
+     * Normalizza un testo per ricerca e ordinamento: minuscole, senza accenti.
+     * @param {string} text - Testo da normalizzare.
+     * @returns {string} Testo normalizzato.
+     */
     function normalize(text) {
         return String(text || '')
             .normalize('NFD')
@@ -28,6 +37,11 @@
             .trim();
     }
 
+    /**
+     * Inizializza una lista lunga: indicizza gli elementi e collega i controlli.
+     * @param {HTMLElement} container - Contenitore con attributo data-long-list.
+     * @returns {void} Nessun valore.
+     */
     function initLongList(container) {
         var items = Array.prototype.slice.call(
             container.querySelectorAll('[data-long-list-item]'));
@@ -82,6 +96,11 @@
 
         var shown = pageSize;
 
+        /**
+         * Dice se un elemento supera filtro e ricerca correnti.
+         * @param {HTMLElement} item - Elemento della lista.
+         * @returns {boolean} true se l'elemento va mostrato.
+         */
         function matches(item) {
             if (filterSelect && filterSelect.value !== 'all'
                     && item._longListFilterValues.indexOf(filterSelect.value) === -1) {
@@ -94,6 +113,11 @@
             });
         }
 
+        /**
+         * Ordina gli elementi secondo il criterio scelto e li riordina nel DOM.
+         * @param {HTMLElement[]} list - Elementi da ordinare.
+         * @returns {HTMLElement[]} Elementi ordinati.
+         */
         function applySort(list) {
             var mode = sortSelect ? sortSelect.value : 'original';
             var sorted = list.slice();
@@ -112,6 +136,10 @@
             return sorted;
         }
 
+        /**
+         * Ridisegna la lista: applica filtro, ordinamento e limite mostrati.
+         * @returns {void} Nessun valore.
+         */
         function render() {
             var filtered = applySort(items.filter(matches));
             items.forEach(function (item) { item.classList.add('d-none'); });

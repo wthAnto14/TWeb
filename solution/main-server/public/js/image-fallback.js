@@ -14,6 +14,10 @@
 // elemento; lo sfondo viene applicato solo se l'immagine esiste davvero.
 // Le liste renderizzate via JS possono chiedere prima
 // window.ImageFallback.isUsableImageUrl(url).
+/**
+ * Fallback immagini: sostituisce le immagini inutilizzabili con un
+ * segnaposto neutro che eredita classi e dimensioni dell'originale.
+ */
 (function () {
     'use strict';
 
@@ -26,6 +30,11 @@
         /questionmark/i
     ];
 
+    /**
+     * Dice se un URL e una foto vera e non un segnaposto del dataset.
+     * @param {string|null|undefined} url - URL da controllare.
+     * @returns {boolean} true se l'URL e utilizzabile.
+     */
     function isUsableImageUrl(url) {
         if (url === null || url === undefined) return false;
         var value = String(url).trim();
@@ -35,6 +44,14 @@
 
     // HTML del segnaposto, per le liste renderizzate via JS che preferiscono
     // non emettere proprio il tag <img> quando l'URL è inutilizzabile.
+    /**
+     * HTML del segnaposto, per le liste renderizzate via JS.
+     * @param {string} icon - Classe icona Bootstrap Icons.
+     * @param {string} label - Etichetta opzionale sotto l'icona.
+     * @param {string} className - Classi aggiuntive.
+     * @param {string} style - Stile inline da ereditare.
+     * @returns {string} Markup del segnaposto.
+     */
     function placeholderHtml(icon, label, className, style) {
         var html = '<div class="img-placeholder ' + (className || '') + '"' +
             (style ? ' style="' + style + '"' : '') +
@@ -44,6 +61,11 @@
         return html + '</div>';
     }
 
+    /**
+     * Sostituisce un elemento img con il segnaposto neutro.
+     * @param {HTMLImageElement} img - Immagine da sostituire.
+     * @returns {void} Nessun valore.
+     */
     function replaceWithPlaceholder(img) {
         if (!img.parentNode || img.dataset.imgFallbackDone) return;
         img.dataset.imgFallbackDone = '1';
@@ -67,6 +89,11 @@
         img.replaceWith(placeholder);
     }
 
+    /**
+     * Controlla una immagine e la sostituisce se inutilizzabile o gia fallita.
+     * @param {HTMLImageElement} img - Immagine da controllare.
+     * @returns {void} Nessun valore.
+     */
     function checkImage(img) {
         if (!isUsableImageUrl(img.getAttribute('src'))) {
             replaceWithPlaceholder(img);
@@ -77,6 +104,11 @@
     }
 
     // Sfondi decorativi: applicati solo se l'immagine si carica davvero.
+    /**
+     * Applica lo sfondo decorativo solo se l'immagine si carica davvero.
+     * @param {HTMLElement} el - Elemento con attributo data-bg-image.
+     * @returns {void} Nessun valore.
+     */
     function checkBackground(el) {
         if (el.dataset.imgFallbackDone) return;
         el.dataset.imgFallbackDone = '1';
@@ -87,6 +119,11 @@
         probe.src = url;
     }
 
+    /**
+     * Analizza un sottoalbero DOM cercando immagini e sfondi da controllare.
+     * @param {Node} root - Radice del sottoalbero.
+     * @returns {void} Nessun valore.
+     */
     function scan(root) {
         if (!root || root.nodeType !== 1) return;
         if (root.tagName === 'IMG') checkImage(root);

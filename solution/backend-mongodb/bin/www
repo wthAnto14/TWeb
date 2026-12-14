@@ -7,6 +7,10 @@ app.set('port', PORT);
 
 const server = http.createServer(app);
 
+/**
+ * Avvia il server MongoDB sulla porta configurata e registra l'indirizzo.
+ * @returns {void} Nessun valore.
+ */
 server.listen(PORT, () => {
     console.log(`Server MongoDB in ascolto sulla porta ${PORT}`);
 });

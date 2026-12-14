@@ -13,9 +13,17 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Repository JPA delle persone: query per doppiatori, staff, lingue, ricerca, ruoli e nomi alternativi.
+ */
 @Repository
 public interface PersonRepository extends JpaRepository<Person, Long> {
 
+    /**
+     * Restituisce i doppiatori di un anime con ruolo e lingua.
+     * @param animeId parametro animeId
+     * @return il risultato dell'operazione
+     */
     @Query(value = "SELECT pd.person_mal_id AS personMalId, pd.name AS name, pd.image_url AS imageUrl, agg.language AS language, " +
             "STRING_AGG(CASE WHEN agg.rcount > 1 THEN agg.role || ' (x' || agg.rcount || ')' ELSE agg.role END, ', ') AS role " +
             "FROM person_details pd " +
@@ -28,18 +36,34 @@ public interface PersonRepository extends JpaRepository<Person, Long> {
             "GROUP BY pd.person_mal_id, pd.name, pd.image_url, agg.language", nativeQuery = true)
     List<VoiceActor> findVoiceActorsByAnimeId(@Param("animeId") Long animeId);
 
+    /**
+     * Restituisce lo staff di un anime con la mansione di ciascuno.
+     * @param animeId parametro animeId
+     * @return il risultato dell'operazione
+     */
     @Query(value = "SELECT pd.person_mal_id AS personMalId, pd.name AS name, pd.image_url AS imageUrl, paw.position AS position " +
             "FROM person_details pd " +
             "INNER JOIN person_anime_works paw ON pd.person_mal_id = paw.person_mal_id " +
             "WHERE paw.anime_mal_id = :animeId", nativeQuery = true)
     List<StaffMember> findStaffByAnimeId(@Param("animeId") Long animeId);
 
+    /**
+     * Restituisce le lingue di doppiaggio distinte, in ordine alfabetico.
+     * @return il risultato dell'operazione
+     */
     @Query(value = "SELECT DISTINCT language FROM person_voice_works WHERE language IS NOT NULL AND TRIM(language) != '' ORDER BY language", nativeQuery = true)
     List<String> findAllDistinctLanguages();
 
     // 1. Ricerca testuale con ordinamento per rilevanza (predefinito): nome esatto,
     // poi nomi che iniziano con il termine, poi quelli che lo contengono; a parita', nome A-Z.
     // In alternativa name-asc, name-desc o favorites-desc (popolarita').
+    /**
+     * Cerca per testo nel nome, con rilevanza o ordinamento dichiarato e paginazione.
+     * @param query parametro query
+     * @param sort parametro sort
+     * @param pageable parametro pageable
+     * @return il risultato dell'operazione
+     */
     @Query(value = "SELECT * FROM person_details WHERE name ILIKE CONCAT('%', :query, '%') ORDER BY " +
             "CASE WHEN :sort = 'relevance' THEN " +
             "CASE WHEN LOWER(name) = LOWER(:query) THEN 0 " +
@@ -52,6 +76,11 @@ public interface PersonRepository extends JpaRepository<Person, Long> {
     Page<Person> searchByName(@Param("query") String query, @Param("sort") String sort, Pageable pageable);
 
     // 2. Ruoli di doppiaggio (unisce person_voice_works, characters e anime_details)
+    /**
+     * Restituisce i ruoli di doppiaggio di una persona.
+     * @param personId parametro personId
+     * @return il risultato dell'operazione
+     */
     @Query(value = "SELECT pvw.character_mal_id AS character_mal_id, " +
             "c.name AS character_name, c.image AS character_image, " +
             "pvw.anime_mal_id AS anime_mal_id, a.title AS anime_title, " +
@@ -63,6 +92,11 @@ public interface PersonRepository extends JpaRepository<Person, Long> {
     List<Map<String, Object>> findVoiceRolesByPersonId(@Param("personId") Long personId);
 
     // 3. Ruoli nello staff (unisce person_anime_works e anime_details)
+    /**
+     * Restituisce i ruoli nello staff di una persona.
+     * @param personId parametro personId
+     * @return il risultato dell'operazione
+     */
     @Query(value = "SELECT paw.anime_mal_id AS anime_mal_id, a.title AS anime_title, paw.position AS position " +
             "FROM person_anime_works paw " +
             "LEFT JOIN anime_details a ON paw.anime_mal_id = a.mal_id " + // <-- Corretto: a.mal_id
@@ -70,9 +104,21 @@ public interface PersonRepository extends JpaRepository<Person, Long> {
     List<Map<String, Object>> findStaffRolesByPersonId(@Param("personId") Long personId);
 
     // 4. Ricerca per lettera iniziale
+    /**
+     * Cerca per iniziale del nome senza distinguere maiuscole e minuscole, con paginazione.
+     * @param letter parametro letter
+     * @param pageable parametro pageable
+     * @return il risultato dell'operazione
+     */
     Page<Person> findByNameStartingWithIgnoreCase(String letter, Pageable pageable);
 
     // 5. Ricerca per nomi che non iniziano con una lettera (per il tasto #)
+    /**
+     * Cerca i nomi che non iniziano con una lettera, con ordinamento dichiarato e paginazione.
+     * @param sort parametro sort
+     * @param pageable parametro pageable
+     * @return il risultato dell'operazione
+     */
     @Query(value = "SELECT * FROM person_details WHERE SUBSTRING(name, 1, 1) NOT BETWEEN 'A' AND 'Z' AND SUBSTRING(name, 1, 1) NOT BETWEEN 'a' AND 'z' ORDER BY " +
             "CASE WHEN :sort = 'name-desc' THEN name END DESC, " +
             "CASE WHEN :sort = 'favorites-desc' THEN favorites END DESC NULLS LAST, " +
@@ -86,6 +132,11 @@ public interface PersonRepository extends JpaRepository<Person, Long> {
     // poi gli altri doppiaggi; a parità, titolo dell'anime alfabetico.
     // work_type distingue 'voice' (role = ruolo del personaggio, character_name
     // valorizzato se il personaggio esiste) da 'staff' (role = posizione).
+    /**
+     * Restituisce il lavoro rappresentativo di ciascuna persona indicata.
+     * @param personIds parametro personIds
+     * @return il risultato dell'operazione
+     */
     @Query(value = "SELECT DISTINCT ON (w.person_id) w.person_id AS person_id, w.anime_id AS anime_id, " +
             "w.anime_title AS anime_title, w.work_type AS work_type, w.role AS role, " +
             "w.character_name AS character_name " +
@@ -108,6 +159,11 @@ public interface PersonRepository extends JpaRepository<Person, Long> {
     List<Map<String, Object>> findKnownForByPersonIds(@Param("personIds") List<Long> personIds);
 
     // 6. Nomi alternativi della persona
+    /**
+     * Restituisce i nomi alternativi di una persona.
+     * @param personId parametro personId
+     * @return il risultato dell'operazione
+     */
     @Query(value = "SELECT alt_name FROM person_alternate_names WHERE person_mal_id = :personId", nativeQuery = true)
     List<String> findAlternateNamesByPersonId(@Param("personId") Long personId);
 }
