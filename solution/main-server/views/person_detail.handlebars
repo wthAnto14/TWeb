@@ -10,12 +10,13 @@
             <div class="row">
                 <div class="col-md-3 text-center mb-3 mb-md-0">
                     {{#if person.imageUrl}}
-                        <img src="{{person.imageUrl}}" alt="{{person.name}}" class="img-fluid rounded shadow-sm" style="max-height: 350px; object-fit: cover;">
+                        <img src="{{person.imageUrl}}" alt="{{person.name}}" class="img-fluid rounded shadow-sm d-block mx-auto" style="width: 100%; max-width: 232px; aspect-ratio: 216 / 326; object-fit: cover; object-position: center top;" data-img-icon="bi-person" data-img-label="Nessuna immagine">
                     {{else if person.image_url}}
-                        <img src="{{person.image_url}}" alt="{{person.name}}" class="img-fluid rounded shadow-sm" style="max-height: 350px; object-fit: cover;">
+                        <img src="{{person.image_url}}" alt="{{person.name}}" class="img-fluid rounded shadow-sm d-block mx-auto" style="width: 100%; max-width: 232px; aspect-ratio: 216 / 326; object-fit: cover; object-position: center top;" data-img-icon="bi-person" data-img-label="Nessuna immagine">
                     {{else}}
-                        <div class="bg-light rounded d-flex align-items-center justify-content-center border" style="height: 250px;">
-                            <span class="text-muted">Nessuna immagine disponibile</span>
+                        <div class="img-placeholder rounded shadow-sm mx-auto" style="width: 100%; max-width: 232px; aspect-ratio: 216 / 326;" role="img" aria-label="Nessuna immagine disponibile">
+                            <i class="bi bi-person" aria-hidden="true"></i>
+                            <span class="img-placeholder-label">Nessuna immagine</span>
                         </div>
                     {{/if}}
                 </div>
@@ -87,9 +88,11 @@
                                 <div class="row g-0 align-items-center p-2">
                                     <div class="col-3 text-center">
                                         {{#if this.character_image}}
-                                            <img src="{{this.character_image}}" alt="{{this.character_name}}" class="img-fluid rounded" style="max-height: 90px; object-fit: cover;">
+                                            <img src="{{this.character_image}}" alt="{{this.character_name}}" class="img-fluid rounded" style="width: 60px; aspect-ratio: 216 / 326; object-fit: cover; object-position: center top;" data-img-icon="bi-person">
                                         {{else}}
-                                            <div class="bg-secondary text-white rounded p-2" style="font-size: 0.75rem;">No Immagine</div>
+                                            <div class="img-placeholder rounded mx-auto" style="width: 60px; aspect-ratio: 216 / 326;" role="img" aria-label="Nessuna immagine disponibile">
+                                                <i class="bi bi-person" aria-hidden="true"></i>
+                                            </div>
                                         {{/if}}
                                     </div>
                                     <div class="col-9">

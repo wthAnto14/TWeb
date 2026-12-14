@@ -16,7 +16,27 @@
             text-shadow: 3px 3px 6px rgba(108, 117, 125, 0.6); /* Ombra grigia sfumata */
             transform: scale(1.2); /* Ingrandimento più marcato */
         }
+        /* Segnaposto neutro per immagini mancanti/rotte (public/js/image-fallback.js):
+           icona piccola centrata su sfondo neutro, stesse dimensioni dell'immagine. */
+        .img-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            background-color: var(--bs-secondary-bg);
+            color: var(--bs-secondary-color);
+            text-align: center;
+        }
+        .img-placeholder .bi {
+            font-size: 2rem;
+            line-height: 1;
+        }
+        .img-placeholder-label {
+            font-size: 0.875rem;
+        }
     </style>
+    <script src="/js/image-fallback.js"></script>
 </head>
 <body class="bg-light d-flex flex-column min-vh-100">
 

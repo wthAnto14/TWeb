@@ -96,7 +96,7 @@
                                 <div class="col">
                                     <a href="/anime/{{this.id}}" class="text-decoration-none">
                                         <div class="card h-100 border text-center p-3 hover-shadow bg-white rounded">
-                                            {{#if this.image}}<img src="{{this.image}}" alt="" class="rounded mb-2" style="height: 100px; object-fit: cover;">{{else}}<i class="bi bi-tv display-6 text-muted mb-2"></i>{{/if}}
+                                            {{#if this.image}}<img src="{{this.image}}" alt="" class="rounded mb-2 d-block mx-auto" style="width: 66px; height: 100px; object-fit: cover; object-position: center;" data-img-icon="bi-tv">{{else}}<div class="img-placeholder rounded mb-2 mx-auto" style="width: 66px; height: 100px;" role="img" aria-label="Nessuna immagine disponibile"><i class="bi bi-tv" aria-hidden="true"></i></div>{{/if}}
                                             <h6 class="text-dark fw-bold mb-0 text-truncate" title="{{this.title}}">{{this.title}}</h6>
                                         </div>
                                     </a>
@@ -115,7 +115,7 @@
                                                 <div class="col">
                                                     <a href="/characters/{{this.id}}" class="text-decoration-none">
                                                         <div class="card h-100 border text-center p-3 bg-white rounded hover-shadow transition-all">
-                                                            {{#if this.image}}<img src="{{this.image}}" alt="" class="rounded-circle mx-auto mb-2" style="height: 65px; width: 65px; object-fit: cover;">{{else}}<i class="bi bi-person display-6 text-muted mb-2"></i>{{/if}}
+                                                            {{#if this.image}}<img src="{{this.image}}" alt="" class="rounded-circle mx-auto mb-2 d-block" style="height: 65px; width: 65px; object-fit: cover; object-position: center top;" data-img-icon="bi-person">{{else}}<div class="img-placeholder rounded-circle mx-auto mb-2" style="height: 65px; width: 65px;" role="img" aria-label="Nessuna immagine disponibile"><i class="bi bi-person" aria-hidden="true"></i></div>{{/if}}
                                                             <h6 class="text-dark fw-bold mb-0 text-truncate" title="{{this.title}}">{{this.title}}</h6>
                                                         </div>
                                                     </a>
@@ -136,7 +136,7 @@
                                                     <a href="/people/{{this.id}}" class="text-decoration-none">
                                                         <!-- Aggiunte le classi hover-shadow e transition-all per coerenza grafica -->
                                                         <div class="card h-100 border text-center p-3 bg-white rounded hover-shadow transition-all">
-                                                            {{#if this.image}}<img src="{{this.image}}" alt="" class="rounded-circle mx-auto mb-2" style="height: 65px; width: 65px; object-fit: cover;">{{else}}<i class="bi bi-mic display-6 text-muted mb-2"></i>{{/if}}
+                                                            {{#if this.image}}<img src="{{this.image}}" alt="" class="rounded-circle mx-auto mb-2 d-block" style="height: 65px; width: 65px; object-fit: cover; object-position: center top;" data-img-icon="bi-mic">{{else}}<div class="img-placeholder rounded-circle mx-auto mb-2" style="height: 65px; width: 65px;" role="img" aria-label="Nessuna immagine disponibile"><i class="bi bi-mic" aria-hidden="true"></i></div>{{/if}}
                                                             <h6 class="text-dark fw-bold mb-0 text-truncate" title="{{this.title}}">{{this.title}}</h6>
                                                         </div>
                                                     </a>

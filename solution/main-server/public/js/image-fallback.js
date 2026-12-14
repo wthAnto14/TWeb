@@ -1,0 +1,121 @@
+// Fallback immagini (punto 8): i dataset contengono URL mancanti, rotti o
+// segnaposto (es. il logo MyAnimeList "apple-touch-icon" usato da MAL/Jikan
+// quando una foto non esiste). Senza questo helper quelle immagini si
+// vedono come un logo enorme tagliato oppure come riquadro vuoto con il
+// testo alternativo blu. Qui ogni <img> inutilizzabile viene sostituito da
+// un segnaposto neutro (icona Bootstrap Icons su sfondo neutro) che eredita
+// classi e dimensioni dell'immagine originale, così il layout non salta.
+//
+// Uso nelle viste:
+//   <img src="..." data-img-icon="bi-person" data-img-label="Nessuna immagine">
+// data-img-icon sceglie l'icona del segnaposto (default "bi-image"),
+// data-img-label aggiunge una piccola etichetta sotto l'icona (solo per i
+// segnaposto grandi). Per gli sfondi decorativi: data-bg-image="URL" su un
+// elemento; lo sfondo viene applicato solo se l'immagine esiste davvero.
+// Le liste renderizzate via JS possono chiedere prima
+// window.ImageFallback.isUsableImageUrl(url).
+(function () {
+    'use strict';
+
+    // URL che non sono foto vere ma segnaposto dei dataset/sorgenti.
+    var PLACEHOLDER_PATTERNS = [
+        /apple-touch-icon/i,        // logo MAL quando manca la foto (Jikan)
+        /placeholder/i,             // via.placeholder.com e simili
+        /no[-_]?image/i,
+        /na_(series|character|person)/i,
+        /questionmark/i
+    ];
+
+    function isUsableImageUrl(url) {
+        if (url === null || url === undefined) return false;
+        var value = String(url).trim();
+        if (!value || value === 'null' || value === 'undefined' || value === 'N/A') return false;
+        return !PLACEHOLDER_PATTERNS.some(function (pattern) { return pattern.test(value); });
+    }
+
+    // HTML del segnaposto, per le liste renderizzate via JS che preferiscono
+    // non emettere proprio il tag <img> quando l'URL è inutilizzabile.
+    function placeholderHtml(icon, label, className, style) {
+        var html = '<div class="img-placeholder ' + (className || '') + '"' +
+            (style ? ' style="' + style + '"' : '') +
+            ' role="img" aria-label="' + (label || 'Nessuna immagine disponibile') + '">' +
+            '<i class="bi ' + (icon || 'bi-image') + '" aria-hidden="true"></i>';
+        if (label) html += '<span class="img-placeholder-label">' + label + '</span>';
+        return html + '</div>';
+    }
+
+    function replaceWithPlaceholder(img) {
+        if (!img.parentNode || img.dataset.imgFallbackDone) return;
+        img.dataset.imgFallbackDone = '1';
+        var placeholder = document.createElement('div');
+        // Stesse classi e dimensioni dell'immagine: niente salti di layout.
+        placeholder.className = (img.className ? img.className + ' ' : '') + 'img-placeholder';
+        placeholder.style.cssText = img.style.cssText;
+        placeholder.setAttribute('role', 'img');
+        placeholder.setAttribute('aria-label', img.alt || 'Nessuna immagine disponibile');
+        var icon = document.createElement('i');
+        icon.className = 'bi ' + (img.getAttribute('data-img-icon') || 'bi-image');
+        icon.setAttribute('aria-hidden', 'true');
+        placeholder.appendChild(icon);
+        var label = img.getAttribute('data-img-label');
+        if (label) {
+            var text = document.createElement('span');
+            text.className = 'img-placeholder-label';
+            text.textContent = label;
+            placeholder.appendChild(text);
+        }
+        img.replaceWith(placeholder);
+    }
+
+    function checkImage(img) {
+        if (!isUsableImageUrl(img.getAttribute('src'))) {
+            replaceWithPlaceholder(img);
+        } else if (img.complete && img.naturalWidth === 0) {
+            // Già fallita prima che questo script potesse intercettare l'errore.
+            replaceWithPlaceholder(img);
+        }
+    }
+
+    // Sfondi decorativi: applicati solo se l'immagine si carica davvero.
+    function checkBackground(el) {
+        if (el.dataset.imgFallbackDone) return;
+        el.dataset.imgFallbackDone = '1';
+        var url = el.getAttribute('data-bg-image');
+        if (!isUsableImageUrl(url)) return;
+        var probe = new Image();
+        probe.onload = function () { el.style.backgroundImage = 'url("' + url + '")'; };
+        probe.src = url;
+    }
+
+    function scan(root) {
+        if (!root || root.nodeType !== 1) return;
+        if (root.tagName === 'IMG') checkImage(root);
+        if (root.hasAttribute && root.hasAttribute('data-bg-image')) checkBackground(root);
+        root.querySelectorAll('img').forEach(checkImage);
+        root.querySelectorAll('[data-bg-image]').forEach(checkBackground);
+    }
+
+    // Errori di caricamento futuri (l'evento error non fa bubbling: serve la
+    // fase di capture). Questo script è caricato in <head>, quindi il
+    // listener è attivo prima che le immagini della pagina inizino a fallire.
+    document.addEventListener('error', function (event) {
+        if (event.target && event.target.tagName === 'IMG') {
+            replaceWithPlaceholder(event.target);
+        }
+    }, true);
+
+    // Immagini aggiunte dopo (liste Anime/Personaggi renderizzate via JS, o
+    // markup server mentre la pagina viene ancora analizzata).
+    new MutationObserver(function (mutations) {
+        mutations.forEach(function (mutation) {
+            mutation.addedNodes.forEach(scan);
+        });
+    }).observe(document.documentElement, { childList: true, subtree: true });
+
+    document.addEventListener('DOMContentLoaded', function () { scan(document.body); });
+
+    window.ImageFallback = {
+        isUsableImageUrl: isUsableImageUrl,
+        placeholderHtml: placeholderHtml
+    };
+})();

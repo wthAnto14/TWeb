@@ -129,13 +129,15 @@
         characterList.forEach(char => {
             const name = char.name || 'Nome Sconosciuto';
             const charId = char.characterMalId || char.malId || 'N/D';
-            const imageUrl = char.image || char.imageUrl || 'https://via.placeholder.com/216x326?text=Foto+Mancante';
+            const imageUrl = char.image || char.imageUrl;
 
             const cardHtml = `
                 <div class="col">
                     <div class="card h-100 shadow-sm border-0 bg-light transition-all hover-shadow">
-                        <a href="/characters/${charId}">
-                            <img src="${imageUrl}" class="card-img-top object-fit-cover w-100" style="aspect-ratio: 216 / 326;" alt="${name}">
+                        <a href="/characters/${charId}" class="text-decoration-none">
+                            ${window.ImageFallback.isUsableImageUrl(imageUrl)
+                                ? `<img src="${imageUrl}" class="card-img-top object-fit-cover w-100" style="aspect-ratio: 216 / 326; object-position: center top;" alt="${name}" data-img-icon="bi-person" data-img-label="Nessuna immagine">`
+                                : window.ImageFallback.placeholderHtml('bi-person', 'Nessuna immagine', 'card-img-top w-100', 'aspect-ratio: 216 / 326;')}
                         </a>
                         <div class="card-body d-flex flex-column align-items-center justify-content-center">
                             <a href="/characters/${charId}" class="text-decoration-none text-dark text-center">

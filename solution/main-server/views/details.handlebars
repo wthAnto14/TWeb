@@ -11,7 +11,7 @@
                 <span class="badge bg-primary px-3 py-2 rounded-pill mb-2">Scheda Tecnica</span>
                 <h1 class="display-5 fw-bold text-dark my-0">{{anime.title}}{{anime.name}}</h1>
                 <!-- Immagine posizionata sotto il nome dell'anime -->
-                <img src="{{anime.image_url}}" class="img-fluid rounded shadow-sm mb-4 object-fit-cover" style="max-width: 280px; aspect-ratio: 216 / 326;" alt="Locandina di {{anime.title}}">
+                <img src="{{anime.image_url}}" class="img-fluid rounded shadow-sm mb-4 object-fit-cover" style="width: 100%; max-width: 280px; aspect-ratio: 216 / 326; object-position: center;" alt="Locandina di {{anime.title}}" data-img-icon="bi-film" data-img-label="Nessuna locandina">
 
                 <!-- Trama -->
                 {{#if anime.synopsis}}
@@ -139,9 +139,9 @@
                                                 <div class="card h-100 text-center border-0 bg-light shadow-xs d-flex flex-column justify-content-between p-3 rounded hover-shadow transition-all">
                                                     <div class="d-flex flex-column align-items-center">
                                                         {{#if this.image}}
-                                                            <img src="{{this.image}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: cover;">
+                                                            <img src="{{this.image}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: cover; object-position: center top;" data-img-icon="bi-person">
                                                         {{else if this.imageUrl}}
-                                                            <img src="{{this.imageUrl}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: cover;">
+                                                            <img src="{{this.imageUrl}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: cover; object-position: center top;" data-img-icon="bi-person">
                                                         {{else}}
                                                             <div class="rounded-circle bg-secondary-subtle d-flex align-items-center justify-content-center mb-2 shadow-sm" style="width: 65px; height: 65px;">
                                                                 <i class="bi bi-person fs-3 text-secondary"></i>
@@ -184,7 +184,7 @@
                                     <div class="card h-100 text-center border-0 bg-light shadow-xs d-flex flex-column justify-content-between p-3 rounded hover-shadow transition-all">
                                         <div class="d-flex flex-column align-items-center">
                                             {{#if this.imageUrl}}
-                                                <img src="{{this.imageUrl}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: cover;">
+                                                <img src="{{this.imageUrl}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: cover; object-position: center top;" data-img-icon="bi-person">
                                             {{else}}
                                                 <div class="rounded-circle bg-secondary-subtle d-flex align-items-center justify-content-center mb-2 shadow-sm" style="width: 65px; height: 65px;">
                                                     <i class="bi bi-person fs-3 text-secondary"></i>
@@ -217,7 +217,7 @@
                                     <div class="card h-100 text-center border-0 bg-light shadow-xs d-flex flex-column justify-content-between p-3 rounded hover-shadow transition-all">
                                         <div class="d-flex flex-column align-items-center">
                                             {{#if this.imageUrl}}
-                                                <img src="{{this.imageUrl}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: cover;">
+                                                <img src="{{this.imageUrl}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: cover; object-position: center top;" data-img-icon="bi-person-gear">
                                             {{else}}
                                                 <div class="rounded-circle bg-secondary-subtle d-flex align-items-center justify-content-center mb-2 shadow-sm" style="width: 65px; height: 65px;">
                                                     <i class="bi bi-person-gear fs-3 text-secondary"></i>

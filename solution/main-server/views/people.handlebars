@@ -50,12 +50,13 @@
         <div class="card h-100 shadow-sm border-0 bg-light transition-all hover-shadow">
             <a href="/people/{{#if this.personMalId}}{{this.personMalId}}{{else if this.person_mal_id}}{{this.person_mal_id}}{{else}}{{this.id}}{{/if}}">
                 {{#if this.imageUrl}}
-                    <img src="{{this.imageUrl}}" class="card-img-top object-fit-cover w-100" style="aspect-ratio: 216 / 326;" alt="{{this.name}}">
+                    <img src="{{this.imageUrl}}" class="card-img-top object-fit-cover w-100" style="aspect-ratio: 216 / 326; object-position: center top;" alt="{{this.name}}" data-img-icon="bi-person" data-img-label="Nessuna immagine">
                 {{else if this.image_url}}
-                    <img src="{{this.image_url}}" class="card-img-top object-fit-cover w-100" style="aspect-ratio: 216 / 326;" alt="{{this.name}}">
+                    <img src="{{this.image_url}}" class="card-img-top object-fit-cover w-100" style="aspect-ratio: 216 / 326; object-position: center top;" alt="{{this.name}}" data-img-icon="bi-person" data-img-label="Nessuna immagine">
                 {{else}}
-                    <div class="card-img-top d-flex align-items-center justify-content-center bg-secondary text-white w-100" style="aspect-ratio: 216 / 326;">
-                        <span>No Immagine</span>
+                    <div class="card-img-top img-placeholder w-100" style="aspect-ratio: 216 / 326;" role="img" aria-label="Nessuna immagine disponibile">
+                        <i class="bi bi-person" aria-hidden="true"></i>
+                        <span class="img-placeholder-label">Nessuna immagine</span>
                     </div>
                 {{/if}}
             </a>

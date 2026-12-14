@@ -7,10 +7,10 @@
 <!-- Header Personaggio -->
 <div class="row align-items-center mb-5 bg-white p-4 rounded shadow-sm border position-relative overflow-hidden">
     <!-- Sfondo decorativo sfocato -->
-    <div class="position-absolute top-0 start-0 w-100 h-100 opacity-25" style="background-image: url('{{character.image}}'); background-size: cover; background-position: center; filter: blur(20px); z-index: 0;"></div>
+    <div class="position-absolute top-0 start-0 w-100 h-100 opacity-25" data-bg-image="{{character.image}}" style="background-size: cover; background-position: center; filter: blur(20px); z-index: 0;"></div>
 
     <div class="col-auto position-relative z-1">
-        <img src="{{character.image}}" alt="{{character.name}}" class="rounded shadow border border-3 border-white object-fit-cover" style="width: 150px; height: 150px;">
+        <img src="{{character.image}}" alt="{{character.name}}" class="rounded shadow border border-3 border-white object-fit-cover" style="width: 150px; aspect-ratio: 3 / 4; object-position: center top;" data-img-icon="bi-person" data-img-label="Nessuna immagine">
     </div>
 
     <div class="col position-relative z-1">
@@ -107,7 +107,7 @@
                                         <a href="/anime/{{this.anime_id}}" class="text-decoration-none">
                                             <div class="card h-100 border border-0 shadow-sm text-center p-3 hover-shadow bg-white rounded transition-all d-flex flex-column justify-content-between">
                                                 {{#if this.image_url}}
-                                                    <img src="{{this.image_url}}" alt="{{this.title}}" class="rounded mb-2 mx-auto object-fit-cover shadow-sm" style="width: 80px; height: 110px;">
+                                                    <img src="{{this.image_url}}" alt="{{this.title}}" class="rounded mb-2 mx-auto object-fit-cover shadow-sm" style="width: 80px; height: 110px; object-position: center;" data-img-icon="bi-film">
                                                 {{else}}
                                                     <div class="d-flex justify-content-center mb-3">
                                                         <div class="rounded-circle bg-primary-subtle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
@@ -146,7 +146,7 @@
                                             <div class="card h-100 text-center border-0 bg-white shadow-xs d-flex flex-column justify-content-between p-3 rounded hover-shadow transition-all">
                                                 <div class="d-flex flex-column align-items-center">
                                                     {{#if this.image_url}}
-                                                        <img src="{{this.image_url}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: cover;">
+                                                        <img src="{{this.image_url}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: cover; object-position: center top;" data-img-icon="bi-person">
                                                     {{else}}
                                                         <div class="rounded-circle bg-secondary-subtle d-flex align-items-center justify-content-center mb-2 shadow-sm" style="width: 65px; height: 65px;">
                                                             <i class="bi bi-person fs-3 text-secondary"></i>
