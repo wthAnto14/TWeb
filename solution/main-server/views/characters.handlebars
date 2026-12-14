@@ -106,7 +106,9 @@
     const activeFiltersChips = document.getElementById('activeFiltersChips');
     const resultsSummary = document.getElementById('resultsSummary');
     const totalPagesNum = document.getElementById('totalPagesNum');
+    let currentRequestId = 0;
     async function loadCharactersData(page) {
+        const requestId = ++currentRequestId;
         statusMessage.classList.remove('d-none');
         charactersContainer.innerHTML = '';
         paginationContainer.classList.remove('d-none');
@@ -128,6 +130,7 @@
             if (!response.ok) throw new Error('Risposta di rete non valida');
 
             const data = await response.json();
+            if (requestId !== currentRequestId) return; // risposta superata da una richiesta piu' recente
             statusMessage.classList.add('d-none');
 
             if (data.content && data.content.length > 0) {
@@ -139,6 +142,7 @@
                 updatePaginationControls({ first: true, last: true });
             }
         } catch (error) {
+            if (requestId !== currentRequestId) return;
             console.error('Errore:', error);
             statusMessage.classList.add('d-none');
             showErrorState("Errore di comunicazione: verifica che i server siano attivi.");
@@ -250,7 +254,8 @@
         const letter = (!q && /^([A-Z]|#)$/.test(rawLetter)) ? rawLetter : 'ALL';
         const page = Math.max(parseInt(params.get('page'), 10) || 0, 0);
         const rawSort = params.get('sort') || '';
-        const sort = ['relevance', 'name-asc', 'name-desc', 'favorites-desc'].includes(rawSort) ? rawSort : (q ? 'relevance' : 'name-asc');
+        let sort = ['relevance', 'name-asc', 'name-desc', 'favorites-desc'].includes(rawSort) ? rawSort : (q ? 'relevance' : 'name-asc');
+        if (sort === 'relevance' && !q) sort = 'name-asc';
         return { q, letter, page, sort };
     }
 
@@ -263,6 +268,7 @@
         sortSelect.value = currentSort;
         searchInput.value = view.q;
         setActiveLetterButton(view.q ? null : view.letter);
+        renderActiveFilterChips();
         loadCharactersData(currentPage);
     }
 
@@ -290,9 +296,11 @@
         currentQuery = '';
         currentLetter = 'ALL';
         searchInput.value = '';
+        if (currentSort === 'relevance') { currentSort = 'name-asc'; sortSelect.value = currentSort; }
         setActiveLetterButton('ALL');
         renderActiveFilterChips();
         currentPage = 0;
+        syncUrl();
         loadCharactersData(0);
     });
 
@@ -359,7 +367,9 @@
 
     sortSelect.addEventListener('change', () => {
         currentSort = sortSelect.value;
+        if (currentSort === 'relevance' && !currentQuery) { currentSort = 'name-asc'; sortSelect.value = currentSort; }
         currentPage = 0;
+        syncUrl();
         loadCharactersData(currentPage);
     });
 

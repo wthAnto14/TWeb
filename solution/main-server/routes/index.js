@@ -239,8 +239,11 @@ router.get('/people', async (req, res) => {
         const letter = req.query.letter || '';
         const page = req.query.page || 0;
         const search = req.query.q || '';
-        // Ordinamento dichiarato: con ricerca il predefinito e' la rilevanza, altrimenti nome A-Z
-        const sort = req.query.sort || (search ? 'relevance' : 'name-asc');
+        // Ordinamento dichiarato: con ricerca il predefinito e' la rilevanza, altrimenti nome A-Z.
+        // La rilevanza senza ricerca non ha senso: si torna al nome A-Z, come nelle altre liste.
+        const allowedSorts = ['relevance', 'name-asc', 'name-desc', 'favorites-desc'];
+        let sort = allowedSorts.includes(req.query.sort) ? req.query.sort : (search ? 'relevance' : 'name-asc');
+        if (sort === 'relevance' && !search) sort = 'name-asc';
         let apiUrl = `http://localhost:8080/api/people?page=${page}&size=${PAGE_SIZE}&sort=${encodeURIComponent(sort)}`;
         if (search) apiUrl = `http://localhost:8080/api/people/search?q=${encodeURIComponent(search)}&page=${page}&size=${PAGE_SIZE}&sort=${encodeURIComponent(sort)}`;
         else if (letter && letter !== 'ALL') apiUrl = `http://localhost:8080/api/people?letter=${encodeURIComponent(letter)}&page=${page}&size=${PAGE_SIZE}&sort=${encodeURIComponent(sort)}`;
@@ -256,12 +259,12 @@ router.get('/people', async (req, res) => {
             if (search) params.set('q', search);
             else if (letter && letter !== 'ALL') params.set('letter', letter);
             if (sort) params.set('sort', sort);
-            params.set('page', targetPage);
+            if (targetPage > 0) params.set('page', targetPage);
             return `/people?${params}`;
         };
         res.render('people', {
             title: search ? `Persone · ricerca "${search}"` : 'Persone',
-            people: peopleList, currentLetter: letter, searchQuery: search, currentSort: sort,
+            people: peopleList, currentLetter: letter, searchQuery: search, currentSort: sort, currentSortForLetter: sort === 'relevance' ? 'name-asc' : sort,
             // Chip del criterio attivo e lettera da evidenziare ("Tutti" solo senza criteri)
             activeFilterLabel: search ? `Ricerca: "${search}"` : (letter && letter !== 'ALL' ? `Iniziale: ${letter}` : ''),
             activeLetterForUi: search ? '' : (letter || 'ALL'),

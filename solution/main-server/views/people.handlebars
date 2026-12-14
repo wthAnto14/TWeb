@@ -5,7 +5,6 @@
 
         <form action="/people" method="GET" id="peopleForm" class="input-group input-group-lg shadow-sm mb-4">
             <input type="text" name="q" value="{{searchQuery}}" class="form-control" placeholder="Cerca un doppiatore o membro dello staff..." aria-label="Cerca un doppiatore o membro dello staff">
-            <input type="hidden" name="letter" value="{{currentLetter}}">
             <button class="btn btn-primary px-4" type="submit" aria-label="Cerca persona">
                 <i aria-hidden="true" class="bi bi-search"></i>
             </button>
@@ -24,34 +23,34 @@
 
     <div class="barra-indice mb-4 w-100">
         <div class="indice-alfabetico" role="navigation" aria-label="Indice alfabetico delle persone">
-            <a href="/people?sort={{currentSort}}" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="ALL">Tutti</a>
-            <a href="/people?sort={{currentSort}}&letter=%23" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="#" aria-label="Titoli che iniziano con un simbolo o un numero">#</a>
-            <a href="/people?sort={{currentSort}}&letter=A" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="A">A</a>
-            <a href="/people?sort={{currentSort}}&letter=B" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="B">B</a>
-            <a href="/people?sort={{currentSort}}&letter=C" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="C">C</a>
-            <a href="/people?sort={{currentSort}}&letter=D" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="D">D</a>
-            <a href="/people?sort={{currentSort}}&letter=E" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="E">E</a>
-            <a href="/people?sort={{currentSort}}&letter=F" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="F">F</a>
-            <a href="/people?sort={{currentSort}}&letter=G" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="G">G</a>
-            <a href="/people?sort={{currentSort}}&letter=H" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="H">H</a>
-            <a href="/people?sort={{currentSort}}&letter=I" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="I">I</a>
-            <a href="/people?sort={{currentSort}}&letter=J" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="J">J</a>
-            <a href="/people?sort={{currentSort}}&letter=K" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="K">K</a>
-            <a href="/people?sort={{currentSort}}&letter=L" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="L">L</a>
-            <a href="/people?sort={{currentSort}}&letter=M" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="M">M</a>
-            <a href="/people?sort={{currentSort}}&letter=N" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="N">N</a>
-            <a href="/people?sort={{currentSort}}&letter=O" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="O">O</a>
-            <a href="/people?sort={{currentSort}}&letter=P" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="P">P</a>
-            <a href="/people?sort={{currentSort}}&letter=Q" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="Q">Q</a>
-            <a href="/people?sort={{currentSort}}&letter=R" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="R">R</a>
-            <a href="/people?sort={{currentSort}}&letter=S" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="S">S</a>
-            <a href="/people?sort={{currentSort}}&letter=T" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="T">T</a>
-            <a href="/people?sort={{currentSort}}&letter=U" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="U">U</a>
-            <a href="/people?sort={{currentSort}}&letter=V" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="V">V</a>
-            <a href="/people?sort={{currentSort}}&letter=W" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="W">W</a>
-            <a href="/people?sort={{currentSort}}&letter=X" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="X">X</a>
-            <a href="/people?sort={{currentSort}}&letter=Y" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="Y">Y</a>
-            <a href="/people?sort={{currentSort}}&letter=Z" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="Z">Z</a>
+            <a href="/people?sort={{currentSortForLetter}}" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="ALL">Tutti</a>
+            <a href="/people?sort={{currentSortForLetter}}&letter=%23" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="#" aria-label="Titoli che iniziano con un simbolo o un numero">#</a>
+            <a href="/people?sort={{currentSortForLetter}}&letter=A" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="A">A</a>
+            <a href="/people?sort={{currentSortForLetter}}&letter=B" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="B">B</a>
+            <a href="/people?sort={{currentSortForLetter}}&letter=C" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="C">C</a>
+            <a href="/people?sort={{currentSortForLetter}}&letter=D" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="D">D</a>
+            <a href="/people?sort={{currentSortForLetter}}&letter=E" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="E">E</a>
+            <a href="/people?sort={{currentSortForLetter}}&letter=F" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="F">F</a>
+            <a href="/people?sort={{currentSortForLetter}}&letter=G" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="G">G</a>
+            <a href="/people?sort={{currentSortForLetter}}&letter=H" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="H">H</a>
+            <a href="/people?sort={{currentSortForLetter}}&letter=I" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="I">I</a>
+            <a href="/people?sort={{currentSortForLetter}}&letter=J" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="J">J</a>
+            <a href="/people?sort={{currentSortForLetter}}&letter=K" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="K">K</a>
+            <a href="/people?sort={{currentSortForLetter}}&letter=L" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="L">L</a>
+            <a href="/people?sort={{currentSortForLetter}}&letter=M" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="M">M</a>
+            <a href="/people?sort={{currentSortForLetter}}&letter=N" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="N">N</a>
+            <a href="/people?sort={{currentSortForLetter}}&letter=O" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="O">O</a>
+            <a href="/people?sort={{currentSortForLetter}}&letter=P" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="P">P</a>
+            <a href="/people?sort={{currentSortForLetter}}&letter=Q" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="Q">Q</a>
+            <a href="/people?sort={{currentSortForLetter}}&letter=R" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="R">R</a>
+            <a href="/people?sort={{currentSortForLetter}}&letter=S" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="S">S</a>
+            <a href="/people?sort={{currentSortForLetter}}&letter=T" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="T">T</a>
+            <a href="/people?sort={{currentSortForLetter}}&letter=U" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="U">U</a>
+            <a href="/people?sort={{currentSortForLetter}}&letter=V" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="V">V</a>
+            <a href="/people?sort={{currentSortForLetter}}&letter=W" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="W">W</a>
+            <a href="/people?sort={{currentSortForLetter}}&letter=X" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="X">X</a>
+            <a href="/people?sort={{currentSortForLetter}}&letter=Y" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="Y">Y</a>
+            <a href="/people?sort={{currentSortForLetter}}&letter=Z" class="text-decoration-none fw-bold lettera-ombra fs-5 letter-btn" data-letter="Z">Z</a>
         </div>
     </div>
 
@@ -60,7 +59,7 @@
 <div class="d-flex flex-wrap gap-2 mb-2" aria-label="Filtri attivi">
     <span class="badge rounded-pill text-bg-primary d-inline-flex align-items-center gap-1 py-2 px-3" data-bs-theme="dark">
         {{activeFilterLabel}}
-        <a href="/people" class="btn-close" style="font-size: 0.6rem;" aria-label="Rimuovi filtro {{activeFilterLabel}}"></a>
+        <a href="/people?sort={{currentSortForLetter}}" class="btn-close" style="font-size: 0.6rem;" aria-label="Rimuovi filtro {{activeFilterLabel}}"></a>
     </span>
 </div>
 {{/if}}
@@ -149,7 +148,16 @@
             const sortSelect = document.getElementById('sortSelect');
             sortSelect.value = "{{currentSort}}" || "name-asc";
             sortSelect.addEventListener('change', () => {
+                if (sortSelect.value === 'relevance' && !document.querySelector('input[name="q"]').value.trim()) {
+                    sortSelect.value = 'name-asc';
+                }
                 document.getElementById('peopleForm').submit();
+            });
+
+            // Nuova ricerca testuale: ordinamento per rilevanza, come in Anime e Personaggi
+            document.getElementById('peopleForm').addEventListener('submit', (e) => {
+                const q = document.querySelector('input[name="q"]').value.trim();
+                if (q && e.submitter && e.submitter.type === 'submit') sortSelect.value = 'relevance';
             });
 
             // Colora di blu solo il bottone corrispondente

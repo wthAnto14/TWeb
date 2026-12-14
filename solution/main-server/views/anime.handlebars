@@ -457,7 +457,9 @@
             const allowedSorts = ['relevance', 'title-asc', 'title-desc', 'year-desc', 'year-asc'];
             let sort = params.get('sort') || (q ? 'relevance' : 'title-asc');
             if (!allowedSorts.includes(sort) || (sort === 'relevance' && !q)) sort = q ? 'relevance' : 'title-asc';
-            return { q, letter, genres: params.get('genres') || '', lang: params.get('lang') || '', sort };
+            const page = Math.max(parseInt(params.get('page'), 10) || 0, 0);
+            const adult = params.get('adult') === 'hide' ? 'hide' : '';
+            return { q, letter, genres: params.get('genres') || '', lang: params.get('lang') || '', sort, page, adult };
         }
 
         // Allinea barra di ricerca, lettera attiva, checkbox e contatore dei filtri alla vista
@@ -470,6 +472,8 @@
             });
             searchInput.value = view.q;
             sortSelect.value = view.sort;
+            hideAdult = view.adult === 'hide';
+            hideAdultSwitch.checked = hideAdult;
             // "Tutti" è evidenziato solo senza ricerca, lettera e filtri avanzati
             const noCriteria = !view.q && !view.letter && genres.size === 0 && langs.size === 0;
             setActiveLetterButton(view.letter || (noCriteria ? 'ALL' : null));
@@ -504,19 +508,23 @@
             const type = btn.getAttribute('data-chip-type');
             const value = btn.getAttribute('data-chip-value');
             const without = (list) => list.split(',').filter(v => v && v !== value).join(',');
+            const nextQ = type === 'q' ? '' : view.q;
             navigateTo({
-                q: type === 'q' ? '' : view.q,
+                q: nextQ,
                 letter: type === 'letter' ? '' : view.letter,
                 genres: type === 'genres' ? without(view.genres) : view.genres,
-                lang: type === 'lang' ? without(view.lang) : view.lang
+                lang: type === 'lang' ? without(view.lang) : view.lang,
+                sort: (!nextQ && view.sort === 'relevance') ? '' : view.sort,
+                adult: view.adult
             });
         });
 
         // Ridisegna la pagina in base all'URL corrente
         function renderView() {
-            syncControlsToView(readViewFromUrl());
-            currentPage = 0;
-            loadAnimeData(0);
+            const view = readViewFromUrl();
+            syncControlsToView(view);
+            currentPage = view.page;
+            loadAnimeData(currentPage);
         }
 
         // Porta l'utente su una nuova vista: aggiunge una voce alla cronologia
@@ -538,18 +546,18 @@
                 e.preventDefault(); // href="#" aggiungerebbe una voce inutile alla cronologia
                 const letter = btn.getAttribute('data-letter');
                 const view = readViewFromUrl();
-                navigateTo({ letter: letter === 'ALL' ? '' : letter, genres: view.genres, lang: view.lang, sort: view.sort === 'relevance' ? '' : view.sort });
+                navigateTo({ letter: letter === 'ALL' ? '' : letter, genres: view.genres, lang: view.lang, sort: view.sort === 'relevance' ? '' : view.sort, adult: view.adult });
             });
         });
 
         // Ricerca: con un testo riparte da zero; a campo vuoto toglie solo la ricerca
         function submitSearch() {
             const q = searchInput.value.trim();
+            const view = readViewFromUrl();
             if (q) {
-                navigateTo({ q, sort: 'relevance' });
+                navigateTo({ q, sort: 'relevance', adult: view.adult });
             } else {
-                const view = readViewFromUrl();
-                navigateTo({ letter: view.letter, genres: view.genres, lang: view.lang, sort: view.sort === 'relevance' ? '' : view.sort });
+                navigateTo({ letter: view.letter, genres: view.genres, lang: view.lang, sort: view.sort === 'relevance' ? '' : view.sort, adult: view.adult });
             }
         }
 
@@ -559,25 +567,25 @@
         });
 
         // BOTTONI DI PAGINAZIONE
+        // La paginazione passa dall'URL come filtri e ricerca: ogni pagina
+        // e' una voce di cronologia, cosi' Indietro/Avanti del browser
+        // ripristinano esattamente la pagina precedente/successiva.
         prevPageBtn.addEventListener('click', () => {
             if (currentPage > 0 && !prevPageBtn.disabled) {
-                currentPage--;
-                loadAnimeData(currentPage);
+                navigateTo({ ...readViewFromUrl(), page: currentPage - 1 });
                 scrollToGridTop();
             }
         });
 
         nextPageBtn.addEventListener('click', () => {
             if (!nextPageBtn.disabled) {
-                currentPage++;
-                loadAnimeData(currentPage);
+                navigateTo({ ...readViewFromUrl(), page: currentPage + 1 });
                 scrollToGridTop();
             }
         });
 
         hideAdultSwitch.addEventListener('change', () => {
-            hideAdult = hideAdultSwitch.checked;
-            if (lastAnimeList) renderAnimeCards(lastAnimeList);
+            navigateTo({ ...readViewFromUrl(), adult: hideAdultSwitch.checked ? 'hide' : '' });
         });
 
         // Al caricamento (anche con ricarica o link condiviso) la vista nasce dall'URL
@@ -593,13 +601,13 @@
             const offcanvasInstance = bootstrap.Offcanvas.getInstance(offcanvasEl);
             if (offcanvasInstance) offcanvasInstance.hide();
 
-            navigateTo({ q: view.q, letter: view.letter, genres: genres.join(','), lang: langs.join(','), sort: view.sort });
+            navigateTo({ q: view.q, letter: view.letter, genres: genres.join(','), lang: langs.join(','), sort: view.sort, adult: view.adult });
         }
 
         // Cambio ordinamento: mantiene lettera, ricerca e filtri attivi
         sortSelect.addEventListener('change', () => {
             const view = readViewFromUrl();
-            navigateTo({ q: view.q, letter: view.letter, genres: view.genres, lang: view.lang, sort: sortSelect.value });
+            navigateTo({ q: view.q, letter: view.letter, genres: view.genres, lang: view.lang, sort: sortSelect.value, adult: view.adult });
         });
 
         // Rimuove subito i filtri avanzati: deseleziona le checkbox e aggiorna
@@ -611,7 +619,7 @@
             const offcanvasEl = document.getElementById('filtersOffcanvas');
             const offcanvasInstance = bootstrap.Offcanvas.getInstance(offcanvasEl);
             if (offcanvasInstance) offcanvasInstance.hide();
-            navigateTo({ q: view.q, letter: view.letter });
+            navigateTo({ q: view.q, letter: view.letter, sort: view.sort, adult: view.adult });
         }
 </script>
 
