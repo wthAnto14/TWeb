@@ -1,0 +1,31 @@
+/*
+ * Stili specifici della scheda persona (views/person_detail.handlebars).
+ * Prima erano solo attributi style= nella vista; caricato dalla vista
+ * dopo comune.css.
+ */
+
+/* Ritratto principale e suo segnaposto */
+.ritratto-persona-grande {
+    width: 100%;
+    max-width: 232px;
+    aspect-ratio: 216 / 326;
+    object-fit: cover;
+    object-position: center top;
+}
+.segnaposto-persona-grande {
+    width: 100%;
+    max-width: 232px;
+    aspect-ratio: 216 / 326;
+}
+
+/* Miniatura personaggio nei ruoli e suo segnaposto */
+.miniatura-personaggio {
+    width: 60px;
+    aspect-ratio: 216 / 326;
+    object-fit: cover;
+    object-position: center top;
+}
+.segnaposto-miniatura-personaggio {
+    width: 60px;
+    aspect-ratio: 216 / 326;
+}

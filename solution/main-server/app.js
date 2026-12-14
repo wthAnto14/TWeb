@@ -3,6 +3,7 @@ const cors = require('cors');
 const path = require('path');
 const { engine } = require('express-handlebars');
 const swaggerUi = require('swagger-ui-express');
+const swaggerJsdoc = require('swagger-jsdoc');
 
 // Importiamo i nostri file di rotte
 const indexRouter = require('./routes/index');
@@ -21,19 +22,28 @@ app.set('view engine', 'handlebars');
 app.set('views', path.join(__dirname, 'views'));
 
 // --- CONFIGURAZIONE SWAGGER ---
-const swaggerDocument = {
-    openapi: '3.0.0',
-    info: {
-        title: 'Anime Database - Main API Gateway',
-        version: '1.0.0',
-        description: 'API Gateway centrale per il progetto TWEB. Inoltra le richieste ai server Spring Boot e MongoDB.'
+// Documento OpenAPI 3.0 generato dai commenti @swagger nelle rotte:
+// ogni rotta dichiara tag, parametri, schemi $ref, esempi e le risposte
+// che restituisce davvero. Il percorso e assoluto (path.join con
+// __dirname) cosi la generazione funziona da qualsiasi directory di avvio.
+const swaggerOptions = {
+    definition: {
+        openapi: '3.0.0',
+        info: {
+            title: 'Anime Database - Main API Gateway',
+            version: '1.0.0',
+            description: 'API Gateway centrale per il progetto TWEB. Inoltra le richieste ai server Spring Boot e MongoDB e renderizza le pagine Handlebars. Tutte le rotte sono GET, quindi nessuna dichiara un requestBody.'
+        },
+        tags: [
+            { name: 'Pagine', description: 'Pagine HTML renderizzate con Handlebars' },
+            { name: 'API Anime', description: 'Proxy JSON verso il server Spring Boot per gli anime' },
+            { name: 'API Personaggi', description: 'Proxy JSON verso il server Spring Boot per i personaggi' },
+            { name: 'API Profili', description: 'Proxy JSON verso il server MongoDB per i profili' }
+        ]
     },
-    paths: {
-        '/api/anime': { get: { summary: 'Recupera la lista degli anime', responses: { '200': { description: 'Successo' } } } },
-        '/api/characters': { get: { summary: 'Recupera la lista dei personaggi', responses: { '200': { description: 'Successo' } } } },
-        '/api/profiles': { get: { summary: 'Recupera i profili utente', responses: { '200': { description: 'Successo' } } } }
-    }
+    apis: [path.join(__dirname, 'routes/*.js')]
 };
+const swaggerDocument = swaggerJsdoc(swaggerOptions);
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 // --- AGGANCIO DELLE ROTTE ---
@@ -43,6 +53,14 @@ app.use('/', usersRouter);
 // --- PAGINA 404 ---
 // Rotte inesistenti: pagina di errore coerente con il sito invece
 // dell'errore grezzo di Express. Le API rispondono in JSON.
+/**
+ * Handler finale per le rotte inesistenti: 404 in JSON per le API,
+ * pagina di errore HTML per il resto. Non e documentato in Swagger
+ * perche non e una rotta dichiarata in routes/.
+ * @param {import('express').Request} req - Richiesta Express.
+ * @param {import('express').Response} res - Risposta Express.
+ * @returns {import('express').Response|void} La risposta 404 inviata.
+ */
 app.use((req, res) => {
     if (req.path.startsWith('/api/')) {
         return res.status(404).json({ error: 'Risorsa non trovata' });

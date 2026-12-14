@@ -2,6 +2,13 @@ const Profile = require('../models/Profile');
 const Fav = require('../models/Fav');
 const Rating = require('../models/Rating');
 
+/**
+ * Restituisce al massimo i primi 100 profili.
+ * Risponde 200 con la lista oppure 500 in caso di errore del database.
+ * @param {import('express').Request} req - Richiesta Express, senza parametri.
+ * @param {import('express').Response} res - Risposta Express.
+ * @returns {Promise<void>} Nessun valore: scrive la risposta.
+ */
 exports.getProfiles = async (req, res) => {
     try {
         const profiles = await Profile.find().limit(100);
@@ -12,6 +19,13 @@ exports.getProfiles = async (req, res) => {
     }
 };
 
+/**
+ * Restituisce al massimo 5 recensioni formattate per un anime.
+ * Un id non numerico o senza recensioni da 200 con lista vuota.
+ * @param {import('express').Request} req - Richiesta con parametro id nel percorso.
+ * @param {import('express').Response} res - Risposta Express.
+ * @returns {Promise<void>} Nessun valore: scrive la risposta.
+ */
 exports.getRatingsByAnimeId = async (req, res) => {
     try {
         const idDaCercare = Number(req.params.id);
@@ -36,6 +50,13 @@ exports.getRatingsByAnimeId = async (req, res) => {
     }
 };
 
+/**
+ * Restituisce profilo e preferiti suddivisi per categoria di un utente.
+ * Risponde 404 se l'utente non esiste, 500 in caso di errore del database.
+ * @param {import('express').Request} req - Richiesta con parametro username nel percorso.
+ * @param {import('express').Response} res - Risposta Express.
+ * @returns {Promise<void>} Nessun valore: scrive la risposta.
+ */
 exports.getUserProfile = async (req, res) => {
     try {
         const username = req.params.username;

@@ -8,6 +8,10 @@ app.set('port', PORT);
 
 const server = http.createServer(app);
 
+/**
+ * Avvia il Main Server Express sulla porta configurata e registra l'indirizzo.
+ * @returns {void} Nessun valore.
+ */
 server.listen(PORT, () => {
     console.log(`Main Server Express in ascolto sulla porta ${PORT}`);
     console.log(`- Pagina Web disponibile su: http://localhost:${PORT}`);

@@ -1,3 +1,5 @@
+<!-- Stili specifici di questa pagina: file esterno, caricato dopo comune.css del layout -->
+<link rel="stylesheet" href="/css/dettagli-anime.css">
 <div class="d-flex justify-content-start mb-4">
     <a href="javascript:history.back()" class="btn btn-outline-secondary rounded-pill shadow-sm">
         <i aria-hidden="true" class="bi bi-arrow-left me-2"></i>Torna indietro
@@ -17,13 +19,13 @@
                     </div>
                 {{/if}}
                 <!-- Immagine posizionata sotto il nome dell'anime -->
-                <img src="{{anime.image_url}}" class="img-fluid rounded shadow-sm mb-4 object-fit-cover" style="width: 100%; max-width: 280px; aspect-ratio: 216 / 326; object-position: center;" alt="Locandina di {{anime.title}}" data-img-icon="bi-film" data-img-label="Nessuna locandina">
+                <img src="{{anime.image_url}}" class="img-fluid rounded shadow-sm mb-4 object-fit-cover locandina-anime-grande" alt="Locandina di {{anime.title}}" data-img-icon="bi-film" data-img-label="Nessuna locandina">
 
                 <!-- Trama -->
                 {{#if anime.synopsis}}
                     <div class="mt-2 mb-4">
                         <h5 class="fw-bold"><i aria-hidden="true" class="bi bi-journal-text me-2"></i>Trama</h5>
-                        <p class="text-body-secondary" style="line-height: 1.7;">{{anime.synopsis}}</p>
+                        <p class="text-body-secondary testo-sinossi">{{anime.synopsis}}</p>
                     </div>
                 {{/if}}
             </div>
@@ -140,7 +142,7 @@
                             {{#if characters.length}}
                             <div data-long-list data-long-list-page-size="24">
                                 <div class="d-flex flex-wrap gap-2 mb-3 d-none" data-long-list-controls>
-                                <div class="input-group input-group-sm flex-grow-1" style="min-width: 200px;">
+                                <div class="input-group input-group-sm flex-grow-1 campo-ricerca-lista">
                                     <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
                                     <input type="search" class="form-control" placeholder="Cerca personaggio…" data-long-list-search aria-label="Cerca personaggio…">
                                 </div>
@@ -157,11 +159,11 @@
                                                 <div class="card h-100 text-center border-0 bg-light shadow-sm d-flex flex-column justify-content-between p-3 rounded hover-shadow transition-all">
                                                     <div class="d-flex flex-column align-items-center">
                                                         {{#if this.image}}
-                                                            <img src="{{this.image}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: cover; object-position: center top;" data-img-icon="bi-person">
+                                                            <img src="{{this.image}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm foto-tonda-65" data-img-icon="bi-person">
                                                         {{else if this.imageUrl}}
-                                                            <img src="{{this.imageUrl}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: cover; object-position: center top;" data-img-icon="bi-person">
+                                                            <img src="{{this.imageUrl}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm foto-tonda-65" data-img-icon="bi-person">
                                                         {{else}}
-                                                            <div class="rounded-circle bg-secondary-subtle d-flex align-items-center justify-content-center mb-2 shadow-sm" style="width: 65px; height: 65px;">
+                                                            <div class="rounded-circle bg-secondary-subtle d-flex align-items-center justify-content-center mb-2 shadow-sm segnaposto-tondo-65">
                                                                 <i aria-hidden="true" class="bi bi-person fs-3 text-secondary"></i>
                                                             </div>
                                                         {{/if}}
@@ -191,7 +193,7 @@
                 {{#if voiceActors.length}}
                 <div data-long-list data-long-list-page-size="24">
                     <div class="d-flex flex-wrap gap-2 mb-3 d-none" data-long-list-controls>
-                                <div class="input-group input-group-sm flex-grow-1" style="min-width: 200px;">
+                                <div class="input-group input-group-sm flex-grow-1 campo-ricerca-lista">
                                     <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
                                     <input type="search" class="form-control" placeholder="Cerca doppiatore…" data-long-list-search aria-label="Cerca doppiatore…">
                                 </div>
@@ -216,9 +218,9 @@
                                     <div class="card h-100 text-center border-0 bg-light shadow-xs d-flex flex-column justify-content-between p-3 rounded hover-shadow transition-all">
                                         <div class="d-flex flex-column align-items-center">
                                             {{#if this.imageUrl}}
-                                                <img src="{{this.imageUrl}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: cover; object-position: center top;" data-img-icon="bi-person">
+                                                <img src="{{this.imageUrl}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm foto-tonda-65" data-img-icon="bi-person">
                                             {{else}}
-                                                <div class="rounded-circle bg-secondary-subtle d-flex align-items-center justify-content-center mb-2 shadow-sm" style="width: 65px; height: 65px;">
+                                                <div class="rounded-circle bg-secondary-subtle d-flex align-items-center justify-content-center mb-2 shadow-sm segnaposto-tondo-65">
                                                     <i aria-hidden="true" class="bi bi-person fs-3 text-secondary"></i>
                                                 </div>
                                             {{/if}}
@@ -250,7 +252,7 @@
                 {{#if staff.length}}
                 <div data-long-list data-long-list-page-size="24">
                     <div class="d-flex flex-wrap gap-2 mb-3 d-none" data-long-list-controls>
-                                <div class="input-group input-group-sm flex-grow-1" style="min-width: 200px;">
+                                <div class="input-group input-group-sm flex-grow-1 campo-ricerca-lista">
                                     <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
                                     <input type="search" class="form-control" placeholder="Cerca membro dello staff…" data-long-list-search aria-label="Cerca membro dello staff…">
                                 </div>
@@ -267,9 +269,9 @@
                                     <div class="card h-100 text-center border-0 bg-light shadow-sm d-flex flex-column justify-content-between p-3 rounded hover-shadow transition-all">
                                         <div class="d-flex flex-column align-items-center">
                                             {{#if this.imageUrl}}
-                                                <img src="{{this.imageUrl}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: cover; object-position: center top;" data-img-icon="bi-person-gear">
+                                                <img src="{{this.imageUrl}}" alt="{{this.name}}" class="rounded-circle mb-2 shadow-sm foto-tonda-65" data-img-icon="bi-person-gear">
                                             {{else}}
-                                                <div class="rounded-circle bg-secondary-subtle d-flex align-items-center justify-content-center mb-2 shadow-sm" style="width: 65px; height: 65px;">
+                                                <div class="rounded-circle bg-secondary-subtle d-flex align-items-center justify-content-center mb-2 shadow-sm segnaposto-tondo-65">
                                                     <i aria-hidden="true" class="bi bi-person-gear fs-3 text-secondary"></i>
                                                 </div>
                                             {{/if}}
@@ -314,7 +316,7 @@
                 <div class="mb-3 d-flex flex-wrap align-items-center row-gap-2">
                     <span class="me-3 fw-bold text-secondary-emphasis">Valutazione:</span>
                     <!-- Sistema a 10 stelle -->
-                    <div id="starRating" class="text-warning fs-5 d-flex gap-1" style="cursor: pointer;">
+                    <div id="starRating" class="text-warning fs-5 d-flex gap-1 stelle-valutazione">
                         <i class="bi bi-star star-btn" data-value="1" role="button" tabindex="0" aria-label="Valuta 1 su 10"></i>
                         <i class="bi bi-star star-btn" data-value="2" role="button" tabindex="0" aria-label="Valuta 2 su 10"></i>
                         <i class="bi bi-star star-btn" data-value="3" role="button" tabindex="0" aria-label="Valuta 3 su 10"></i>
@@ -467,12 +469,12 @@
                 // Se è presente il messaggio "Nessuna recensione", lo rimuoviamo visivamente
                 const emptyMsg = document.getElementById('emptyReviewsMsg');
                 if (emptyMsg) {
-                    emptyMsg.style.display = 'none';
+                    emptyMsg.classList.add('d-none');
                 }
 
                 // HTML della recensione (Usa direttamente currentRating senza moltiplicarlo)
                 const mockReviewHtml = `
-            <div class="mb-3 p-3 border rounded bg-light border-primary shadow-sm temp-mock-review" style="animation: fadeIn 0.5s;">
+            <div class="mb-3 p-3 border rounded bg-light border-primary shadow-sm temp-mock-review recensione-animata">
                 <div class="d-flex justify-content-between align-items-start mb-2">
                     <div>
                         <i aria-hidden="true" class="bi bi-person-circle text-primary me-2 fs-5"></i>
@@ -486,7 +488,7 @@
                         </button>
                     </div>
                 </div>
-                <p class="mt-3 mb-0 text-dark fst-italic" style="font-size: 1.05rem;">
+                <p class="mt-3 mb-0 text-dark fst-italic testo-recensione">
                     "${text || 'Recensione rilasciata senza un commento testuale.'}"
                 </p>
             </div>
@@ -501,7 +503,7 @@
                     // Se non ci sono più recensioni e avevamo nascosto il messaggio vuoto, lo rimettiamo
                     const remainingReviews = container.querySelectorAll('.shadow-sm, .temp-mock-review');
                     if (remainingReviews.length === 0 && emptyMsg) {
-                        emptyMsg.style.display = 'block';
+                        emptyMsg.classList.remove('d-none');
                     }
                 });
 
@@ -513,24 +515,3 @@
     });
 </script>
 <script src="/js/long-list.js"></script>
-
-<style>
-    .min-w-150 { min-width: 150px; }
-    .small-font { font-size: 0.75rem; }
-    .border-dashed { border-style: dashed !important; }
-
-    /* Effetti animati per le card cliccabili */
-    .hover-shadow:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 .5rem 1.5rem rgba(0,0,0,.08)!important;
-    }
-    .transition-all {
-        transition: all 0.25s ease-in-out;
-    }
-
-    /* Piccola animazione per far comparire la recensione in modo fluido */
-    @keyframes fadeIn {
-        from { opacity: 0; transform: translateY(-10px); }
-        to { opacity: 1; transform: translateY(0); }
-    }
-</style>

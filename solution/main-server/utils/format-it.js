@@ -14,6 +14,12 @@ const monthFormatter = new Intl.DateTimeFormat('it-IT', {
 });
 
 // Numero con separatori italiani (1.234,5). Restituisce null se non numerico.
+/**
+ * Formatta un numero con separatori italiani (1.234,5).
+ * @param {number|string|null|undefined} value - Valore da formattare.
+ * @param {Intl.NumberFormatOptions} options - Opzioni di formattazione.
+ * @returns {string|null} Numero formattato, oppure null se il valore non e numerico.
+ */
 function formatNumberIt(value, options = {}) {
     if (value === null || value === undefined || value === '') return null;
     const num = typeof value === 'number'
@@ -27,6 +33,13 @@ function formatNumberIt(value, options = {}) {
 // con orario), anno-mese (2020-01), solo anno, gg/mm/aaaa e le date testuali
 // inglesi del dataset (es. "Jan 12, 2020"). Se non la riconosce, restituisce
 // il valore originale senza inventare nulla.
+/**
+ * Formatta una data in italiano (es. 12 gennaio 2020).
+ * Accetta ISO, anno-mese, solo anno, gg/mm/aaaa e le date testuali
+ * inglesi del dataset; se non la riconosce restituisce il valore originale.
+ * @param {string|null|undefined} value - Data da formattare.
+ * @returns {string|null} Data formattata, valore originale se non riconosciuta, null se assente.
+ */
 function formatDateIt(value) {
     if (value === null || value === undefined || value === '') return null;
     const raw = String(value).trim();
@@ -57,12 +70,24 @@ function formatDateIt(value) {
     return raw;
 }
 
+/**
+ * Traduce un valore chiuso tramite la mappa indicata.
+ * Un valore sconosciuto viene restituito com'e.
+ * @param {Object<string,string>} map - Mappa valore originale -> etichetta italiana.
+ * @param {string|null|undefined} value - Valore da tradurre.
+ * @returns {string|null|undefined} Etichetta italiana oppure valore originale.
+ */
 function translate(map, value) {
     if (value === null || value === undefined || value === '') return value;
     return map[String(value).trim()] || map[String(value).trim().toLowerCase()] || value;
 }
 
 const ROLE_IT = { main: 'Protagonista', supporting: 'Secondario' };
+/**
+ * Etichetta italiana del ruolo di un personaggio (Main/Supporting).
+ * @param {string|null|undefined} value - Ruolo dal dataset.
+ * @returns {string|null|undefined} Ruolo in italiano o valore originale.
+ */
 const roleIt = (value) => translate(ROLE_IT, value);
 
 const LANGUAGE_IT = {
@@ -74,6 +99,11 @@ const LANGUAGE_IT = {
     turkish: 'Turco', thai: 'Thailandese', indonesian: 'Indonesiano',
     tagalog: 'Tagalog', hebrew: 'Ebraico', hungarian: 'Ungherese'
 };
+/**
+ * Etichetta italiana di una lingua di doppiaggio.
+ * @param {string|null|undefined} value - Lingua dal dataset.
+ * @returns {string|null|undefined} Lingua in italiano o valore originale.
+ */
 const languageIt = (value) => translate(LANGUAGE_IT, value);
 
 const STATUS_IT = {
@@ -81,17 +111,32 @@ const STATUS_IT = {
     'currently airing': 'In corso',
     'not yet aired': 'Non ancora uscito'
 };
+/**
+ * Etichetta italiana dello stato di uscita di un anime.
+ * @param {string|null|undefined} value - Stato dal dataset.
+ * @returns {string|null|undefined} Stato in italiano o valore originale.
+ */
 const statusIt = (value) => translate(STATUS_IT, value);
 
 const TYPE_IT = {
     tv: 'Serie TV', movie: 'Film', ova: 'OVA', ona: 'ONA',
     special: 'Speciale', music: 'Video musicale', cm: 'Spot', pv: 'Video promozionale'
 };
+/**
+ * Etichetta italiana del tipo di un anime (TV, Movie, OVA...).
+ * @param {string|null|undefined} value - Tipo dal dataset.
+ * @returns {string|null|undefined} Tipo in italiano o valore originale.
+ */
 const typeIt = (value) => translate(TYPE_IT, value);
 
 const GENDER_IT = {
     male: 'Maschile', female: 'Femminile', 'non-binary': 'Non binario', other: 'Altro'
 };
+/**
+ * Etichetta italiana del genere dichiarato in un profilo.
+ * @param {string|null|undefined} value - Genere dal dataset.
+ * @returns {string|null|undefined} Genere in italiano o valore originale.
+ */
 const genderIt = (value) => translate(GENDER_IT, value);
 
 // Mansioni dello staff: tradotte solo quelle note, le altre restano originali.
@@ -123,12 +168,24 @@ const POSITION_IT = {
     'theme song lyrics': 'Testo sigla',
     'theme song arrangement': 'Arrangiamento sigla'
 };
+/**
+ * Etichetta italiana di una mansione dello staff.
+ * @param {string|null|undefined} value - Mansione dal dataset.
+ * @returns {string|null|undefined} Mansione in italiano o valore originale.
+ */
 const positionIt = (value) => translate(POSITION_IT, value);
 
 // Classificazione per eta' del dataset (formato MyAnimeList, es.
 // "R - 17+ (violence & profanity)", "Rx - Hentai", "PG-13 - Teens 13 or older").
 // "Per adulti" = R, R+ e Rx. Se il dato manca o e' sconosciuto non si
 // inventa nessuna classificazione.
+/**
+ * Interpreta la classificazione per eta del dataset (formato MyAnimeList).
+ * Per adulti significa R, R+ o Rx; se il dato manca o e sconosciuto
+ * non viene inventata nessuna classificazione.
+ * @param {string|null|undefined} rating - Classificazione dal dataset, es. R - 17+.
+ * @returns {{isAdult: boolean, badgeLabel: string|null, labelIt: string|null}} Flag adulti, etichetta badge ed etichetta italiana.
+ */
 function ratingInfo(rating) {
     if (!rating || typeof rating !== 'string') {
         return { isAdult: false, badgeLabel: null, labelIt: rating || null };
@@ -158,6 +215,11 @@ function ratingInfo(rating) {
     return { isAdult: false, badgeLabel: null, labelIt: raw };
 }
 
+/**
+ * Neutralizza i caratteri speciali HTML in un testo.
+ * @param {string} text - Testo da neutralizzare.
+ * @returns {string} Testo sicuro da inserire in HTML.
+ */
 function escapeHtml(text) {
     return String(text).replace(/[&<>"']/g, (c) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -166,6 +228,15 @@ function escapeHtml(text) {
 
 // Pagina di errore minima ma completa: titolo della scheda del browser,
 // intestazione e link alle sezioni. Le rotte /api/... restano in JSON.
+/**
+ * Invia una pagina di errore HTML minima ma completa.
+ * Le rotte API restano in JSON e non usano questa funzione.
+ * @param {import('express').Response} res - Risposta Express.
+ * @param {number} status - Codice HTTP di errore.
+ * @param {string} heading - Titolo della pagina.
+ * @param {string} message - Messaggio mostrato all'utente.
+ * @returns {void} Nessun valore: scrive la risposta.
+ */
 function sendErrorPage(res, status, heading, message) {
     res.status(status).type('html').send(`<!DOCTYPE html>
 <html lang="it">

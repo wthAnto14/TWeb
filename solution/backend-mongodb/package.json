@@ -2,9 +2,9 @@
   "name": "backend-mongodb",
   "version": "1.0.0",
   "description": "MongoDB backend server for dynamic data",
-  "main": "server.js",
+  "main": "app.js",
   "scripts": {
-    "start": "node server.js",
+    "start": "node ./bin/www",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
@@ -16,6 +16,7 @@
     "csv-parser": "^3.2.1",
     "express": "^5.2.1",
     "mongoose": "^9.7.4",
+    "swagger-jsdoc": "^6.3.0",
     "swagger-ui-express": "^5.0.1"
   }
 }

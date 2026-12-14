@@ -20,34 +20,66 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+/**
+ * Logica applicativa delle persone: converte le entita in DTO con il lavoro rappresentativo e aggrega il dettaglio.
+ */
 @Service
 public class PersonService {
 
     private final PersonRepository personRepository;
 
     // Iniezione via costruttore
+    /**
+     * Costruisce PersonService con iniezione delle dipendenze via costruttore.
+     * @param personRepository parametro personRepository
+     */
     public PersonService(PersonRepository personRepository) {
         this.personRepository = personRepository;
     }
 
+    /**
+     * Restituisce i doppiatori di un anime; lista vuota se l'anime non esiste.
+     * @param animeId parametro animeId
+     * @return il risultato dell'operazione
+     */
     public List<VoiceActor> getVoiceActorsByAnimeId(Long animeId) {
         return personRepository.findVoiceActorsByAnimeId(animeId);
     }
 
+    /**
+     * Restituisce lo staff di un anime; lista vuota se l'anime non esiste.
+     * @param animeId parametro animeId
+     * @return il risultato dell'operazione
+     */
     public List<StaffMember> getStaffByAnimeId(Long animeId) {
         return personRepository.findStaffByAnimeId(animeId);
     }
 
+    /**
+     * Restituisce l'elenco delle lingue di doppiaggio disponibili.
+     * @return il valore di allLanguages
+     */
     public List<String> getAllLanguages() {
         return personRepository.findAllDistinctLanguages();
     }
 
+    /**
+     * Restituisce i dati base di una persona, oppure 404 con corpo vuoto se non esiste.
+     * @param id parametro id
+     * @return il risultato dell'operazione
+     */
     public Optional<Person> getPersonById(long id) {
         return personRepository.findById(id);
     }
 
     // Ordinamenti ammessi: name-asc (A-Z, predefinito), name-desc (Z-A),
     // favorites-desc (popolarita', dal dato favorites del dataset) e relevance (solo ricerca).
+    /**
+     * Normalizza l'ordinamento richiesto: valori non ammessi ricadono sul predefinito.
+     * @param sort parametro sort
+     * @param defaultSort parametro defaultSort
+     * @return il risultato dell'operazione
+     */
     public static String normalizeSort(String sort, String defaultSort) {
         if (sort == null) {
             return defaultSort;
@@ -58,6 +90,13 @@ public class PersonService {
         };
     }
 
+    /**
+     * Costruisce la paginazione con l'ordinamento dichiarato scelto.
+     * @param page parametro page
+     * @param size parametro size
+     * @param sort parametro sort
+     * @return il risultato dell'operazione
+     */
     private Pageable pageableFor(int page, int size, String sort) {
         Sort ordering = switch (normalizeSort(sort, "name-asc")) {
             case "name-desc" -> Sort.by(Sort.Order.desc("name"), Sort.Order.asc("personMalId"));
@@ -68,6 +107,14 @@ public class PersonService {
     }
 
     // 1. Lista paginata con ordinamento dichiarato (predefinito: nome A-Z)
+    /**
+     * Restituisce una pagina di persone, con filtro opzionale per iniziale e lavoro rappresentativo.
+     * @param letter parametro letter
+     * @param page parametro page
+     * @param size parametro size
+     * @param sort parametro sort
+     * @return il risultato dell'operazione
+     */
     @Transactional(readOnly = true)
     public Page<PersonDTO> getAllPeople(String letter, int page, int size, String sort) {
         String normalized = normalizeSort(sort, "name-asc");
@@ -75,21 +122,54 @@ public class PersonService {
 
         if (letter != null && !letter.trim().isEmpty() && !letter.equals("ALL")) {
             if (letter.equals("#")) {
+                /**
+                 * Converte una pagina di entita in DTO aggiungendo le informazioni per le schede in lista con una sola query.
+                 * @param size)) parametro size))
+                 * @return il risultato dell'operazione
+                 */
                 return toDTOPage(personRepository.findNonAlphabeticalNames(normalized, PageRequest.of(page, size)));
             } else {
+                /**
+                 * Converte una pagina di entita in DTO aggiungendo le informazioni per le schede in lista con una sola query.
+                 * @param pageable) parametro pageable)
+                 * @return il risultato dell'operazione
+                 */
                 return toDTOPage(personRepository.findByNameStartingWithIgnoreCase(letter, pageable));
             }
         }
+        /**
+         * Converte una pagina di entita in DTO aggiungendo le informazioni per le schede in lista con una sola query.
+         * @param personRepository.findAll(pageable) parametro personRepository.findAll(pageable)
+         * @return il risultato dell'operazione
+         */
         return toDTOPage(personRepository.findAll(pageable));
     }
 
     // 2. Ricerca testuale (predefinito: rilevanza, nome esatto per primo)
+    /**
+     * Cerca le persone il cui nome contiene la parola chiave.
+     * @param q parametro q
+     * @param page parametro page
+     * @param size parametro size
+     * @param sort parametro sort
+     * @return il risultato dell'operazione
+     */
     @Transactional(readOnly = true)
     public Page<PersonDTO> searchPeople(String q, int page, int size, String sort) {
+        /**
+         * Converte una pagina di entita in DTO aggiungendo le informazioni per le schede in lista con una sola query.
+         * @param size)) parametro size))
+         * @return il risultato dell'operazione
+         */
         return toDTOPage(personRepository.searchByName(q, normalizeSort(sort, "relevance"), PageRequest.of(page, size)));    }
 
     // Converte una pagina di entità in DTO aggiungendo, con una sola query,
     // il lavoro rappresentativo (ruolo e anime) di ciascuna persona.
+    /**
+     * Converte una pagina di entita in DTO aggiungendo le informazioni per le schede in lista con una sola query.
+     * @param page parametro page
+     * @return il risultato dell'operazione
+     */
     private Page<PersonDTO> toDTOPage(Page<Person> page) {
         List<Long> ids = page.getContent().stream()
                 .map(Person::getPersonMalId)
@@ -125,6 +205,12 @@ public class PersonService {
     // Etichetta del lavoro rappresentativo: per il doppiaggio il ruolo del
     // personaggio (Main/Supporting nel dataset) si mostra in italiano, per lo
     // staff la posizione resta come nel dataset; se manca, nessuna etichetta.
+    /**
+     * Etichetta del lavoro rappresentativo: ruolo in italiano per il doppiaggio, mansione originale per lo staff.
+     * @param workType parametro workType
+     * @param role parametro role
+     * @return il risultato dell'operazione
+     */
     private String workLabel(String workType, String role) {
         if ("voice".equals(workType)) {
             if (role != null && role.equalsIgnoreCase("main")) {
@@ -139,6 +225,11 @@ public class PersonService {
     }
 
     // 3. Dettagli completi impacchettati in un'unica Map per Handlebars
+    /**
+     * Restituisce l'aggregato di dettaglio di una persona; il service solleva un 404 se non esiste.
+     * @param id parametro id
+     * @return il risultato dell'operazione
+     */
     public Map<String, Object> getPersonDetails(long id) {
         Map<String, Object> details = new HashMap<>();
 

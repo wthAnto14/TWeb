@@ -1,0 +1,31 @@
+/*
+ * Stili specifici della pagina Personaggi (views/characters.handlebars).
+ * Prima erano in un blocco <style> in fondo alla vista; caricato dalla
+ * vista dopo comune.css. Nel blocco originale mancava la graffa di
+ * chiusura di .lettera-ombra:hover (la regola .text-truncate-2 risultava
+ * annidata): qui è corretta, senza cambiamenti visivi perché
+ * .text-truncate-2 è già definita in comune.css con gli stessi valori.
+ */
+
+.hover-shadow:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 .5rem 1.5rem rgba(0,0,0,.08) !important;
+}
+.transition-all {
+    transition: all 0.25s ease-in-out;
+}
+
+/* Vedi nota in anime.css: mantenuto #495057, valore effettivamente
+   renderizzato prima di questa estrazione. */
+.lettera-ombra {
+    color: #495057 !important;
+}
+.lettera-ombra:hover {
+    color: #212529 !important;
+}
+.text-truncate-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}

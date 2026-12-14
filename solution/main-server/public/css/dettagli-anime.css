@@ -1,0 +1,58 @@
+/*
+ * Stili specifici della scheda anime (views/details.handlebars).
+ * Prima erano in un blocco <style> in fondo alla vista e in attributi
+ * style=; caricato dalla vista dopo comune.css.
+ */
+
+.min-w-150 {
+    min-width: 150px;
+}
+.small-font {
+    font-size: 0.75rem;
+}
+.border-dashed {
+    border-style: dashed !important;
+}
+
+/* Effetti animati per le card cliccabili */
+.hover-shadow:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 .5rem 1.5rem rgba(0,0,0,.08) !important;
+}
+.transition-all {
+    transition: all 0.25s ease-in-out;
+}
+
+/* Piccola animazione per far comparire la recensione in modo fluido */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Classi ex attributi style= */
+
+/* Locandina principale della scheda */
+.locandina-anime-grande {
+    width: 100%;
+    max-width: 280px;
+    aspect-ratio: 216 / 326;
+    object-position: center;
+}
+
+/* Trama */
+.testo-sinossi {
+    line-height: 1.7;
+}
+
+/* Stelline di valutazione cliccabili */
+.stelle-valutazione {
+    cursor: pointer;
+}
+
+/* Anteprima recensione appena aggiunta */
+.recensione-animata {
+    animation: fadeIn 0.5s;
+}
+.testo-recensione {
+    font-size: 1.05rem;
+}

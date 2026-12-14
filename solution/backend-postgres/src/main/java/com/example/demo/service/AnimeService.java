@@ -13,6 +13,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * Logica applicativa degli anime: converte le entita in DTO, normalizza gli ordinamenti e usa la cache dei generi.
+ */
 @Service
 public class AnimeService {
 
@@ -23,11 +26,20 @@ public class AnimeService {
     private volatile List<String> cachedGenres;
 
     // Iniezione via costruttore
+    /**
+     * Costruisce AnimeService con iniezione delle dipendenze via costruttore.
+     * @param repository parametro repository
+     */
     public AnimeService(AnimeDetailsRepository repository) {
         this.repository = repository;
     }
 
     // Metodo di supporto: converte l'Entity nel DTO
+    /**
+     * Converte un'entita anime nel DTO esposto dalle API.
+     * @param entity parametro entity
+     * @return il risultato dell'operazione
+     */
     private AnimeDTO convertToDTO(AnimeDetails entity) {
         if (entity == null) {
             return null;
@@ -57,6 +69,12 @@ public class AnimeService {
 
     // Ordinamenti ammessi per la lista anime. Nel dataset non esistono voto medio
     // ne' popolarita' (rating e' la classificazione per eta'), quindi non sono offerti.
+    /**
+     * Normalizza l'ordinamento richiesto: valori non ammessi ricadono sul predefinito.
+     * @param sort parametro sort
+     * @param defaultSort parametro defaultSort
+     * @return il risultato dell'operazione
+     */
     private String normalizeSort(String sort, String defaultSort) {
         if (sort == null) {
             return defaultSort;
@@ -69,6 +87,13 @@ public class AnimeService {
 
     // Tutti gli anime con paginazione e ordinamento dichiarato (predefinito: titolo A-Z,
     // stesso ordine del filtro avanzato; usa l'indice su title di db/indexes.sql)
+    /**
+     * Restituisce una pagina di anime con l'ordinamento dichiarato.
+     * @param page parametro page
+     * @param size parametro size
+     * @param sort parametro sort
+     * @return il risultato dell'operazione
+     */
     public Page<AnimeDTO> getAllAnime(int page, int size, String sort) {
         String normalized = normalizeSort(sort, "title-asc");
         if ("relevance".equals(normalized)) {
@@ -78,20 +103,43 @@ public class AnimeService {
     }
 
     // Pagina e dimensione sane: niente pagine negative né richieste enormi
+    /**
+     * Costruisce una richiesta di pagina con valori sanificati: niente pagine negative ne dimensioni enormi.
+     * @param page parametro page
+     * @param size parametro size
+     * @return il risultato dell'operazione
+     */
     private PageRequest pageRequest(int page, int size) {
         return PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100));
     }
 
+    /**
+     * Costruisce una richiesta di pagina con valori sanificati: niente pagine negative ne dimensioni enormi.
+     * @param page parametro page
+     * @param size parametro size
+     * @param sort parametro sort
+     * @return il risultato dell'operazione
+     */
     private PageRequest pageRequest(int page, int size, Sort sort) {
         return PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100), sort);
     }
 
     // Singolo anime tramite ID
+    /**
+     * Restituisce la scheda di un anime, oppure 404 con corpo vuoto se non esiste.
+     * @param id parametro id
+     * @return il risultato dell'operazione
+     */
     public AnimeDTO getAnimeById(Long id) {
         return repository.findById(id).map(this::convertToDTO).orElse(null);
     }
 
     // Ricerca per lettera iniziale
+    /**
+     * Restituisce gli anime per iniziale, gestendo numeri e simboli con il valore symbol.
+     * @param letter parametro letter
+     * @return il risultato dell'operazione
+     */
     public List<AnimeDTO> getAnimeByInitial(String letter) {
         List<AnimeDetails> entities;
         if ("#".equals(letter) || "symbol".equalsIgnoreCase(letter)) {
@@ -103,6 +151,12 @@ public class AnimeService {
     }
 
     // Ricerca per parola chiave (predefinito: rilevanza, titolo esatto per primo)
+    /**
+     * Cerca gli anime per testo nel titolo con l'ordinamento normalizzato.
+     * @param keyword parametro keyword
+     * @param sort parametro sort
+     * @return il risultato dell'operazione
+     */
     public List<AnimeDTO> searchAnimeByTitle(String keyword, String sort) {
         return repository.searchByTitle(keyword, normalizeSort(sort, "relevance")).stream()
                 .map(this::convertToDTO)
@@ -111,6 +165,10 @@ public class AnimeService {
 
     // Restituisce solo stringhe, quindi non serve il DTO.
     // Il risultato è in cache: il dataset non cambia durante l'esecuzione.
+    /**
+     * Restituisce i generi unici, calcolati una sola volta e tenuti in cache.
+     * @return il valore di allGenres
+     */
     public List<String> getAllGenres() {
         List<String> result = cachedGenres;
         if (result == null) {
@@ -132,6 +190,17 @@ public class AnimeService {
     }
 
     // Filtro avanzato: generi, lingue, lettera iniziale e testo nel titolo, combinabili tra loro
+    /**
+     * Applica il filtro avanzato con criteri opzionali che si sommano.
+     * @param genres parametro genres
+     * @param langs parametro langs
+     * @param letter parametro letter
+     * @param keyword parametro keyword
+     * @param page parametro page
+     * @param size parametro size
+     * @param sort parametro sort
+     * @return il risultato dell'operazione
+     */
     public Page<AnimeDTO> filterAnime(String genres, String langs, String letter, String keyword, int page, int size, String sort) {
         String defaultSort = (keyword != null && !keyword.isBlank()) ? "relevance" : "title-asc";
         return repository.filterAnimeMulti(genres, langs, letter, keyword,

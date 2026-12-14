@@ -9,20 +9,38 @@ import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+/**
+ * Repository JPA degli anime: query di lista, iniziale, ricerca, generi e filtro avanzato su anime_details.
+ */
 @Repository
 public interface AnimeDetailsRepository extends JpaRepository<AnimeDetails, Long> {
 
     // Query per cercare gli anime che iniziano con una specifica lettera
+    /**
+     * Cerca gli anime il cui titolo inizia con la lettera indicata, ordinati per titolo.
+     * @param letter parametro letter
+     * @return il risultato dell'operazione
+     */
     @Query(value = "SELECT * FROM anime_details WHERE LOWER(title) LIKE LOWER(CONCAT(:letter, '%')) ORDER BY title, mal_id", nativeQuery = true)
     List<AnimeDetails> findByTitleStartingWith(@Param("letter") String letter);
 
     // Query per '#': prende tutti i titoli che NON iniziano con una lettera dell'alfabeto (es. numeri o simboli)
+    /**
+     * Cerca gli anime il cui titolo inizia con un numero o un simbolo.
+     * @return il risultato dell'operazione
+     */
     @Query(value = "SELECT * FROM anime_details WHERE title ~ '^[^a-zA-Z]' ORDER BY title, mal_id", nativeQuery = true)
     List<AnimeDetails> findByTitleStartingWithSpecialChar();
 
     // Lista completa con ordinamento scelto dall'utente (valori validati nel service):
     // title-asc (A-Z, predefinito), title-desc (Z-A), year-desc/year-asc (anno, i senza anno in fondo).
     // A parita' di criterio secondario vale sempre il titolo A-Z, per una paginazione stabile.
+    /**
+     * Restituisce una pagina di anime con l'ordinamento dichiarato applicato nella query.
+     * @param sort parametro sort
+     * @param pageable parametro pageable
+     * @return il risultato dell'operazione
+     */
     @Query(value = "SELECT * FROM anime_details ORDER BY " +
             "CASE WHEN :sort = 'title-desc' THEN title END DESC, " +
             "CASE WHEN :sort = 'year-desc' AND year ~ '^[0-9]{4}$' THEN CAST(year AS INTEGER) END DESC NULLS LAST, " +
@@ -35,6 +53,12 @@ public interface AnimeDetailsRepository extends JpaRepository<AnimeDetails, Long
     // QUERY: Cerca una parola ovunque nel titolo ignorando il Case.
     // Ordinamento predefinito per rilevanza: titolo esatto, poi titoli che iniziano
     // con il termine, poi quelli che lo contengono; a parita', titolo A-Z.
+    /**
+     * Cerca gli anime per testo nel titolo, con rilevanza o ordinamento dichiarato.
+     * @param keyword parametro keyword
+     * @param sort parametro sort
+     * @return il risultato dell'operazione
+     */
     @Query(value = "SELECT * FROM anime_details WHERE title ILIKE CONCAT('%', :keyword, '%') ORDER BY " +
             "CASE WHEN :sort = 'relevance' THEN " +
             "CASE WHEN LOWER(title) = LOWER(:keyword) THEN 0 " +
@@ -47,6 +71,10 @@ public interface AnimeDetailsRepository extends JpaRepository<AnimeDetails, Long
 
     // DISTINCT: le combinazioni di generi sono poche rispetto agli anime,
     // così si trasferiscono molte meno righe per costruire l'elenco dei filtri
+    /**
+     * Restituisce le combinazioni distinte di generi presenti in tabella.
+     * @return il risultato dell'operazione
+     */
     @Query(value = "SELECT DISTINCT genres FROM anime_details WHERE genres IS NOT NULL AND TRIM(genres) != ''", nativeQuery = true)
     List<String> findAllGenresStrings();
 
@@ -68,6 +96,16 @@ public interface AnimeDetailsRepository extends JpaRepository<AnimeDetails, Long
     //  - Niente più espressione regolare (~*) sui generi: ILIKE ANY è più
     //    economico e può usare l'indice trigramma su genres (db/indexes.sql).
     //    La semantica non cambia: corrispondenza di sottostringa, come prima.
+    /**
+     * Filtro avanzato: generi, lingue, iniziale e testo opzionali che si sommano, con paginazione stabile.
+     * @param genres parametro genres
+     * @param langs parametro langs
+     * @param letter parametro letter
+     * @param q parametro q
+     * @param sort parametro sort
+     * @param pageable parametro pageable
+     * @return il risultato dell'operazione
+     */
     @Query(value = "SELECT a.* FROM anime_details a " +
             "WHERE (:genres = '' OR a.genres ILIKE ANY (SELECT '%' || g || '%' FROM unnest(string_to_array(:genres, ',')) AS g)) " +
             "AND (:langs = '' OR a.mal_id IN (SELECT pvw.anime_mal_id FROM person_voice_works pvw " +

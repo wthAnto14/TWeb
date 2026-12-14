@@ -3,7 +3,34 @@ const router = express.Router();
 const axios = require('axios');
 const { formatNumberIt, formatDateIt, genderIt, sendErrorPage } = require('../utils/format-it');
 
-// Rotta API: Recupera i profili
+/**
+ * @swagger
+ * /api/profiles:
+ *   get:
+ *     tags: [API Profili]
+ *     summary: 'Lista dei profili utente'
+ *     description: 'Proxy verso il server MongoDB GET /api/profiles, che restituisce al massimo 100 profili. Nessun parametro, nessun 400 o 404: gli errori del backend MongoDB diventano 500.'
+ *     responses:
+ *       '200':
+ *         description: 'Lista di profili'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Profilo'
+ *             example:
+ *               - username: utente_esempio
+ *                 mean_score: 7.85
+ *       '500':
+ *         description: 'Backend MongoDB irraggiungibile o in errore'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Errore'
+ *             example:
+ *               error: Impossibile recuperare i dati dal backend MongoDB
+ */
 router.get('/api/profiles', async (req, res) => {
     try {
         const response = await axios.get('http://127.0.0.1:3001/api/profiles');
@@ -14,13 +41,52 @@ router.get('/api/profiles', async (req, res) => {
     }
 });
 
-// Rotta Frontend: Scheda Profilo Utente
+/**
+ * @swagger
+ * /profile/{username}:
+ *   get:
+ *     tags: [Pagine]
+ *     summary: 'Scheda profilo utente'
+ *     description: 'Renderizza il profilo con i preferiti arricchiti dai dati Spring Boot. Qualsiasi errore, profilo inesistente o backend irraggiungibile, diventa la stessa pagina 404: questa rotta non restituisce mai 400 o 500.'
+ *     parameters:
+ *       - in: path
+ *         name: username
+ *         required: true
+ *         description: 'Nome utente del profilo'
+ *         schema:
+ *           type: string
+ *         example: utente_esempio
+ *     responses:
+ *       '200':
+ *         description: 'Pagina HTML del profilo'
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *             example:
+ *               '<!DOCTYPE html><html lang="it">...</html>'
+ *       '404':
+ *         description: 'Pagina HTML profilo non trovato, per qualsiasi errore'
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *             example:
+ *               '<!DOCTYPE html><html lang="it">...</html>'
+ */
 router.get('/profile/:username', async (req, res) => {
     try {
         const username = req.params.username;
         const response = await axios.get(`http://127.0.0.1:3001/api/users/${username}`);
         const userData = response.data;
 
+        /**
+         * Arricchisce una lista di preferiti con titolo e immagine,
+         * provando in ordine gli endpoint Spring Boot indicati.
+         * @param {Array<{id: number}>} list - Preferiti con solo id.
+         * @param {string[]} endpoints - Segmenti API da provare, in ordine.
+         * @returns {Promise<Array<{id: number, title: string, image: string|null}>>} Preferiti arricchiti; titolo segnaposto se nessun endpoint risponde.
+         */
         const enrichFavorites = async (list, endpoints) => {
             return await Promise.all((list || []).map(async (item) => {
                 for (const endpoint of endpoints) {

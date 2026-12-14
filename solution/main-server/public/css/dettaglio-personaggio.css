@@ -1,0 +1,59 @@
+/*
+ * Stili specifici della scheda personaggio
+ * (views/character_detail.handlebars). Prima erano in un blocco <style>
+ * in fondo alla vista e in attributi style=; caricato dalla vista dopo
+ * comune.css.
+ */
+
+.hover-shadow:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 .5rem 1.5rem rgba(0,0,0,.08) !important;
+}
+.transition-all {
+    transition: all 0.25s ease-in-out;
+}
+.border-dashed {
+    border-style: dashed !important;
+}
+.small-font {
+    font-size: 0.75rem;
+}
+.z-1 {
+    z-index: 1;
+}
+
+/* Classi ex attributi style= */
+
+/* Sfondo decorativo sfocato dell'intestazione (l'immagine arriva da
+   data-bg-image e viene applicata da public/js/image-fallback.js) */
+.sfondo-sfocato-personaggio {
+    background-size: cover;
+    background-position: center;
+    filter: blur(20px);
+    z-index: 0;
+}
+
+/* Foto principale del personaggio */
+.foto-personaggio-grande {
+    width: 150px;
+    aspect-ratio: 3 / 4;
+    object-position: center top;
+}
+
+/* Biografia: rispetta gli a capo del testo del dataset */
+.testo-con-a-capo {
+    white-space: pre-line;
+}
+
+/* Miniatura anime nelle apparizioni */
+.miniatura-anime {
+    width: 80px;
+    height: 110px;
+    object-position: center;
+}
+
+/* Segnaposto tondo 60x60 quando manca la locandina */
+.segnaposto-tondo-60 {
+    width: 60px;
+    height: 60px;
+}

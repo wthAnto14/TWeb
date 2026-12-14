@@ -14,11 +14,15 @@
 // elemento; lo sfondo viene applicato solo se l'immagine esiste davvero.
 // Le liste renderizzate via JS possono chiedere prima
 // window.ImageFallback.isUsableImageUrl(url).
+/**
+ * Fallback immagini: sostituisce le immagini inutilizzabili con un
+ * segnaposto neutro che eredita classi e dimensioni dell'originale.
+ */
 (function () {
     'use strict';
 
     // URL che non sono foto vere ma segnaposto dei dataset/sorgenti.
-    var PLACEHOLDER_PATTERNS = [
+    const PLACEHOLDER_PATTERNS = [
         /apple-touch-icon/i,        // logo MAL quando manca la foto (Jikan)
         /placeholder/i,             // via.placeholder.com e simili
         /no[-_]?image/i,
@@ -26,40 +30,58 @@
         /questionmark/i
     ];
 
+    /**
+     * Dice se un URL e una foto vera e non un segnaposto del dataset.
+     * @param {string|null|undefined} url - URL da controllare.
+     * @returns {boolean} true se l'URL e utilizzabile.
+     */
     function isUsableImageUrl(url) {
         if (url === null || url === undefined) return false;
-        var value = String(url).trim();
+        const value = String(url).trim();
         if (!value || value === 'null' || value === 'undefined' || value === 'N/A') return false;
         return !PLACEHOLDER_PATTERNS.some(function (pattern) { return pattern.test(value); });
     }
 
     // HTML del segnaposto, per le liste renderizzate via JS che preferiscono
     // non emettere proprio il tag <img> quando l'URL è inutilizzabile.
-    function placeholderHtml(icon, label, className, style) {
-        var html = '<div class="img-placeholder ' + (className || '') + '"' +
-            (style ? ' style="' + style + '"' : '') +
+    /**
+     * HTML del segnaposto, per le liste renderizzate via JS.
+     * @param {string} icon - Classe icona Bootstrap Icons.
+     * @param {string} label - Etichetta opzionale sotto l'icona.
+     * @param {string} className - Classi aggiuntive (proporzioni incluse,
+     *                             da file CSS esterno).
+     * @returns {string} Markup del segnaposto.
+     */
+    function placeholderHtml(icon, label, className) {
+        let html = '<div class="img-placeholder ' + (className || '') + '"' +
             ' role="img" aria-label="' + (label || 'Nessuna immagine disponibile') + '">' +
             '<i class="bi ' + (icon || 'bi-image') + '" aria-hidden="true"></i>';
         if (label) html += '<span class="img-placeholder-label">' + label + '</span>';
         return html + '</div>';
     }
 
+    /**
+     * Sostituisce un elemento img con il segnaposto neutro.
+     * @param {HTMLImageElement} img - Immagine da sostituire.
+     * @returns {void} Nessun valore.
+     */
     function replaceWithPlaceholder(img) {
         if (!img.parentNode || img.dataset.imgFallbackDone) return;
         img.dataset.imgFallbackDone = '1';
-        var placeholder = document.createElement('div');
+        const placeholder = document.createElement('div');
         // Stesse classi e dimensioni dell'immagine: niente salti di layout.
         placeholder.className = (img.className ? img.className + ' ' : '') + 'img-placeholder';
-        placeholder.style.cssText = img.style.cssText;
+        // Dimensioni e aspetto vengono dalle classi copiate qui sopra
+        // (CSS esterni in public/css/), nessun attributo style da copiare.
         placeholder.setAttribute('role', 'img');
         placeholder.setAttribute('aria-label', img.alt || 'Nessuna immagine disponibile');
-        var icon = document.createElement('i');
+        const icon = document.createElement('i');
         icon.className = 'bi ' + (img.getAttribute('data-img-icon') || 'bi-image');
         icon.setAttribute('aria-hidden', 'true');
         placeholder.appendChild(icon);
-        var label = img.getAttribute('data-img-label');
+        const label = img.getAttribute('data-img-label');
         if (label) {
-            var text = document.createElement('span');
+            const text = document.createElement('span');
             text.className = 'img-placeholder-label';
             text.textContent = label;
             placeholder.appendChild(text);
@@ -67,6 +89,11 @@
         img.replaceWith(placeholder);
     }
 
+    /**
+     * Controlla una immagine e la sostituisce se inutilizzabile o gia fallita.
+     * @param {HTMLImageElement} img - Immagine da controllare.
+     * @returns {void} Nessun valore.
+     */
     function checkImage(img) {
         if (!isUsableImageUrl(img.getAttribute('src'))) {
             replaceWithPlaceholder(img);
@@ -77,16 +104,28 @@
     }
 
     // Sfondi decorativi: applicati solo se l'immagine si carica davvero.
+    /**
+     * Applica lo sfondo decorativo solo se l'immagine si carica davvero.
+     * @param {HTMLElement} el - Elemento con attributo data-bg-image.
+     * @returns {void} Nessun valore.
+     */
     function checkBackground(el) {
         if (el.dataset.imgFallbackDone) return;
         el.dataset.imgFallbackDone = '1';
-        var url = el.getAttribute('data-bg-image');
+        const url = el.getAttribute('data-bg-image');
         if (!isUsableImageUrl(url)) return;
-        var probe = new Image();
+        const probe = new Image();
+        // Eccezione runtime: l'URL viene dal dataset, non è esprimibile
+        // in un file CSS statico; resta impostato da JS a caricamento riuscito.
         probe.onload = function () { el.style.backgroundImage = 'url("' + url + '")'; };
         probe.src = url;
     }
 
+    /**
+     * Analizza un sottoalbero DOM cercando immagini e sfondi da controllare.
+     * @param {Node} root - Radice del sottoalbero.
+     * @returns {void} Nessun valore.
+     */
     function scan(root) {
         if (!root || root.nodeType !== 1) return;
         if (root.tagName === 'IMG') checkImage(root);
