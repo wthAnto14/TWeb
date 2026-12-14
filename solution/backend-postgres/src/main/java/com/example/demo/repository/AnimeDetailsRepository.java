@@ -11,6 +11,14 @@ import org.springframework.data.domain.Pageable;
 
 /**
  * Repository JPA degli anime: query di lista, iniziale, ricerca, generi e filtro avanzato su anime_details.
+ * <p>
+ * Il parametro {@code adult} vale 'hide' per escludere in query i contenuti
+ * per adulti, cioe' quelli il cui campo {@code rating} (classificazione per eta'
+ * del dataset, non un voto) inizia per {@code R}, {@code R+} o {@code Rx}, come
+ * nei badge del client. Rating assente o sconosciuto non e' classificato per
+ * adulti e resta visibile: nessuna classificazione viene inventata. L'esclusione
+ * sta nella WHERE (e nella countQuery), quindi conteggio totale, numero di pagine
+ * e schede per pagina restano coerenti.
  */
 @Repository
 public interface AnimeDetailsRepository extends JpaRepository<AnimeDetails, Long> {
@@ -19,18 +27,22 @@ public interface AnimeDetailsRepository extends JpaRepository<AnimeDetails, Long
     /**
      * Cerca gli anime il cui titolo inizia con la lettera indicata, ordinati per titolo.
      * @param letter parametro letter
+     * @param adult 'hide' per escludere i contenuti per adulti (rating R, R+, Rx)
      * @return il risultato dell'operazione
      */
-    @Query(value = "SELECT * FROM anime_details WHERE LOWER(title) LIKE LOWER(CONCAT(:letter, '%')) ORDER BY title, mal_id", nativeQuery = true)
-    List<AnimeDetails> findByTitleStartingWith(@Param("letter") String letter);
+    @Query(value = "SELECT * FROM anime_details WHERE LOWER(title) LIKE LOWER(CONCAT(:letter, '%')) " +
+            "AND (:adult <> 'hide' OR rating IS NULL OR rating !~* '^[[:space:]]*(Rx([[:space:]-]|$)|R\\+|R([[:space:]-]|$))') ORDER BY title, mal_id", nativeQuery = true)
+    List<AnimeDetails> findByTitleStartingWith(@Param("letter") String letter, @Param("adult") String adult);
 
     // Query per '#': prende tutti i titoli che NON iniziano con una lettera dell'alfabeto (es. numeri o simboli)
     /**
      * Cerca gli anime il cui titolo inizia con un numero o un simbolo.
+     * @param adult 'hide' per escludere i contenuti per adulti (rating R, R+, Rx)
      * @return il risultato dell'operazione
      */
-    @Query(value = "SELECT * FROM anime_details WHERE title ~ '^[^a-zA-Z]' ORDER BY title, mal_id", nativeQuery = true)
-    List<AnimeDetails> findByTitleStartingWithSpecialChar();
+    @Query(value = "SELECT * FROM anime_details WHERE title ~ '^[^a-zA-Z]' " +
+            "AND (:adult <> 'hide' OR rating IS NULL OR rating !~* '^[[:space:]]*(Rx([[:space:]-]|$)|R\\+|R([[:space:]-]|$))') ORDER BY title, mal_id", nativeQuery = true)
+    List<AnimeDetails> findByTitleStartingWithSpecialChar(@Param("adult") String adult);
 
     // Lista completa con ordinamento scelto dall'utente (valori validati nel service):
     // title-asc (A-Z, predefinito), title-desc (Z-A), year-desc/year-asc (anno, i senza anno in fondo).
@@ -38,17 +50,18 @@ public interface AnimeDetailsRepository extends JpaRepository<AnimeDetails, Long
     /**
      * Restituisce una pagina di anime con l'ordinamento dichiarato applicato nella query.
      * @param sort parametro sort
+     * @param adult 'hide' per escludere i contenuti per adulti (rating R, R+, Rx)
      * @param pageable parametro pageable
      * @return il risultato dell'operazione
      */
-    @Query(value = "SELECT * FROM anime_details ORDER BY " +
+    @Query(value = "SELECT * FROM anime_details WHERE (:adult <> 'hide' OR rating IS NULL OR rating !~* '^[[:space:]]*(Rx([[:space:]-]|$)|R\\+|R([[:space:]-]|$))') ORDER BY " +
             "CASE WHEN :sort = 'title-desc' THEN title END DESC, " +
             "CASE WHEN :sort = 'year-desc' AND year ~ '^[0-9]{4}$' THEN CAST(year AS INTEGER) END DESC NULLS LAST, " +
             "CASE WHEN :sort = 'year-asc' AND year ~ '^[0-9]{4}$' THEN CAST(year AS INTEGER) END ASC NULLS LAST, " +
             "title, mal_id",
-            countQuery = "SELECT count(*) FROM anime_details",
+            countQuery = "SELECT count(*) FROM anime_details WHERE (:adult <> 'hide' OR rating IS NULL OR rating !~* '^[[:space:]]*(Rx([[:space:]-]|$)|R\\+|R([[:space:]-]|$))')",
             nativeQuery = true)
-    Page<AnimeDetails> findAllSorted(@Param("sort") String sort, Pageable pageable);
+    Page<AnimeDetails> findAllSorted(@Param("sort") String sort, @Param("adult") String adult, Pageable pageable);
 
     // QUERY: Cerca una parola ovunque nel titolo ignorando il Case.
     // Ordinamento predefinito per rilevanza: titolo esatto, poi titoli che iniziano
@@ -57,9 +70,11 @@ public interface AnimeDetailsRepository extends JpaRepository<AnimeDetails, Long
      * Cerca gli anime per testo nel titolo, con rilevanza o ordinamento dichiarato.
      * @param keyword parametro keyword
      * @param sort parametro sort
+     * @param adult 'hide' per escludere i contenuti per adulti (rating R, R+, Rx)
      * @return il risultato dell'operazione
      */
-    @Query(value = "SELECT * FROM anime_details WHERE title ILIKE CONCAT('%', :keyword, '%') ORDER BY " +
+    @Query(value = "SELECT * FROM anime_details WHERE title ILIKE CONCAT('%', :keyword, '%') " +
+            "AND (:adult <> 'hide' OR rating IS NULL OR rating !~* '^[[:space:]]*(Rx([[:space:]-]|$)|R\\+|R([[:space:]-]|$))') ORDER BY " +
             "CASE WHEN :sort = 'relevance' THEN " +
             "CASE WHEN LOWER(title) = LOWER(:keyword) THEN 0 " +
             "WHEN title ILIKE CONCAT(:keyword, '%') THEN 1 ELSE 2 END ELSE 0 END, " +
@@ -67,7 +82,8 @@ public interface AnimeDetailsRepository extends JpaRepository<AnimeDetails, Long
             "CASE WHEN :sort = 'year-desc' AND year ~ '^[0-9]{4}$' THEN CAST(year AS INTEGER) END DESC NULLS LAST, " +
             "CASE WHEN :sort = 'year-asc' AND year ~ '^[0-9]{4}$' THEN CAST(year AS INTEGER) END ASC NULLS LAST, " +
             "title, mal_id", nativeQuery = true)
-    List<AnimeDetails> searchByTitle(@Param("keyword") String keyword, @Param("sort") String sort);
+    List<AnimeDetails> searchByTitle(@Param("keyword") String keyword, @Param("sort") String sort,
+                                     @Param("adult") String adult);
 
     // DISTINCT: le combinazioni di generi sono poche rispetto agli anime,
     // così si trasferiscono molte meno righe per costruire l'elenco dei filtri
@@ -103,6 +119,7 @@ public interface AnimeDetailsRepository extends JpaRepository<AnimeDetails, Long
      * @param letter parametro letter
      * @param q parametro q
      * @param sort parametro sort
+     * @param adult 'hide' per escludere i contenuti per adulti (rating R, R+, Rx)
      * @param pageable parametro pageable
      * @return il risultato dell'operazione
      */
@@ -114,6 +131,7 @@ public interface AnimeDetailsRepository extends JpaRepository<AnimeDetails, Long
             "OR (:letter IN ('#', 'symbol') AND a.title ~ '^[^a-zA-Z]') " +
             "OR (:letter NOT IN ('#', 'symbol') AND a.title ILIKE CONCAT(:letter, '%'))) " +
             "AND (:q = '' OR a.title ILIKE CONCAT('%', :q, '%')) " +
+            "AND (:adult <> 'hide' OR a.rating IS NULL OR a.rating !~* '^[[:space:]]*(Rx([[:space:]-]|$)|R\\+|R([[:space:]-]|$))') " +
             // Ordinamento scelto dall'utente; con ricerca testuale il predefinito e' la rilevanza
             // (titolo esatto, poi inizio titolo, poi contenuto), altrimenti titolo A-Z.
             "ORDER BY " +
@@ -131,12 +149,14 @@ public interface AnimeDetailsRepository extends JpaRepository<AnimeDetails, Long
                     "AND (:letter = '' " +
                     "OR (:letter IN ('#', 'symbol') AND a.title ~ '^[^a-zA-Z]') " +
                     "OR (:letter NOT IN ('#', 'symbol') AND a.title ILIKE CONCAT(:letter, '%'))) " +
-                    "AND (:q = '' OR a.title ILIKE CONCAT('%', :q, '%'))",
+                    "AND (:q = '' OR a.title ILIKE CONCAT('%', :q, '%')) " +
+                    "AND (:adult <> 'hide' OR a.rating IS NULL OR a.rating !~* '^[[:space:]]*(Rx([[:space:]-]|$)|R\\+|R([[:space:]-]|$))')",
             nativeQuery = true)
     Page<AnimeDetails> filterAnimeMulti(@Param("genres") String genres,
                                         @Param("langs") String langs,
                                         @Param("letter") String letter,
                                         @Param("q") String q,
                                         @Param("sort") String sort,
+                                        @Param("adult") String adult,
                                         Pageable pageable);
 }

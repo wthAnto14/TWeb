@@ -215,11 +215,17 @@
             prevPageBtn.disabled = true;
             nextPageBtn.disabled = true;
 
-            let apiUrl = `/api/anime?page=${page}&size=${pageSize}&sort=${view.sort}`;
-            if (view.q || view.letter || view.genres || view.lang || view.sort !== 'title-asc') {
+            // adult=hide va al server: l'esclusione dei contenuti per adulti
+            // avviene in query sul backend, quindi conteggio totale, numero
+            // di pagine e 12 schede per pagina sono gia' quelli filtrati
+            // (prima il client nascondeva le card ricevute: conteggio fermo
+            // al totale completo e pagine da 11 schede senza rimpiazzo).
+            let apiUrl = `/api/anime?page=${page}&size=${pageSize}&sort=${view.sort}&adult=${view.adult}`;
+            if (view.q || view.letter || view.genres || view.lang || view.adult || view.sort !== 'title-asc') {
                 const params = new URLSearchParams({
                     page, size: pageSize,
-                    genres: view.genres, lang: view.lang, letter: view.letter, q: view.q, sort: view.sort
+                    genres: view.genres, lang: view.lang, letter: view.letter, q: view.q, sort: view.sort,
+                    adult: view.adult
                 });
                 apiUrl = `/api/anime/filter?${params}`;
             }
@@ -288,8 +294,8 @@
 
         function emptyMessage(view) {
             const base = view.q ? `Nessun anime trovato contenente "${escapeHtml(view.q)}"` : 'Nessun anime trovato';
-            const otherFilters = view.letter || view.genres || view.lang;
-            return base + (otherFilters ? ' con i filtri selezionati.' : '.');
+            const otherFilters = view.letter || view.genres || view.lang || view.adult;
+            return base + (otherFilters ? ' con i filtri selezionati (contenuti per adulti esclusi, se l\'interruttore e attivo).' : '.');
         }
 
         function parseGenres(genresData) {
@@ -340,16 +346,13 @@
         function renderAnimeCards(animeList) {
             animeContainer.removeAttribute('aria-busy');
             animeContainer.innerHTML = '';
-            const visibleList = hideAdult ? animeList.filter(anime => !adultBadgeLabel(anime)) : animeList;
-            const hiddenCount = animeList.length - visibleList.length;
-            adultHiddenNote.textContent = hideAdult && hiddenCount > 0
-                ? `${hiddenCount} ${hiddenCount === 1 ? 'titolo per adulti nascosto' : 'titoli per adulti nascosti'} in questa pagina.`
+            // Nessun nascondimento lato client: con adult=hide il server ha
+            // gia' escluso i contenuti per adulti da risultati, conteggio e
+            // paginazione, quindi qui arrivano solo schede da mostrare.
+            adultHiddenNote.textContent = hideAdult
+                ? 'Contenuti per adulti esclusi dal server: conteggio e pagine li escludono gia\'.'
                 : '';
-            if (visibleList.length === 0) {
-                showEmptyState('In questa pagina ci sono solo contenuti per adulti, nascosti dall\'interruttore qui sopra.');
-                return;
-            }
-            visibleList.forEach(anime => {
+            animeList.forEach(anime => {
                 const displayTitle = anime.title || anime.name || 'Titolo non specificato';
                 const animeId = anime.malId || 'N/D';
                 const imageUrl = anime.image_url || anime.imageUrl;
@@ -358,8 +361,13 @@
 
                 let genresHtml = '';
                 if (genresArray.length > 0) {
+                    // Il clic sul genere aggiunge il genere ai criteri attivi
+                    // (vedi listener su animeContainer) invece di ricaricare
+                    // la pagina perdendo ricerca, filtri e adult=hide; l'href
+                    // resta come ripiego e porta comunque adult=hide.
+                    const adultSuffix = hideAdult ? '&adult=hide' : '';
                     genresHtml = genresArray.map(genre =>
-                        `<a href="/?genres=${encodeURIComponent(genre)}" class="badge badge-lungo bg-primary text-decoration-none">${escapeHtml(genre)}</a>`
+                        `<a href="/?genres=${encodeURIComponent(genre)}${adultSuffix}" data-genre="${escapeHtml(genre)}" class="badge badge-lungo bg-primary text-decoration-none">${escapeHtml(genre)}</a>`
                     ).join('');
                 } else {
                     genresHtml = `<span class="text-body-secondary small">Nessun genere</span>`;
@@ -414,7 +422,8 @@
             const totalPages = Math.max(pageMetaData.totalPages ?? 1, 1);
             currentPageNum.innerText = currentPage + 1;
             totalPagesNum.innerText = totalPages;
-            resultsSummary.textContent = `${totalElements} ${totalElements === 1 ? 'risultato' : 'risultati'} — Pagina ${currentPage + 1} di ${totalPages}`;
+            const adultSuffix = readViewFromUrl().adult === 'hide' ? ' (contenuti per adulti esclusi)' : '';
+            resultsSummary.textContent = `${totalElements} ${totalElements === 1 ? 'risultato' : 'risultati'}${adultSuffix} — Pagina ${currentPage + 1} di ${totalPages}`;
             const isFirst = pageMetaData.first !== false;
             const isLast = pageMetaData.last !== false;
             prevPageBtn.disabled = isFirst;
@@ -458,7 +467,11 @@
         // Regole:
         //   - generi e lingue si combinano con la lettera oppure con la ricerca, in qualsiasi ordine
         //   - lettera e ricerca testuale si escludono a vicenda: sceglierne una toglie l'altra
-        //   - una nuova ricerca (testo non vuoto) riparte da zero: azzera anche lettera e filtri avanzati
+        //   - una nuova ricerca mantiene generi, lingue e adult=hide attivi (niente
+        //     criteri persi in silenzio): per toglierli si usano i chip o "Rimuovi filtri"
+        //   - adult=hide (interruttore "Nascondi i contenuti per adulti") si somma a
+        //     tutti gli altri criteri e sopravvive a ricerca, lettera, genere da
+        //     scheda, chip, ordinamento e paginazione; il server lo applica in query
         // Ogni azione aggiorna l'URL (pushState) e ridisegna la pagina a partire da esso;
         // Indietro/Avanti (popstate) fanno lo stesso.
         // ============================================================
@@ -489,11 +502,11 @@
             sortSelect.value = view.sort;
             hideAdult = view.adult === 'hide';
             hideAdultSwitch.checked = hideAdult;
-            // "Tutti" è evidenziato solo senza ricerca, lettera e filtri avanzati
-            const noCriteria = !view.q && !view.letter && genres.size === 0 && langs.size === 0;
+            // "Tutti" è evidenziato solo senza ricerca, lettera, filtri avanzati e adult=hide
+            const noCriteria = !view.q && !view.letter && genres.size === 0 && langs.size === 0 && !view.adult;
             setActiveLetterButton(view.letter || (noCriteria ? 'ALL' : null));
             renderActiveFilterChips(view, genres, langs);
-            const activeCount = genres.size + langs.size;
+            const activeCount = genres.size + langs.size + (view.adult ? 1 : 0);
             activeFiltersBadge.textContent = activeCount;
             activeFiltersBadge.classList.toggle('d-none', activeCount === 0);
         }
@@ -506,6 +519,7 @@
             if (view.letter) chips.push({ type: 'letter', value: view.letter, label: `Iniziale: ${view.letter}` });
             genres.forEach(g => chips.push({ type: 'genres', value: g, label: `Genere: ${g}` }));
             langs.forEach(l => chips.push({ type: 'lang', value: l, label: `Lingua: ${l}` }));
+            if (view.adult) chips.push({ type: 'adult', value: 'hide', label: 'Contenuti per adulti nascosti' });
 
             activeFiltersChips.innerHTML = chips.map(chip => `
                 <span class="badge rounded-pill text-bg-primary d-inline-flex align-items-center gap-1 py-2 px-3" data-bs-theme="dark">
@@ -530,7 +544,7 @@
                 genres: type === 'genres' ? without(view.genres) : view.genres,
                 lang: type === 'lang' ? without(view.lang) : view.lang,
                 sort: (!nextQ && view.sort === 'relevance') ? '' : view.sort,
-                adult: view.adult
+                adult: type === 'adult' ? '' : view.adult
             });
         });
 
@@ -565,12 +579,13 @@
             });
         });
 
-        // Ricerca: con un testo riparte da zero; a campo vuoto toglie solo la ricerca
+        // Ricerca: mantiene generi, lingue e adult=hide attivi (la lettera si
+        // toglie perche' si esclude con la ricerca); a campo vuoto toglie solo la ricerca
         function submitSearch() {
             const q = searchInput.value.trim();
             const view = readViewFromUrl();
             if (q) {
-                navigateTo({ q, sort: 'relevance', adult: view.adult });
+                navigateTo({ q, genres: view.genres, lang: view.lang, sort: 'relevance', adult: view.adult });
             } else {
                 navigateTo({ letter: view.letter, genres: view.genres, lang: view.lang, sort: view.sort === 'relevance' ? '' : view.sort, adult: view.adult });
             }
@@ -600,7 +615,23 @@
         });
 
         hideAdultSwitch.addEventListener('change', () => {
-            navigateTo({ ...readViewFromUrl(), adult: hideAdultSwitch.checked ? 'hide' : '' });
+            // Niente pagina corrente: con l'esclusione lato server il numero
+            // di pagine cambia e la pagina attuale potrebbe non esistere piu'
+            const view = readViewFromUrl();
+            navigateTo({ q: view.q, letter: view.letter, genres: view.genres, lang: view.lang, sort: view.sort, adult: hideAdultSwitch.checked ? 'hide' : '' });
+        });
+
+        // Genere cliccato da una scheda: si aggiunge ai generi attivi e
+        // mantiene ricerca o lettera, lingue, ordinamento e adult=hide,
+        // senza ricaricare la pagina (cronologia come le altre azioni)
+        animeContainer.addEventListener('click', (e) => {
+            const genreLink = e.target.closest('[data-genre]');
+            if (!genreLink) return;
+            e.preventDefault();
+            const view = readViewFromUrl();
+            const genres = new Set(view.genres ? view.genres.split(',') : []);
+            genres.add(genreLink.getAttribute('data-genre'));
+            navigateTo({ q: view.q, letter: view.letter, genres: Array.from(genres).join(','), lang: view.lang, sort: view.sort, adult: view.adult });
         });
 
         // Al caricamento (anche con ricarica o link condiviso) la vista nasce dall'URL
