@@ -6,6 +6,7 @@ import com.example.demo.model.entity.StaffMember;
 import com.example.demo.model.entity.VoiceActor;
 import com.example.demo.repository.PersonRepository;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -28,11 +29,12 @@ public class PersonService {
 
     private final PersonRepository personRepository;
 
-    // Iniezione via costruttore
+    // Iniezione via costruttore con @Autowired, come richiesto dalle regole del corso
     /**
      * Costruisce PersonService con iniezione delle dipendenze via costruttore.
      * @param personRepository parametro personRepository
      */
+    @Autowired
     public PersonService(PersonRepository personRepository) {
         this.personRepository = personRepository;
     }

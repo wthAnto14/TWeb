@@ -1,27 +1,12 @@
-const Profile = require('../models/Profile');
 const Fav = require('../models/Fav');
 const Rating = require('../models/Rating');
-
-/**
- * Restituisce al massimo i primi 100 profili.
- * Risponde 200 con la lista oppure 500 in caso di errore del database.
- * @param {import('express').Request} req - Richiesta Express, senza parametri.
- * @param {import('express').Response} res - Risposta Express.
- * @returns {Promise<void>} Nessun valore: scrive la risposta.
- */
-exports.getProfiles = async (req, res) => {
-    try {
-        const profiles = await Profile.find().limit(100);
-        res.json(profiles);
-    } catch (error) {
-        console.error("Errore nel recupero dei profili:", error.message);
-        res.status(500).json({ error: "Errore interno del server MongoDB" });
-    }
-};
+const Recommendation = require('../models/Recommendation');
+const Stats = require('../models/Stats');
 
 /**
  * Restituisce al massimo 5 recensioni formattate per un anime.
- * Un id non numerico o senza recensioni da 200 con lista vuota.
+ * Un id non numerico o non positivo da 400; un id senza recensioni
+ * da 200 con lista vuota.
  * @param {import('express').Request} req - Richiesta con parametro id nel percorso.
  * @param {import('express').Response} res - Risposta Express.
  * @returns {Promise<void>} Nessun valore: scrive la risposta.
@@ -29,6 +14,9 @@ exports.getProfiles = async (req, res) => {
 exports.getRatingsByAnimeId = async (req, res) => {
     try {
         const idDaCercare = Number(req.params.id);
+        if (!Number.isInteger(idDaCercare) || idDaCercare < 1) {
+            return res.status(400).json({ error: "Parametro id non valido: intero positivo." });
+        }
         const ratingsDB = await Rating.find({
             $or: [
                 { anime_id: idDaCercare },
@@ -51,8 +39,10 @@ exports.getRatingsByAnimeId = async (req, res) => {
 };
 
 /**
- * Restituisce profilo e preferiti suddivisi per categoria di un utente.
- * Risponde 404 se l'utente non esiste, 500 in caso di errore del database.
+ * Restituisce i dati dinamici di un utente: preferiti suddivisi per
+ * categoria e statistiche dalla collezione stats. Il profilo statico
+ * sta in PostgreSQL (Profiles.csv) e viene aggregato dal Main Server,
+ * quindi qui un utente senza preferiti o statistiche da liste vuote.
  * @param {import('express').Request} req - Richiesta con parametro username nel percorso.
  * @param {import('express').Response} res - Risposta Express.
  * @returns {Promise<void>} Nessun valore: scrive la risposta.
@@ -60,11 +50,10 @@ exports.getRatingsByAnimeId = async (req, res) => {
 exports.getUserProfile = async (req, res) => {
     try {
         const username = req.params.username;
-        const profileData = await Profile.findOne({ username: username }).lean();
-
-        if (!profileData) return res.status(404).json({ error: "Utente non trovato" });
-
-        const favsData = await Fav.find({ username: username }).limit(50).lean();
+        const [favsData, statistics] = await Promise.all([
+            Fav.find({ username: username }).limit(50).lean(),
+            Stats.find({ username: username }).limit(50).lean()
+        ]);
         const categorizedFavorites = { anime: [], characters: [], people: [], companies: [] };
 
         favsData.forEach(f => {
@@ -75,20 +64,75 @@ exports.getUserProfile = async (req, res) => {
         });
 
         res.json({
-            profile: {
-                username: profileData.username,
-                joined: profileData.joined || null,
-                location: profileData.location || null,
-                gender: profileData.gender || null,
-                birthday: profileData.birthday || null,
-                days_watched: profileData.days_watched || profileData.watching || 0,
-                mean_score: profileData.mean_score || profileData.score || 0
-            },
+            username: username,
             favorites: categorizedFavorites,
-            statistics: []
+            statistics: statistics
         });
     } catch (error) {
         console.error("Errore nel recupero dell'utente:", error.message);
+        res.status(500).json({ error: "Errore interno del server MongoDB" });
+    }
+};
+
+/**
+ * Restituisce le raccomandazioni, filtrate opzionalmente per utente
+ * e/o anime. Parametri non validi danno 400; senza filtri restituisce
+ * al massimo le prime 50 raccomandazioni.
+ * @param {import('express').Request} req - Richiesta con query username, anime_id e limit opzionali.
+ * @param {import('express').Response} res - Risposta Express.
+ * @returns {Promise<void>} Nessun valore: scrive la risposta.
+ */
+exports.getRecommendations = async (req, res) => {
+    try {
+        const limit = req.query.limit === undefined ? 50 : Number(req.query.limit);
+        if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+            return res.status(400).json({ error: "Parametro limit non valido: intero tra 1 e 100." });
+        }
+
+        const query = {};
+        if (req.query.username !== undefined) {
+            if (typeof req.query.username !== 'string' || req.query.username.trim() === '') {
+                return res.status(400).json({ error: "Parametro username non valido: stringa non vuota." });
+            }
+            query.username = req.query.username.trim();
+        }
+        if (req.query.anime_id !== undefined) {
+            const animeId = Number(req.query.anime_id);
+            if (!Number.isInteger(animeId) || animeId < 1) {
+                return res.status(400).json({ error: "Parametro anime_id non valido: intero positivo." });
+            }
+            query.$or = [
+                { anime_id: animeId },
+                { recommended_anime_id: animeId },
+                { mal_id: animeId }
+            ];
+        }
+
+        const recommendations = await Recommendation.find(query).limit(limit).lean();
+        res.json(recommendations);
+    } catch (error) {
+        console.error("Errore nel recupero delle raccomandazioni:", error.message);
+        res.status(500).json({ error: "Errore interno del server MongoDB" });
+    }
+};
+
+/**
+ * Restituisce le statistiche di un utente dalla collezione stats.
+ * Risponde 404 se non ci sono statistiche per quell'utente.
+ * @param {import('express').Request} req - Richiesta con parametro username nel percorso.
+ * @param {import('express').Response} res - Risposta Express.
+ * @returns {Promise<void>} Nessun valore: scrive la risposta.
+ */
+exports.getStatsByUsername = async (req, res) => {
+    try {
+        const username = req.params.username;
+        const statistics = await Stats.find({ username: username }).limit(50).lean();
+        if (statistics.length === 0) {
+            return res.status(404).json({ error: "Statistiche non trovate per questo utente" });
+        }
+        res.json(statistics);
+    } catch (error) {
+        console.error("Errore nel recupero delle statistiche:", error.message);
         res.status(500).json({ error: "Errore interno del server MongoDB" });
     }
 };

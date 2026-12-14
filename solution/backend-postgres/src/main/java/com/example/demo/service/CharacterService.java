@@ -4,6 +4,7 @@ import com.example.demo.dto.CharacterDTO;
 import com.example.demo.model.entity.AnimeCharacter;
 import com.example.demo.repository.CharacterRepository;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -24,11 +25,12 @@ public class CharacterService {
 
     private final CharacterRepository characterRepository;
 
-    // Iniezione via costruttore
+    // Iniezione via costruttore con @Autowired, come richiesto dalle regole del corso
     /**
      * Costruisce CharacterService con iniezione delle dipendenze via costruttore.
      * @param characterRepository parametro characterRepository
      */
+    @Autowired
     public CharacterService(CharacterRepository characterRepository) {
         this.characterRepository = characterRepository;
     }

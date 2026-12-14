@@ -6,18 +6,6 @@ const controller = require('../controllers/controller');
  * @swagger
  * components:
  *   schemas:
- *     Profilo:
- *       type: object
- *       description: 'Documento profilo MongoDB; lo schema Mongoose non e rigido, possono esserci altri campi del dataset'
- *       additionalProperties: true
- *       properties:
- *         username: { type: string, example: utente_esempio }
- *         joined: { type: string, nullable: true, example: '2020-01-15' }
- *         location: { type: string, nullable: true, example: Torino }
- *         gender: { type: string, nullable: true, example: Male }
- *         birthday: { type: string, nullable: true, example: '2000-05-20' }
- *         days_watched: { type: number, example: 120.5 }
- *         mean_score: { type: number, example: 7.85 }
  *     Recensione:
  *       type: object
  *       description: 'Recensione formattata dal controller a partire dal documento Rating'
@@ -26,11 +14,29 @@ const controller = require('../controllers/controller');
  *         rating: { type: number, example: 9 }
  *         reviewText: { type: string, example: 'Capolavoro, da vedere assolutamente.' }
  *       required: [username, rating, reviewText]
- *     ProfiloUtente:
+ *     Raccomandazione:
  *       type: object
- *       description: 'Profilo con preferiti suddivisi per categoria'
+ *       description: 'Documento della collezione recommendations; lo schema Mongoose dichiara i campi noti ma conserva tutte le colonne del CSV'
+ *       additionalProperties: true
  *       properties:
- *         profile: { $ref: '#/components/schemas/Profilo' }
+ *         username: { type: string, example: utente_esempio }
+ *         user_id: { type: integer, example: 1 }
+ *         anime_id: { type: integer, example: 1 }
+ *         recommended_anime_id: { type: integer, example: 5 }
+ *     Statistica:
+ *       type: object
+ *       description: 'Documento della collezione stats; lo schema Mongoose dichiara i campi noti ma conserva tutte le colonne del CSV'
+ *       additionalProperties: true
+ *       properties:
+ *         username: { type: string, example: utente_esempio }
+ *         user_id: { type: integer, example: 1 }
+ *         days_watched: { type: number, example: 120.5 }
+ *         mean_score: { type: number, example: 7.85 }
+ *     DatiDinamiciUtente:
+ *       type: object
+ *       description: 'Preferiti e statistiche di un utente; il profilo statico sta in PostgreSQL e viene aggregato dal Main Server'
+ *       properties:
+ *         username: { type: string, example: utente_esempio }
  *         favorites:
  *           type: object
  *           properties:
@@ -40,9 +46,8 @@ const controller = require('../controllers/controller');
  *             companies: { type: array, items: { type: object, properties: { id: { type: integer, example: 1 } } } }
  *         statistics:
  *           type: array
- *           description: 'Sempre array vuoto nella implementazione attuale'
- *           items: { type: object }
- *           example: []
+ *           description: 'Documenti della collezione stats per questo utente, vuota se non ce ne sono'
+ *           items: { $ref: '#/components/schemas/Statistica' }
  *     Errore:
  *       type: object
  *       description: 'Corpo JSON di errore del server MongoDB'
@@ -53,41 +58,11 @@ const controller = require('../controllers/controller');
 
 /**
  * @swagger
- * /api/profiles:
- *   get:
- *     tags: [Profili]
- *     summary: 'Lista dei profili utente'
- *     description: 'Restituisce al massimo i primi 100 profili. Nessun parametro e nessun 400 o 404: solo 200 oppure 500 in caso di errore del database.'
- *     responses:
- *       '200':
- *         description: 'Lista di profili'
- *         content:
- *           application/json:
- *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/Profilo'
- *             example:
- *               - username: utente_esempio
- *                 mean_score: 7.85
- *       '500':
- *         description: 'Errore interno del server MongoDB'
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Errore'
- *             example:
- *               error: Errore interno del server MongoDB
- */
-router.get('/api/profiles', controller.getProfiles);
-
-/**
- * @swagger
  * /api/ratings/anime/{id}:
  *   get:
  *     tags: [Recensioni]
  *     summary: 'Recensioni di un anime'
- *     description: 'Restituisce al massimo 5 recensioni formattate per l''anime indicato, cercato nei campi anime_id, anime_uid e anime_mal_id. Un id non numerico o senza recensioni da 200 con lista vuota: nessun 400 e nessun 404.'
+ *     description: 'Restituisce al massimo 5 recensioni formattate per l''anime indicato, cercato nei campi anime_id, anime_uid e anime_mal_id. Un id non numerico o non positivo da 400; un id senza recensioni da 200 con lista vuota.'
  *     parameters:
  *       - in: path
  *         name: id
@@ -95,6 +70,7 @@ router.get('/api/profiles', controller.getProfiles);
  *         description: 'ID dell''anime'
  *         schema:
  *           type: integer
+ *           minimum: 1
  *         example: 1
  *     responses:
  *       '200':
@@ -109,6 +85,14 @@ router.get('/api/profiles', controller.getProfiles);
  *               - username: utente_esempio
  *                 rating: 9
  *                 reviewText: Capolavoro, da vedere assolutamente.
+ *       '400':
+ *         description: 'Parametro id non valido'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Errore'
+ *             example:
+ *               error: 'Parametro id non valido: intero positivo.'
  *       '500':
  *         description: 'Errore interno del server MongoDB'
  *         content:
@@ -125,8 +109,8 @@ router.get('/api/ratings/anime/:id', controller.getRatingsByAnimeId);
  * /api/users/{username}:
  *   get:
  *     tags: [Profili]
- *     summary: 'Profilo e preferiti di un utente'
- *     description: 'Restituisce profilo, preferiti suddivisi per categoria (massimo 50) e statistiche, sempre array vuoto nella implementazione attuale. Nessun 400: l''unico errore applicativo e il 404 per utente inesistente.'
+ *     summary: 'Preferiti e statistiche di un utente'
+ *     description: 'Restituisce preferiti suddivisi per categoria (massimo 50) e statistiche dalla collezione stats. Il profilo statico sta in PostgreSQL: un utente senza dati dinamici da liste vuote, nessun 404.'
  *     parameters:
  *       - in: path
  *         name: username
@@ -137,23 +121,15 @@ router.get('/api/ratings/anime/:id', controller.getRatingsByAnimeId);
  *         example: utente_esempio
  *     responses:
  *       '200':
- *         description: 'Profilo completo con preferiti'
+ *         description: 'Preferiti e statistiche dell''utente'
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/ProfiloUtente'
+ *               $ref: '#/components/schemas/DatiDinamiciUtente'
  *             example:
- *               profile: { username: utente_esempio, mean_score: 7.85 }
+ *               username: utente_esempio
  *               favorites: { anime: [{ id: 1 }], characters: [], people: [], companies: [] }
  *               statistics: []
- *       '404':
- *         description: 'Utente non trovato'
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Errore'
- *             example:
- *               error: Utente non trovato
  *       '500':
  *         description: 'Errore interno del server MongoDB'
  *         content:
@@ -164,5 +140,117 @@ router.get('/api/ratings/anime/:id', controller.getRatingsByAnimeId);
  *               error: Errore interno del server MongoDB
  */
 router.get('/api/users/:username', controller.getUserProfile);
+
+/**
+ * @swagger
+ * /api/recommendations:
+ *   get:
+ *     tags: [Raccomandazioni]
+ *     summary: 'Raccomandazioni, filtrate per utente e/o anime'
+ *     description: 'Restituisce i documenti della collezione recommendations, filtrati opzionalmente per username e/o anime_id (cercato in anime_id, recommended_anime_id e mal_id). Senza filtri restituisce al massimo le prime 50.'
+ *     parameters:
+ *       - in: query
+ *         name: username
+ *         required: false
+ *         description: 'Nome utente a cui appartengono le raccomandazioni'
+ *         schema:
+ *           type: string
+ *         example: utente_esempio
+ *       - in: query
+ *         name: anime_id
+ *         required: false
+ *         description: 'ID anime a cui si riferiscono le raccomandazioni'
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *         example: 1
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         description: 'Numero massimo di raccomandazioni, da 1 a 100'
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 50
+ *         example: 50
+ *     responses:
+ *       '200':
+ *         description: 'Lista di raccomandazioni, vuota se non ce ne sono'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Raccomandazione'
+ *             example:
+ *               - username: utente_esempio
+ *                 anime_id: 1
+ *                 recommended_anime_id: 5
+ *       '400':
+ *         description: 'Parametro username, anime_id o limit non valido'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Errore'
+ *             example:
+ *               error: 'Parametro limit non valido: intero tra 1 e 100.'
+ *       '500':
+ *         description: 'Errore interno del server MongoDB'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Errore'
+ *             example:
+ *               error: Errore interno del server MongoDB
+ */
+router.get('/api/recommendations', controller.getRecommendations);
+
+/**
+ * @swagger
+ * /api/stats/{username}:
+ *   get:
+ *     tags: [Statistiche]
+ *     summary: 'Statistiche di un utente'
+ *     description: 'Restituisce i documenti della collezione stats per l''utente indicato, al massimo 50.'
+ *     parameters:
+ *       - in: path
+ *         name: username
+ *         required: true
+ *         description: 'Nome utente'
+ *         schema:
+ *           type: string
+ *         example: utente_esempio
+ *     responses:
+ *       '200':
+ *         description: 'Statistiche dell''utente'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Statistica'
+ *             example:
+ *               - username: utente_esempio
+ *                 days_watched: 120.5
+ *                 mean_score: 7.85
+ *       '404':
+ *         description: 'Nessuna statistica per questo utente'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Errore'
+ *             example:
+ *               error: Statistiche non trovate per questo utente
+ *       '500':
+ *         description: 'Errore interno del server MongoDB'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Errore'
+ *             example:
+ *               error: Errore interno del server MongoDB
+ */
+router.get('/api/stats/:username', controller.getStatsByUsername);
 
 module.exports = router;

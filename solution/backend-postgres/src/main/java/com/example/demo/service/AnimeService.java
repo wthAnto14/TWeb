@@ -4,6 +4,7 @@ import com.example.demo.dto.AnimeDTO;
 import com.example.demo.model.entity.AnimeDetails;
 import com.example.demo.repository.AnimeDetailsRepository;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -25,11 +26,12 @@ public class AnimeService {
     // caricamento della home, quindi si calcola una sola volta.
     private volatile List<String> cachedGenres;
 
-    // Iniezione via costruttore
+    // Iniezione via costruttore con @Autowired, come richiesto dalle regole del corso
     /**
      * Costruisce AnimeService con iniezione delle dipendenze via costruttore.
      * @param repository parametro repository
      */
+    @Autowired
     public AnimeService(AnimeDetailsRepository repository) {
         this.repository = repository;
     }

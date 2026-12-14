@@ -5,29 +5,20 @@
  *
  * Uso:
  *   node import-mongodb.js <cartella-csv> [--dry-run] [--append]
- *                          [--only=profiles,ratings,favs,recommendations,stats]
+ *                          [--only=ratings,favs,recommendations,stats]
  * La cartella puo' anche essere indicata con TWEB_CSV_DIR (o CSV_DIR).
  * Connessione: MONGODB_URI, default mongodb://127.0.0.1:27017/tweb_anime_db
  * (lo stesso usato da solution/backend-mongodb/databases/database.js).
  *
- * Collezioni dai modelli Mongoose esistenti (models/Profile.js, Fav.js,
- * Rating.js, tutti con strict: false): profiles, favs, ratings.
+ * Collezioni dai modelli Mongoose esistenti (models/Fav.js, Rating.js,
+ * Recommendation.js, Stats.js): favs, ratings, recommendations, stats.
  * I documenti conservano TUTTE le colonne del CSV con il loro nome
  * originale; solo i campi numerici noti (quelli letti dai controller)
  * vengono convertiti in numeri, il resto resta testo.
  *
- * Due casi particolari, segnalati anche nel README:
- * - Profiles: le regole lo elencano tra i CSV statici di PostgreSQL, ma
- *   nel codice non esiste nessuna entita' JPA per i profili mentre il
- *   server MongoDB li legge dalla collezione profiles. Per non creare
- *   una tabella PostgreSQL inutilizzata inventando uno schema, Profiles
- *   viene importato in MongoDB, dove l'applicazione lo usa davvero.
- * - Recommendations e Stats: non hanno ne' modello Mongoose ne' route che
- *   li leggano (le statistiche del profilo sono oggi una lista vuota nel
- *   controller). Vengono comunque importati nelle collezioni
- *   recommendations e stats, con tutti i campi del CSV, cosi' i dati ci
- *   sono e il meccanismo e' riproducibile; finche' non esisteranno
- *   modello e route, l'applicazione non li mostrera'.
+ * Profiles.csv NON sta qui: e un dataset statico e viene importato in
+ * PostgreSQL da import-postgres.js (tabella profiles, entita JPA
+ * UserProfile), come previsto dalle regole del corso.
  *
  * Riesecuzione: senza --append ogni collezione viene svuotata e
  * ricaricata, quindi lo script e' idempotente. ATTENZIONE: il
@@ -56,15 +47,6 @@ const BATCH_SIZE = 1000;
  */
 const DATASETS = [
     {
-        key: 'profiles',
-        label: 'Profiles (profili utente)',
-        files: ['Profiles.csv', 'Profile.csv'],
-        collection: 'profiles',
-        numericFields: ['days_watched', 'mean_score', 'watching', 'score'],
-        expectedHeaders: [['username']],
-        indexes: [{ username: 1 }]
-    },
-    {
         key: 'ratings',
         label: 'Ratings (voti e recensioni)',
         files: ['Ratings.csv', 'Rating.csv'],
@@ -84,21 +66,21 @@ const DATASETS = [
     },
     {
         key: 'recommendations',
-        label: 'Recommendations (nessun modello/route nel codice: import grezzo)',
+        label: 'Recommendations (raccomandazioni)',
         files: ['Recommendations.csv', 'Recommendation.csv'],
         collection: 'recommendations',
-        numericFields: [],
+        numericFields: ['user_id', 'anime_id', 'recommended_anime_id', 'mal_id'],
         expectedHeaders: [],
-        indexes: []
+        indexes: [{ username: 1 }, { anime_id: 1 }, { recommended_anime_id: 1 }]
     },
     {
         key: 'stats',
-        label: 'Stats (nessun modello/route nel codice: import grezzo)',
+        label: 'Stats (statistiche utente)',
         files: ['Stats.csv', 'Statistics.csv'],
         collection: 'stats',
-        numericFields: [],
+        numericFields: ['user_id', 'days_watched', 'watching', 'mean_score', 'score'],
         expectedHeaders: [],
-        indexes: []
+        indexes: [{ username: 1 }]
     }
 ];
 

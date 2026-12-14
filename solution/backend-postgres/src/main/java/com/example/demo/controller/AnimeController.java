@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -27,11 +28,12 @@ public class AnimeController {
 
     private final AnimeService animeService;
 
-    // Iniezione via costruttore
+    // Iniezione via costruttore con @Autowired, come richiesto dalle regole del corso
     /**
      * Costruisce AnimeController con iniezione delle dipendenze via costruttore.
      * @param animeService parametro animeService
      */
+    @Autowired
     public AnimeController(AnimeService animeService) {
         this.animeService = animeService;
     }

@@ -14,6 +14,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -31,11 +32,12 @@ public class PersonController {
 
     private final PersonService personService;
 
-    // Iniezione via costruttore
+    // Iniezione via costruttore con @Autowired, come richiesto dalle regole del corso
     /**
      * Costruisce PersonController con iniezione delle dipendenze via costruttore.
      * @param personService parametro personService
      */
+    @Autowired
     public PersonController(PersonService personService) {
         this.personService = personService;
     }
