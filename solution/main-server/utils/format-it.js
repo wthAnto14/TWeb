@@ -215,54 +215,25 @@ function ratingInfo(rating) {
     return { isAdult: false, badgeLabel: null, labelIt: raw };
 }
 
+// Pagina di errore renderizzata con la vista "error" dentro il layout
+// principale: header, menu e footer restano visibili anche su 404 e 500,
+// e gli stili arrivano dai CSS esterni del layout. Le rotte /api/...
+// restano in JSON e non usano questa funzione.
 /**
- * Neutralizza i caratteri speciali HTML in un testo.
- * @param {string} text - Testo da neutralizzare.
- * @returns {string} Testo sicuro da inserire in HTML.
- */
-function escapeHtml(text) {
-    return String(text).replace(/[&<>"']/g, (c) => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[c]));
-}
-
-// Pagina di errore minima ma completa: titolo della scheda del browser,
-// intestazione e link alle sezioni. Le rotte /api/... restano in JSON.
-/**
- * Invia una pagina di errore HTML minima ma completa.
- * Le rotte API restano in JSON e non usano questa funzione.
+ * Invia una pagina di errore HTML con layout e menu del sito.
  * @param {import('express').Response} res - Risposta Express.
- * @param {number} status - Codice HTTP di errore.
+ * @param {number} status - Codice HTTP di errore (404, 500, ...).
  * @param {string} heading - Titolo della pagina.
  * @param {string} message - Messaggio mostrato all'utente.
  * @returns {void} Nessun valore: scrive la risposta.
  */
 function sendErrorPage(res, status, heading, message) {
-    res.status(status).type('html').send(`<!DOCTYPE html>
-<html lang="it">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>${escapeHtml(heading)} · Anime Hub Gateway</title>
-    <style>
-        body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #f8f9fa; color: #212529; }
-        main { max-width: 40rem; margin: 4rem auto; padding: 0 1rem; text-align: center; }
-        nav a { margin: 0 .5rem; color: #0d6efd; }
-    </style>
-</head>
-<body>
-    <main>
-        <h1>${escapeHtml(heading)}</h1>
-        <p>${escapeHtml(message)}</p>
-        <nav>
-            <a href="/">Anime</a>
-            <a href="/characters">Personaggi</a>
-            <a href="/people">Persone</a>
-            <a href="/caseproduttrici">Case Produttrici</a>
-        </nav>
-    </main>
-</body>
-</html>`);
+    res.status(status).render('error', {
+        title: heading,
+        status: status,
+        heading: heading,
+        message: message
+    });
 }
 
 module.exports = {

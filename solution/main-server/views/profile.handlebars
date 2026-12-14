@@ -11,6 +11,12 @@
         <i aria-hidden="true" class="bi bi-info-circle-fill mt-1"></i>
         <span>Questo profilo e i suoi preferiti provengono dal dataset del progetto e sono in sola lettura: su Anime Hub Gateway non c'è registrazione né accesso, quindi non è possibile crearne uno proprio né modificare i preferiti.</span>
     </div>
+    {{#each avvisi}}
+    <div class="alert alert-warning d-flex align-items-start gap-2" role="note">
+        <i aria-hidden="true" class="bi bi-exclamation-triangle-fill mt-1"></i>
+        <span>{{this}}</span>
+    </div>
+    {{/each}}
     <div class="row align-items-center justify-content-center g-3 mb-4 bg-white p-4 rounded shadow-sm border">
         <div class="col-12 col-sm-auto d-flex justify-content-center">
             <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center shadow avatar-profilo">
@@ -176,4 +182,55 @@
     </div>
 </div>
 </div>
+</div>
+
+<div class="container pb-4">
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white border-bottom pt-3 pb-2">
+                    <h5 class="fw-bold text-dark mb-0"><i aria-hidden="true" class="bi bi-bar-chart-fill text-primary me-2"></i>Statistiche nel dataset</h5>
+                </div>
+                <div class="card-body">
+                    {{#if statistiche.length}}
+                        <ul class="list-group list-group-flush">
+                            {{#each statistiche}}
+                                <li class="list-group-item px-0 d-flex justify-content-between gap-3">
+                                    <span class="text-body-secondary">{{this.etichetta}}:</span>
+                                    <span class="fw-bold text-break">{{this.valore}}</span>
+                                </li>
+                            {{/each}}
+                        </ul>
+                    {{else}}
+                        <p class="text-body-secondary text-center py-4 mb-0">Nessuna statistica disponibile per questo profilo.</p>
+                    {{/if}}
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white border-bottom pt-3 pb-2">
+                    <h5 class="fw-bold text-dark mb-0"><i aria-hidden="true" class="bi bi-stars text-warning me-2"></i>Raccomandazioni nel dataset</h5>
+                </div>
+                <div class="card-body bg-light">
+                    {{#if raccomandazioni.length}}
+                        <div class="row row-cols-2 row-cols-md-3 g-3">
+                            {{#each raccomandazioni}}
+                                <div class="col">
+                                    {{#if this.id}}<a href="/anime/{{this.id}}" class="text-decoration-none">{{/if}}
+                                        <div class="card h-100 border text-center p-3 hover-shadow bg-white rounded">
+                                            {{#if this.image}}<img src="{{this.image}}" alt="{{this.title}}" class="rounded mb-2 d-block mx-auto foto-anime-profilo" data-img-icon="bi-tv">{{else}}<div class="img-placeholder rounded mb-2 mx-auto segnaposto-anime-profilo" role="img" aria-label="Nessuna immagine disponibile"><i aria-hidden="true" class="bi bi-tv"></i></div>{{/if}}
+                                            <h6 class="text-dark fw-bold mb-0 text-break" title="{{this.title}}">{{this.title}}</h6>
+                                        </div>
+                                    {{#if this.id}}</a>{{/if}}
+                                </div>
+                            {{/each}}
+                        </div>
+                    {{else}}
+                        <p class="text-body-secondary text-center py-4 mb-0">Nessuna raccomandazione disponibile per questo profilo.</p>
+                    {{/if}}
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
