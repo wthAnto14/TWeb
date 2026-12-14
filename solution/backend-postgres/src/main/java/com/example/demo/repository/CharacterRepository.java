@@ -68,24 +68,32 @@ public interface CharacterRepository extends JpaRepository<AnimeCharacter, Long>
             nativeQuery = true)
     Page<AnimeCharacter> findNonAlphabeticalNames(@Param("sort") String sort, Pageable pageable);
 
-    // Query per la barra di ricerca testuale. Ordinamento predefinito per rilevanza:
-    // nome esatto, poi nomi che iniziano con il termine, poi quelli che lo contengono;
-    // a parita', nome A-Z. In alternativa name-asc, name-desc o favorites-desc (popolarita').
+    // Query per la barra di ricerca testuale, con la stessa semantica a
+    // token delle Persone: tutte le parole della query (separate da spazio
+    // o virgola) devono comparire nel nome, in qualsiasi ordine, senza
+    // distinguere maiuscole/minuscole (cognome-nome trova nome-cognome).
+    // La prima condizione ILIKE sul primo token puo' usare l'indice
+    // trigramma su characters(name) di db/indexes.sql; il NOT EXISTS
+    // verifica ogni token come sottostringa letterale (position).
+    // Rilevanza (predefinita): nome esatto, inizio frase, frase contenuta
+    // nell'ordine scritto, infine soli token in ordine diverso; a parita',
+    // nome A-Z e id. In alternativa name-asc, name-desc o favorites-desc.
+    // Esclusione dei nomi spazzatura "- MyAnimeList.net" e count query con
+    // lo stesso predicato: totalElements coerente con la pagina.
     /**
-     * Cerca per testo nel nome, con rilevanza o ordinamento dichiarato e paginazione.
-     * @param query parametro query
-     * @param sort parametro sort
-     * @param pageable parametro pageable
-     * @return il risultato dell'operazione
+     * Cerca i personaggi il cui nome contiene tutti i token della query, in
+     * qualsiasi ordine, con rilevanza o ordinamento dichiarato e paginazione.
+     * @param query testo di ricerca: token separati da spazio o virgola, tutti richiesti
+     * @param sort ordinamento validato nel service: relevance (predefinito), name-asc, name-desc o favorites-desc
+     * @param pageable pagina e dimensione (senza ordinamento, che sta nella query)
+     * @return pagina di personaggi corrispondenti, con totale coerente con la ricerca
      */
-    @Query(value = "SELECT * FROM characters WHERE name ILIKE CONCAT('%', :query, '%') AND name NOT ILIKE '%- MyAnimeList.net%' ORDER BY " +
-            "CASE WHEN :sort = 'relevance' THEN " +
-            "CASE WHEN LOWER(name) = LOWER(:query) THEN 0 " +
-            "WHEN name ILIKE CONCAT(:query, '%') THEN 1 ELSE 2 END ELSE 0 END, " +
+    @Query(value = "SELECT * FROM characters WHERE name IS NOT NULL AND name ILIKE CONCAT('%', replace(split_part(trim(regexp_replace(lower(trim(:query)), '[\\s,]+', ' ', 'g')), ' ', 1), '\\', '\\\\'), '%') AND (trim(:query) = '' OR trim(regexp_replace(lower(trim(:query)), '[\\s,]+', ' ', 'g')) <> '') AND NOT EXISTS (SELECT 1 FROM unnest(string_to_array(trim(regexp_replace(lower(trim(:query)), '[\\s,]+', ' ', 'g')), ' ')) AS t(termine) WHERE termine <> '' AND position(termine IN lower(name)) = 0) AND name NOT ILIKE '%- MyAnimeList.net%' ORDER BY " +
+            "CASE WHEN :sort = 'relevance' THEN CASE WHEN LOWER(name) = LOWER(trim(:query)) THEN 0 WHEN position(lower(trim(:query)) IN lower(name)) = 1 THEN 1 WHEN position(lower(trim(:query)) IN lower(name)) > 0 THEN 2 ELSE 3 END ELSE 0 END, " +
             "CASE WHEN :sort = 'name-desc' THEN name END DESC, " +
             "CASE WHEN :sort = 'favorites-desc' THEN favorites END DESC NULLS LAST, " +
             "name, character_mal_id",
-            countQuery = "SELECT count(*) FROM characters WHERE name ILIKE CONCAT('%', :query, '%') AND name NOT ILIKE '%- MyAnimeList.net%'",
+            countQuery = "SELECT count(*) FROM characters WHERE name IS NOT NULL AND name ILIKE CONCAT('%', replace(split_part(trim(regexp_replace(lower(trim(:query)), '[\\s,]+', ' ', 'g')), ' ', 1), '\\', '\\\\'), '%') AND (trim(:query) = '' OR trim(regexp_replace(lower(trim(:query)), '[\\s,]+', ' ', 'g')) <> '') AND NOT EXISTS (SELECT 1 FROM unnest(string_to_array(trim(regexp_replace(lower(trim(:query)), '[\\s,]+', ' ', 'g')), ' ')) AS t(termine) WHERE termine <> '' AND position(termine IN lower(name)) = 0) AND name NOT ILIKE '%- MyAnimeList.net%'",
             nativeQuery = true)
     Page<AnimeCharacter> searchByName(@Param("query") String query, @Param("sort") String sort, Pageable pageable);
 

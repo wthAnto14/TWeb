@@ -50,19 +50,26 @@ public interface AnimeDetailsRepository extends JpaRepository<AnimeDetails, Long
             nativeQuery = true)
     Page<AnimeDetails> findAllSorted(@Param("sort") String sort, Pageable pageable);
 
-    // QUERY: Cerca una parola ovunque nel titolo ignorando il Case.
-    // Ordinamento predefinito per rilevanza: titolo esatto, poi titoli che iniziano
-    // con il termine, poi quelli che lo contengono; a parita', titolo A-Z.
+    // QUERY: ricerca per token nel titolo, stessa semantica di Persone e
+    // Personaggi: tutte le parole della query (separate da spazio o
+    // virgola) devono comparire nel titolo, in qualsiasi ordine, senza
+    // distinguere maiuscole/minuscole. La prima condizione ILIKE sul primo
+    // token puo' usare l'indice trigramma su anime_details(title) di
+    // db/indexes.sql; il NOT EXISTS verifica ogni token come sottostringa
+    // letterale (position).
+    // Ordinamento predefinito per rilevanza: titolo esatto, poi titoli che
+    // iniziano con la frase cercata, poi quelli che la contengono
+    // nell'ordine scritto, infine soli token in ordine diverso; a parita',
+    // titolo A-Z e id.
     /**
-     * Cerca gli anime per testo nel titolo, con rilevanza o ordinamento dichiarato.
-     * @param keyword parametro keyword
-     * @param sort parametro sort
-     * @return il risultato dell'operazione
+     * Cerca gli anime il cui titolo contiene tutti i token della parola
+     * chiave, in qualsiasi ordine, con rilevanza o ordinamento dichiarato.
+     * @param keyword testo di ricerca: token separati da spazio o virgola, tutti richiesti
+     * @param sort ordinamento validato nel service: relevance (predefinito), title-asc, title-desc, year-desc o year-asc
+     * @return lista di anime corrispondenti
      */
-    @Query(value = "SELECT * FROM anime_details WHERE title ILIKE CONCAT('%', :keyword, '%') ORDER BY " +
-            "CASE WHEN :sort = 'relevance' THEN " +
-            "CASE WHEN LOWER(title) = LOWER(:keyword) THEN 0 " +
-            "WHEN title ILIKE CONCAT(:keyword, '%') THEN 1 ELSE 2 END ELSE 0 END, " +
+    @Query(value = "SELECT * FROM anime_details WHERE title IS NOT NULL AND title ILIKE CONCAT('%', replace(split_part(trim(regexp_replace(lower(trim(:keyword)), '[\\s,]+', ' ', 'g')), ' ', 1), '\\', '\\\\'), '%') AND (trim(:keyword) = '' OR trim(regexp_replace(lower(trim(:keyword)), '[\\s,]+', ' ', 'g')) <> '') AND NOT EXISTS (SELECT 1 FROM unnest(string_to_array(trim(regexp_replace(lower(trim(:keyword)), '[\\s,]+', ' ', 'g')), ' ')) AS t(termine) WHERE termine <> '' AND position(termine IN lower(title)) = 0) ORDER BY " +
+            "CASE WHEN :sort = 'relevance' THEN CASE WHEN LOWER(title) = LOWER(trim(:keyword)) THEN 0 WHEN position(lower(trim(:keyword)) IN lower(title)) = 1 THEN 1 WHEN position(lower(trim(:keyword)) IN lower(title)) > 0 THEN 2 ELSE 3 END ELSE 0 END, " +
             "CASE WHEN :sort = 'title-desc' THEN title END DESC, " +
             "CASE WHEN :sort = 'year-desc' AND year ~ '^[0-9]{4}$' THEN CAST(year AS INTEGER) END DESC NULLS LAST, " +
             "CASE WHEN :sort = 'year-asc' AND year ~ '^[0-9]{4}$' THEN CAST(year AS INTEGER) END ASC NULLS LAST, " +
@@ -82,7 +89,10 @@ public interface AnimeDetailsRepository extends JpaRepository<AnimeDetails, Long
     //  - genres: generi separati da virgola (basta che l'anime ne abbia uno)
     //  - langs:  lingue di doppiaggio separate da virgola
     //  - letter: iniziale del titolo ('#' o 'symbol' = numeri e simboli)
-    //  - q:      testo contenuto nel titolo, senza distinguere maiuscole/minuscole
+    //  - q:      token (separati da spazio o virgola) tutti contenuti nel
+    //             titolo, in qualsiasi ordine, senza distinguere
+    //             maiuscole/minuscole: stessa semantica della ricerca
+    //             testuale qui sopra e di Persone/Personaggi
     // L'ORDER BY rende stabile la paginazione.
     //
     // Prestazioni (prima questa query impiegava decine di secondi con
@@ -113,13 +123,13 @@ public interface AnimeDetailsRepository extends JpaRepository<AnimeDetails, Long
             "AND (:letter = '' " +
             "OR (:letter IN ('#', 'symbol') AND a.title ~ '^[^a-zA-Z]') " +
             "OR (:letter NOT IN ('#', 'symbol') AND a.title ILIKE CONCAT(:letter, '%'))) " +
-            "AND (:q = '' OR a.title ILIKE CONCAT('%', :q, '%')) " +
-            // Ordinamento scelto dall'utente; con ricerca testuale il predefinito e' la rilevanza
-            // (titolo esatto, poi inizio titolo, poi contenuto), altrimenti titolo A-Z.
+            "AND (:q = '' OR (a.title IS NOT NULL AND a.title ILIKE CONCAT('%', replace(split_part(trim(regexp_replace(lower(trim(:q)), '[\\s,]+', ' ', 'g')), ' ', 1), '\\', '\\\\'), '%') AND (trim(:q) = '' OR trim(regexp_replace(lower(trim(:q)), '[\\s,]+', ' ', 'g')) <> '') AND NOT EXISTS (SELECT 1 FROM unnest(string_to_array(trim(regexp_replace(lower(trim(:q)), '[\\s,]+', ' ', 'g')), ' ')) AS t(termine) WHERE termine <> '' AND position(termine IN lower(a.title)) = 0))) " +
+            // Ordinamento scelto dall'utente; con ricerca testuale il predefinito e' la rilevanza,
+            // altrimenti titolo A-Z.
             "ORDER BY " +
-            "CASE WHEN :sort = 'relevance' AND :q <> '' THEN " +
-            "CASE WHEN LOWER(a.title) = LOWER(:q) THEN 0 " +
-            "WHEN a.title ILIKE CONCAT(:q, '%') THEN 1 ELSE 2 END ELSE 0 END, " +
+            // Rilevanza: titolo esatto, inizio frase, frase contenuta
+            // nell'ordine scritto, infine soli token in ordine diverso.
+            "CASE WHEN :sort = 'relevance' AND :q <> '' THEN CASE WHEN LOWER(a.title) = LOWER(trim(:q)) THEN 0 WHEN position(lower(trim(:q)) IN lower(a.title)) = 1 THEN 1 WHEN position(lower(trim(:q)) IN lower(a.title)) > 0 THEN 2 ELSE 3 END ELSE 0 END, " +
             "CASE WHEN :sort = 'title-desc' THEN a.title END DESC, " +
             "CASE WHEN :sort = 'year-desc' AND a.year ~ '^[0-9]{4}$' THEN CAST(a.year AS INTEGER) END DESC NULLS LAST, " +
             "CASE WHEN :sort = 'year-asc' AND a.year ~ '^[0-9]{4}$' THEN CAST(a.year AS INTEGER) END ASC NULLS LAST, " +
@@ -131,7 +141,7 @@ public interface AnimeDetailsRepository extends JpaRepository<AnimeDetails, Long
                     "AND (:letter = '' " +
                     "OR (:letter IN ('#', 'symbol') AND a.title ~ '^[^a-zA-Z]') " +
                     "OR (:letter NOT IN ('#', 'symbol') AND a.title ILIKE CONCAT(:letter, '%'))) " +
-                    "AND (:q = '' OR a.title ILIKE CONCAT('%', :q, '%'))",
+                    "AND (:q = '' OR (a.title IS NOT NULL AND a.title ILIKE CONCAT('%', replace(split_part(trim(regexp_replace(lower(trim(:q)), '[\\s,]+', ' ', 'g')), ' ', 1), '\\', '\\\\'), '%') AND (trim(:q) = '' OR trim(regexp_replace(lower(trim(:q)), '[\\s,]+', ' ', 'g')) <> '') AND NOT EXISTS (SELECT 1 FROM unnest(string_to_array(trim(regexp_replace(lower(trim(:q)), '[\\s,]+', ' ', 'g')), ' ')) AS t(termine) WHERE termine <> '' AND position(termine IN lower(a.title)) = 0)))",
             nativeQuery = true)
     Page<AnimeDetails> filterAnimeMulti(@Param("genres") String genres,
                                         @Param("langs") String langs,

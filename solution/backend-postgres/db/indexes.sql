@@ -1,5 +1,6 @@
 -- Indici per rendere veloci i filtri Anime (genere, lingua di doppiaggio,
--- lettera iniziale, ricerca nel titolo).
+-- lettera iniziale, ricerca nel titolo) e le ricerche testuali per token
+-- di Persone e Personaggi (prima condizione ILIKE sul primo token).
 --
 -- Come usarlo (una sola volta, sul database tweb_anime_DB):
 --   psql -U postgres -d tweb_anime_DB -f indexes.sql
@@ -38,6 +39,19 @@ CREATE INDEX IF NOT EXISTS idx_anime_details_title_trgm
 CREATE INDEX IF NOT EXISTS idx_anime_details_genres_trgm
     ON anime_details USING gin (genres gin_trgm_ops);
 
+-- Ricerche per token sul nome (Persone e Personaggi): la condizione
+-- ILIKE '%primo-token%' puo' restringere i candidati con l'indice
+-- trigramma; gli altri token vengono verificati sulle righe candidate.
+-- Senza questi indici le ricerche funzionano uguale, con scansione
+-- completa della tabella.
+CREATE INDEX IF NOT EXISTS idx_person_details_name_trgm
+    ON person_details USING gin (name gin_trgm_ops);
+
+CREATE INDEX IF NOT EXISTS idx_characters_name_trgm
+    ON characters USING gin (name gin_trgm_ops);
+
 -- Aggiorna le statistiche così il pianificatore usa subito i nuovi indici.
 ANALYZE anime_details;
 ANALYZE person_voice_works;
+ANALYZE person_details;
+ANALYZE characters;

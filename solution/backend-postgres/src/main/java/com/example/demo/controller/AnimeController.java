@@ -111,14 +111,14 @@ public class AnimeController {
      * @return il risultato dell'operazione
      */
     @GetMapping("/search")
-    @Operation(summary = "Ricerca testuale", description = "Cerca gli anime il cui titolo contiene la parola chiave specificata.")
+    @Operation(summary = "Ricerca testuale", description = "Cerca gli anime per titolo: tutte le parole cercate (separate da spazio o virgola) devono comparire nel titolo, in qualsiasi ordine. Con ordinamento relevance vengono prima titolo esatto e frase nell'ordine scritto, poi le corrispondenze per soli token.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Lista di anime corrispondenti", content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = AnimeDTO.class)))),
             @ApiResponse(responseCode = "400", description = "Parametro non valido, es. id o pagina non numerici o parametro obbligatorio assente", content = @Content(mediaType = "application/json", schema = @Schema(type = "object", description = "Corpo di errore predefinito di Spring: timestamp, status, error, path"))),
             @ApiResponse(responseCode = "500", description = "Errore interno del server o del database", content = @Content(mediaType = "application/json", schema = @Schema(type = "object", description = "Corpo di errore predefinito di Spring: timestamp, status, error, path")))
     })
     public ResponseEntity<List<AnimeDTO>> searchAnime(
-            @Parameter(description = "Parola chiave da cercare nel titolo") @RequestParam String query,
+            @Parameter(description = "Testo di ricerca: parole separate da spazio o virgola, tutte richieste nel titolo, in qualsiasi ordine") @RequestParam String query,
             @Parameter(description = "Ordinamento: relevance (predefinito), title-asc, title-desc, year-desc, year-asc") @RequestParam(defaultValue = "relevance") String sort) {
 
         List<AnimeDTO> results = animeService.searchAnimeByTitle(query, sort);
@@ -151,7 +151,7 @@ public class AnimeController {
      * @return il risultato dell'operazione
      */
     @GetMapping("/filter")
-    @Operation(summary = "Filtro avanzato", description = "Filtra gli anime combinando generi multipli, lingue di doppiaggio, lettera iniziale e testo nel titolo. Tutti i criteri sono opzionali e, se presenti, si sommano.")
+    @Operation(summary = "Filtro avanzato", description = "Filtra gli anime combinando generi multipli, lingue di doppiaggio, lettera iniziale e testo nel titolo. Tutti i criteri sono opzionali e, se presenti, si sommano. Il testo cerca tutte le parole (separate da spazio o virgola) nel titolo, in qualsiasi ordine.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Pagina di anime filtrati", content = @Content(mediaType = "application/json", schema = @Schema(implementation = Page.class, description = "Pagina Spring Data: content con gli elementi, totalElements, totalPages, number, size, first, last"))),
             @ApiResponse(responseCode = "400", description = "Parametro non valido, es. id o pagina non numerici o parametro obbligatorio assente", content = @Content(mediaType = "application/json", schema = @Schema(type = "object", description = "Corpo di errore predefinito di Spring: timestamp, status, error, path"))),
@@ -161,7 +161,7 @@ public class AnimeController {
             @Parameter(description = "Lista di generi separati da virgola") @RequestParam(defaultValue = "") String genres,
             @Parameter(description = "Lista di lingue separate da virgola") @RequestParam(defaultValue = "") String lang,
             @Parameter(description = "Lettera iniziale del titolo ('#' o 'symbol' per numeri e simboli)") @RequestParam(defaultValue = "") String letter,
-            @Parameter(description = "Testo da cercare nel titolo") @RequestParam(defaultValue = "") String q,
+            @Parameter(description = "Testo da cercare nel titolo: parole separate da spazio o virgola, tutte richieste, in qualsiasi ordine") @RequestParam(defaultValue = "") String q,
             @Parameter(description = "Numero della pagina") @RequestParam(defaultValue = "0") int page,
             @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "20") int size,
             @Parameter(description = "Ordinamento: relevance (con ricerca), title-asc, title-desc, year-desc, year-asc") @RequestParam(required = false) String sort) {

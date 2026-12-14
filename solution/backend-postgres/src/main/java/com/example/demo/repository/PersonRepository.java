@@ -54,24 +54,38 @@ public interface PersonRepository extends JpaRepository<Person, Long> {
     @Query(value = "SELECT DISTINCT language FROM person_voice_works WHERE language IS NOT NULL AND TRIM(language) != '' ORDER BY language", nativeQuery = true)
     List<String> findAllDistinctLanguages();
 
-    // 1. Ricerca testuale con ordinamento per rilevanza (predefinito): nome esatto,
-    // poi nomi che iniziano con il termine, poi quelli che lo contengono; a parita', nome A-Z.
-    // In alternativa name-asc, name-desc o favorites-desc (popolarita').
+    // 1. Ricerca testuale per token: tutte le parole della query (separate da
+    // spazio o virgola) devono comparire nel nome, in qualsiasi ordine e
+    // senza distinguere maiuscole/minuscole: "Tanaka Mayumi" e
+    // "Tanaka, Mayumi" trovano "Mayumi Tanaka". Prima era una frase esatta,
+    // quindi l'ordine cognome-nome dava zero risultati.
+    // Prestazioni: la prima condizione ILIKE sul primo token puo' usare
+    // l'indice trigramma su person_details(name) di db/indexes.sql per
+    // restringere i candidati (il replace evita che un backslash nel token
+    // venga letto come escape del pattern; % e _ possono solo allargare i
+    // candidati, mai escludere un vero risultato). Il NOT EXISTS verifica
+    // poi ogni token come sottostringa letterale (position), quindi i
+    // caratteri speciali della query non hanno significato di pattern.
+    // Rilevanza (predefinita): nome esatto, poi nomi che iniziano con la
+    // frase cercata, poi quelli che la contengono nell'ordine scritto,
+    // infine le corrispondenze per soli token in ordine diverso; a parita',
+    // nome A-Z e id. In alternativa name-asc, name-desc o favorites-desc
+    // (popolarita'), invariati. La count query usa lo stesso predicato,
+    // cosi' totalElements e paginazione restano coerenti con i risultati.
     /**
-     * Cerca per testo nel nome, con rilevanza o ordinamento dichiarato e paginazione.
-     * @param query parametro query
-     * @param sort parametro sort
-     * @param pageable parametro pageable
-     * @return il risultato dell'operazione
+     * Cerca le persone il cui nome contiene tutti i token della query, in
+     * qualsiasi ordine, con rilevanza o ordinamento dichiarato e paginazione.
+     * @param query testo di ricerca: token separati da spazio o virgola, tutti richiesti
+     * @param sort ordinamento validato nel service: relevance (predefinito), name-asc, name-desc o favorites-desc
+     * @param pageable pagina e dimensione (senza ordinamento, che sta nella query)
+     * @return pagina di persone corrispondenti, con totale coerente con la ricerca
      */
-    @Query(value = "SELECT * FROM person_details WHERE name ILIKE CONCAT('%', :query, '%') ORDER BY " +
-            "CASE WHEN :sort = 'relevance' THEN " +
-            "CASE WHEN LOWER(name) = LOWER(:query) THEN 0 " +
-            "WHEN name ILIKE CONCAT(:query, '%') THEN 1 ELSE 2 END ELSE 0 END, " +
+    @Query(value = "SELECT * FROM person_details WHERE name IS NOT NULL AND name ILIKE CONCAT('%', replace(split_part(trim(regexp_replace(lower(trim(:query)), '[\\s,]+', ' ', 'g')), ' ', 1), '\\', '\\\\'), '%') AND (trim(:query) = '' OR trim(regexp_replace(lower(trim(:query)), '[\\s,]+', ' ', 'g')) <> '') AND NOT EXISTS (SELECT 1 FROM unnest(string_to_array(trim(regexp_replace(lower(trim(:query)), '[\\s,]+', ' ', 'g')), ' ')) AS t(termine) WHERE termine <> '' AND position(termine IN lower(name)) = 0) ORDER BY " +
+            "CASE WHEN :sort = 'relevance' THEN CASE WHEN LOWER(name) = LOWER(trim(:query)) THEN 0 WHEN position(lower(trim(:query)) IN lower(name)) = 1 THEN 1 WHEN position(lower(trim(:query)) IN lower(name)) > 0 THEN 2 ELSE 3 END ELSE 0 END, " +
             "CASE WHEN :sort = 'name-desc' THEN name END DESC, " +
             "CASE WHEN :sort = 'favorites-desc' THEN favorites END DESC NULLS LAST, " +
             "name, person_mal_id",
-            countQuery = "SELECT count(*) FROM person_details WHERE name ILIKE CONCAT('%', :query, '%')",
+            countQuery = "SELECT count(*) FROM person_details WHERE name IS NOT NULL AND name ILIKE CONCAT('%', replace(split_part(trim(regexp_replace(lower(trim(:query)), '[\\s,]+', ' ', 'g')), ' ', 1), '\\', '\\\\'), '%') AND (trim(:query) = '' OR trim(regexp_replace(lower(trim(:query)), '[\\s,]+', ' ', 'g')) <> '') AND NOT EXISTS (SELECT 1 FROM unnest(string_to_array(trim(regexp_replace(lower(trim(:query)), '[\\s,]+', ' ', 'g')), ' ')) AS t(termine) WHERE termine <> '' AND position(termine IN lower(name)) = 0)",
             nativeQuery = true)
     Page<Person> searchByName(@Param("query") String query, @Param("sort") String sort, Pageable pageable);
 
