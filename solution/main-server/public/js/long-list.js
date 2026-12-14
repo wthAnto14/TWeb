@@ -1,0 +1,169 @@
+// Liste lunghe nelle schede dettaglio (ruoli, doppiatori, staff, apparizioni):
+// ricerca testuale, filtro (es. lingua), ordinamento e "mostra altri" con
+// conteggio, tutto lato client sugli elementi già renderizzati dal server.
+//
+// Uso nel markup:
+//   <div data-long-list data-long-list-page-size="24">
+//     <div data-long-list-controls class="d-none"> ... ricerca/filtri ... </div>
+//     <div> <div data-long-list-item data-long-list-sort="Nome"
+//                 data-long-list-filter-value="Japanese">...</div> ... </div>
+//     <p data-long-list-empty class="d-none">Nessun risultato...</p>
+//     <div data-long-list-footer class="d-none">
+//       <span data-long-list-count></span>
+//       <button data-long-list-more>Mostra altri</button>
+//     </div>
+//   </div>
+//
+// Senza JavaScript la lista resta interamente visibile e i controlli restano
+// nascosti (progressive enhancement). I controlli compaiono solo se gli
+// elementi sono più di data-long-list-threshold (default 12).
+(function () {
+    'use strict';
+
+    function normalize(text) {
+        return String(text || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .trim();
+    }
+
+    function initLongList(container) {
+        var items = Array.prototype.slice.call(
+            container.querySelectorAll('[data-long-list-item]'));
+        if (!items.length) return;
+
+        var pageSize = parseInt(container.getAttribute('data-long-list-page-size'), 10) || 24;
+        var threshold = parseInt(container.getAttribute('data-long-list-threshold'), 10) || 12;
+        var controls = container.querySelector('[data-long-list-controls]');
+        var footer = container.querySelector('[data-long-list-footer]');
+        var emptyMsg = container.querySelector('[data-long-list-empty]');
+        var countEl = container.querySelector('[data-long-list-count]');
+        var moreBtn = container.querySelector('[data-long-list-more]');
+        var searchInput = container.querySelector('[data-long-list-search]');
+        var filterSelect = container.querySelector('[data-long-list-filter]');
+        var sortSelect = container.querySelector('[data-long-list-sort-select]');
+
+        // Testo cercabile e chiave di ordinamento calcolati una volta sola.
+        items.forEach(function (item, index) {
+            item._longListIndex = index;
+            item._longListText = normalize(item.textContent);
+            item._longListSortKey = normalize(
+                item.getAttribute('data-long-list-sort') || item.textContent);
+        });
+
+        // Filtro con opzioni ricavate dagli elementi (es. lingue presenti):
+        // le opzioni già nel markup (filtro lingua esistente) restano invariate.
+        if (filterSelect && filterSelect.hasAttribute('data-long-list-filter-from-items')) {
+            var values = [];
+            items.forEach(function (item) {
+                var value = item.getAttribute('data-long-list-filter-value');
+                if (value && values.indexOf(value) === -1) values.push(value);
+            });
+            values.sort(function (a, b) { return a.localeCompare(b, 'it'); });
+            values.forEach(function (value) {
+                var option = document.createElement('option');
+                option.value = value;
+                option.textContent = value;
+                filterSelect.appendChild(option);
+            });
+            // Con una sola lingua il filtro non serve.
+            if (values.length < 2) filterSelect.classList.add('d-none');
+        }
+
+        var shown = pageSize;
+
+        function matches(item) {
+            if (filterSelect && filterSelect.value !== 'all'
+                    && item.getAttribute('data-long-list-filter-value') !== filterSelect.value) {
+                return false;
+            }
+            var query = searchInput ? normalize(searchInput.value) : '';
+            if (!query) return true;
+            return query.split(/\s+/).every(function (token) {
+                return item._longListText.indexOf(token) !== -1;
+            });
+        }
+
+        function applySort(list) {
+            var mode = sortSelect ? sortSelect.value : 'original';
+            var sorted = list.slice();
+            if (mode === 'az' || mode === 'za') {
+                sorted.sort(function (a, b) {
+                    var cmp = a._longListSortKey.localeCompare(b._longListSortKey, 'it');
+                    if (cmp === 0) cmp = a._longListIndex - b._longListIndex;
+                    return mode === 'az' ? cmp : -cmp;
+                });
+            } else {
+                sorted.sort(function (a, b) { return a._longListIndex - b._longListIndex; });
+            }
+            // Riordina nel DOM: gli elementi sono fratelli (griglia o tbody).
+            var parent = items[0].parentNode;
+            sorted.forEach(function (item) { parent.appendChild(item); });
+            return sorted;
+        }
+
+        function render() {
+            var filtered = applySort(items.filter(matches));
+            items.forEach(function (item) { item.classList.add('d-none'); });
+            filtered.slice(0, shown).forEach(function (item) {
+                item.classList.remove('d-none');
+            });
+
+            var visible = Math.min(shown, filtered.length);
+            if (countEl) {
+                countEl.textContent = filtered.length === items.length
+                    ? 'Mostrati ' + visible + ' di ' + items.length
+                    : 'Mostrati ' + visible + ' di ' + filtered.length
+                        + ' risultati (' + items.length + ' totali)';
+            }
+            if (emptyMsg) emptyMsg.classList.toggle('d-none', filtered.length > 0);
+            if (moreBtn) {
+                var remaining = filtered.length - visible;
+                moreBtn.classList.toggle('d-none', remaining <= 0);
+                if (remaining > 0) {
+                    moreBtn.textContent = 'Mostra altri (' + remaining + ' restanti)';
+                }
+            }
+        }
+
+        // Lista corta: niente controlli, salvo un filtro con almeno due valori
+        // (es. più lingue), che resta utile anche con pochi elementi.
+        var hasUsefulFilter = filterSelect && filterSelect.children.length > 2;
+        if (items.length <= threshold && !hasUsefulFilter) return;
+
+        if (controls) controls.classList.remove('d-none');
+        if (footer) footer.classList.remove('d-none');
+
+        if (searchInput) {
+            searchInput.addEventListener('input', function () {
+                shown = pageSize;
+                render();
+            });
+        }
+        if (filterSelect) {
+            filterSelect.addEventListener('change', function () {
+                shown = pageSize;
+                render();
+            });
+        }
+        if (sortSelect) {
+            sortSelect.addEventListener('change', function () {
+                shown = pageSize;
+                render();
+            });
+        }
+        if (moreBtn) {
+            moreBtn.addEventListener('click', function () {
+                shown += pageSize;
+                render();
+            });
+        }
+
+        render();
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('[data-long-list]').forEach(initLongList);
+    });
+})();

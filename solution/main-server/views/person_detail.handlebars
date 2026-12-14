@@ -80,9 +80,24 @@
         </div>
         <div class="card-body">
             {{#if voiceRoles.length}}
+            <div data-long-list data-long-list-page-size="24">
+                <div class="d-flex flex-wrap gap-2 mb-3 d-none" data-long-list-controls>
+                    <div class="input-group input-group-sm flex-grow-1" style="min-width: 200px;">
+                        <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                        <input type="search" class="form-control" placeholder="Cerca personaggio o anime…" data-long-list-search aria-label="Cerca personaggio o anime…">
+                    </div>
+                    <select class="form-select form-select-sm w-auto shadow-sm" data-long-list-filter data-long-list-filter-from-items aria-label="Filtra per lingua">
+                        <option value="all">Tutte le lingue</option>
+                    </select>
+                    <select class="form-select form-select-sm w-auto shadow-sm" data-long-list-sort-select aria-label="Ordina per personaggio">
+                        <option value="original">Ordine originale</option>
+                        <option value="az">Personaggio A–Z</option>
+                        <option value="za">Personaggio Z–A</option>
+                    </select>
+                </div>
                 <div class="row row-cols-1 row-cols-md-2 g-3">
                     {{#each voiceRoles}}
-                        <div class="col">
+                        <div class="col" data-long-list-item data-long-list-sort="{{this.character_name}}" data-long-list-filter-value="{{this.language}}">
                             <div class="card h-100 border-light shadow-sm">
                                 <div class="row g-0 align-items-center p-2">
                                     <div class="col-3 text-center">
@@ -95,13 +110,13 @@
                                     <div class="col-9">
                                         <div class="card-body p-2">
                                             <h6 class="card-title mb-1 fw-bold">
-                                                <a href="/characters/{{this.character_mal_id}}" class="text-decoration-none text-dark">
+                                                <a href="/characters/{{this.character_mal_id}}" class="text-decoration-none text-dark text-break">
                                                     {{this.character_name}}
                                                 </a>
                                             </h6>
                                             <p class="card-text mb-1 small text-muted">
                                                 Anime:
-                                                <a href="/anime/{{this.anime_mal_id}}" class="text-decoration-none">
+                                                <a href="/anime/{{this.anime_mal_id}}" class="text-decoration-none text-break">
                                                     {{this.anime_title}}
                                                 </a>
                                             </p>
@@ -116,6 +131,12 @@
                         </div>
                     {{/each}}
                 </div>
+                <p class="text-body-secondary mb-0 d-none" data-long-list-empty>Nessun risultato per la ricerca o i filtri selezionati.</p>
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 d-none" data-long-list-footer>
+                    <span class="small text-body-secondary" data-long-list-count aria-live="polite"></span>
+                    <button type="button" class="btn btn-outline-primary btn-sm rounded-pill d-none" data-long-list-more>Mostra altri</button>
+                </div>
+            </div>
             {{else}}
                 <p class="text-muted mb-0">Nessun ruolo di doppiaggio registrato nel database.</p>
             {{/if}}
@@ -128,6 +149,18 @@
         </div>
         <div class="card-body">
             {{#if staffRoles.length}}
+            <div data-long-list data-long-list-page-size="24">
+                <div class="d-flex flex-wrap gap-2 mb-3 d-none" data-long-list-controls>
+                    <div class="input-group input-group-sm flex-grow-1" style="min-width: 200px;">
+                        <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                        <input type="search" class="form-control" placeholder="Cerca anime o posizione…" data-long-list-search aria-label="Cerca anime o posizione…">
+                    </div>
+                    <select class="form-select form-select-sm w-auto shadow-sm" data-long-list-sort-select aria-label="Ordina per anime">
+                        <option value="original">Ordine originale</option>
+                        <option value="az">Anime A–Z</option>
+                        <option value="za">Anime Z–A</option>
+                    </select>
+                </div>
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
                         <thead class="table-light">
@@ -138,23 +171,30 @@
                         </thead>
                         <tbody>
                             {{#each staffRoles}}
-                                <tr>
+                                <tr data-long-list-item data-long-list-sort="{{this.anime_title}}">
                                     <td>
-                                        <a href="/anime/{{this.anime_mal_id}}" class="fw-bold text-decoration-none">
+                                        <a href="/anime/{{this.anime_mal_id}}" class="fw-bold text-decoration-none text-break">
                                             {{this.anime_title}}
                                         </a>
                                     </td>
                                     <td>
-                                        <span class="badge bg-secondary">{{this.position}}</span>
+                                        <span class="badge bg-secondary text-wrap text-break">{{this.position}}</span>
                                     </td>
                                 </tr>
                             {{/each}}
                         </tbody>
                     </table>
                 </div>
+                <p class="text-body-secondary mb-0 d-none" data-long-list-empty>Nessun risultato per la ricerca o i filtri selezionati.</p>
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 d-none" data-long-list-footer>
+                    <span class="small text-body-secondary" data-long-list-count aria-live="polite"></span>
+                    <button type="button" class="btn btn-outline-primary btn-sm rounded-pill d-none" data-long-list-more>Mostra altri</button>
+                </div>
+            </div>
             {{else}}
                 <p class="text-muted mb-0">Nessun ruolo nello staff di produzione registrato nel database.</p>
             {{/if}}
         </div>
     </div>
 </div>
+<script src="/js/long-list.js"></script>

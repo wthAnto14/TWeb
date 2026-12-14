@@ -101,9 +101,21 @@
                         </div>
 
                         {{#if appearances.length}}
+                        <div data-long-list data-long-list-page-size="24">
+                            <div class="d-flex flex-wrap gap-2 mb-3 d-none" data-long-list-controls>
+                            <div class="input-group input-group-sm flex-grow-1" style="min-width: 200px;">
+                                <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                                <input type="search" class="form-control" placeholder="Cerca anime…" data-long-list-search aria-label="Cerca anime…">
+                            </div>
+                            <select class="form-select form-select-sm w-auto shadow-sm" data-long-list-sort-select aria-label="Ordina per titolo">
+                                <option value="original">Ordine originale</option>
+                                <option value="az">Titolo A–Z</option>
+                                <option value="za">Titolo Z–A</option>
+                            </select>
+                        </div>
                             <div class="row row-cols-2 row-cols-md-3 g-3">
                                 {{#each appearances}}
-                                    <div class="col">
+                                    <div class="col" data-long-list-item data-long-list-sort="{{this.title}}">
                                         <a href="/anime/{{this.anime_id}}" class="text-decoration-none">
                                             <div class="card h-100 border border-0 shadow-sm text-center p-3 hover-shadow bg-white rounded transition-all d-flex flex-column justify-content-between">
                                                 {{#if this.image_url}}
@@ -115,8 +127,8 @@
                                                         </div>
                                                     </div>
                                                 {{/if}}
-                                                <h6 class="text-dark fw-bold mb-1 text-truncate-2" title="{{this.title}}">{{this.title}}</h6>
-                                                <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2 py-1 small-font mt-2 w-100 text-truncate">
+                                                <h6 class="text-dark fw-bold mb-1 text-break" title="{{this.title}}">{{this.title}}</h6>
+                                                <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2 py-1 small-font mt-2 w-100 text-wrap text-break">
                                                     Ruolo: {{this.role}}
                                                 </span>
                                             </div>
@@ -124,6 +136,12 @@
                                     </div>
                                 {{/each}}
                             </div>
+                            <p class="text-body-secondary mb-0 d-none" data-long-list-empty>Nessun risultato per la ricerca o i filtri selezionati.</p>
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 d-none" data-long-list-footer>
+                            <span class="small text-body-secondary" data-long-list-count aria-live="polite"></span>
+                            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill d-none" data-long-list-more>Mostra altri</button>
+                        </div>
+                        </div>
                         {{else}}
                             <div class="text-center py-4 bg-white rounded border border-dashed">
                                 <i class="bi bi-tv text-muted display-6"></i>
@@ -139,9 +157,24 @@
                         </div>
 
                         {{#if voiceActors.length}}
+                        <div data-long-list data-long-list-page-size="24">
+                            <div class="d-flex flex-wrap gap-2 mb-3 d-none" data-long-list-controls>
+                            <div class="input-group input-group-sm flex-grow-1" style="min-width: 200px;">
+                                <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                                <input type="search" class="form-control" placeholder="Cerca doppiatore…" data-long-list-search aria-label="Cerca doppiatore…">
+                            </div>
+                            <select class="form-select form-select-sm w-auto shadow-sm" data-long-list-filter data-long-list-filter-from-items aria-label="Filtra per lingua">
+                                <option value="all">Tutte le lingue</option>
+                            </select>
+                            <select class="form-select form-select-sm w-auto shadow-sm" data-long-list-sort-select aria-label="Ordina per nome">
+                                <option value="original">Ordine originale</option>
+                                <option value="az">Nome A–Z</option>
+                                <option value="za">Nome Z–A</option>
+                            </select>
+                        </div>
                             <div class="row g-3">
                                 {{#each voiceActors}}
-                                    <div class="col-6 col-sm-4 col-md-3">
+                                    <div class="col-6 col-sm-4 col-md-3" data-long-list-item data-long-list-sort="{{this.name}}" data-long-list-filter-value="{{this.language}}">
                                         <a href="/people/{{this.person_id}}" class="text-decoration-none">
                                             <div class="card h-100 text-center border-0 bg-white shadow-xs d-flex flex-column justify-content-between p-3 rounded hover-shadow transition-all">
                                                 <div class="d-flex flex-column align-items-center">
@@ -152,7 +185,7 @@
                                                             <i class="bi bi-person fs-3 text-secondary"></i>
                                                         </div>
                                                     {{/if}}
-                                                    <h6 class="fw-bold text-dark mb-1 text-truncate w-100">{{this.name}}</h6>
+                                                    <h6 class="fw-bold text-dark mb-1 text-break w-100">{{this.name}}</h6>
                                                     <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1 small-font mt-1 text-wrap">
                                                         {{this.language}}
                                                     </span>
@@ -162,6 +195,12 @@
                                     </div>
                                 {{/each}}
                             </div>
+                            <p class="text-body-secondary mb-0 d-none" data-long-list-empty>Nessun risultato per la ricerca o i filtri selezionati.</p>
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 d-none" data-long-list-footer>
+                            <span class="small text-body-secondary" data-long-list-count aria-live="polite"></span>
+                            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill d-none" data-long-list-more>Mostra altri</button>
+                        </div>
+                        </div>
                         {{else}}
                             <div class="text-center py-4 bg-white rounded border border-dashed">
                                 <i class="bi bi-mic-mute text-muted display-6"></i>
@@ -188,3 +227,4 @@
     .small-font { font-size: 0.75rem; }
     .z-1 { z-index: 1; }
 </style>
+<script src="/js/long-list.js"></script>

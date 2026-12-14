@@ -132,9 +132,21 @@
             
             <div class="tab-pane fade show active" id="characters-pane" role="tabpanel" aria-labelledby="characters-tab" tabindex="0">
                             {{#if characters.length}}
+                            <div data-long-list data-long-list-page-size="24">
+                                <div class="d-flex flex-wrap gap-2 mb-3 d-none" data-long-list-controls>
+                                <div class="input-group input-group-sm flex-grow-1" style="min-width: 200px;">
+                                    <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                                    <input type="search" class="form-control" placeholder="Cerca personaggio…" data-long-list-search aria-label="Cerca personaggio…">
+                                </div>
+                                <select class="form-select form-select-sm w-auto shadow-sm" data-long-list-sort-select aria-label="Ordina per nome">
+                                    <option value="original">Ordine originale</option>
+                                    <option value="az">Nome A–Z</option>
+                                    <option value="za">Nome Z–A</option>
+                                </select>
+                            </div>
                                 <div class="row g-3">
                                     {{#each characters}}
-                                        <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                                        <div class="col-6 col-sm-4 col-md-3 col-lg-2" data-long-list-item data-long-list-sort="{{this.name}}">
                                             <a href="/characters/{{this.characterMalId}}" class="text-decoration-none">
                                                 <div class="card h-100 text-center border-0 bg-light shadow-xs d-flex flex-column justify-content-between p-3 rounded hover-shadow transition-all">
                                                     <div class="d-flex flex-column align-items-center">
@@ -147,7 +159,7 @@
                                                                 <i class="bi bi-person fs-3 text-secondary"></i>
                                                             </div>
                                                         {{/if}}
-                                                        <h6 class="fw-bold text-dark mb-1 text-truncate w-100">{{this.name}}</h6>
+                                                        <h6 class="fw-bold text-dark mb-1 text-break w-100">{{this.name}}</h6>
                                                         <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1 small-font">CAST</span>
                                                     </div>
                                                 </div>
@@ -155,6 +167,12 @@
                                         </div>
                                     {{/each}}
                                 </div>
+                                <p class="text-body-secondary mb-0 d-none" data-long-list-empty>Nessun risultato per la ricerca o i filtri selezionati.</p>
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 d-none" data-long-list-footer>
+                                <span class="small text-body-secondary" data-long-list-count aria-live="polite"></span>
+                                <button type="button" class="btn btn-outline-primary btn-sm rounded-pill d-none" data-long-list-more>Mostra altri</button>
+                            </div>
+                            </div>
                             {{else}}
                                 <div class="text-center py-4 bg-light rounded border border-dashed">
                                     <i class="bi bi-person-slash text-muted display-6"></i>
@@ -164,22 +182,30 @@
                         </div>
 
             <div class="tab-pane fade" id="voice-actors-pane" role="tabpanel" aria-labelledby="voice-actors-tab" tabindex="0">
-                {{#if availableLanguages.length}}
-                    <div class="d-flex justify-content-end align-items-center mb-3">
-                        <label for="languageFilter" class="form-label mb-0 me-2 small text-muted fw-bold">Filtra per lingua:</label>
-                        <select id="languageFilter" class="form-select form-select-sm w-auto shadow-sm cursor-pointer">
-                            <option value="all">Tutte le lingue</option>
-                            {{#each availableLanguages}}
-                                <option value="{{this}}">{{this}}</option>
-                            {{/each}}
-                        </select>
-                    </div>
-                {{/if}}
-
                 {{#if voiceActors.length}}
+                <div data-long-list data-long-list-page-size="24">
+                    <div class="d-flex flex-wrap gap-2 mb-3 d-none" data-long-list-controls>
+                                <div class="input-group input-group-sm flex-grow-1" style="min-width: 200px;">
+                                    <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                                    <input type="search" class="form-control" placeholder="Cerca doppiatore…" data-long-list-search aria-label="Cerca doppiatore…">
+                                </div>
+                                {{#if availableLanguages.length}}
+                                <select id="languageFilter" class="form-select form-select-sm w-auto shadow-sm cursor-pointer" data-long-list-filter aria-label="Filtra per lingua">
+                                    <option value="all">Tutte le lingue</option>
+                                    {{#each availableLanguages}}
+                                        <option value="{{this}}">{{this}}</option>
+                                    {{/each}}
+                                </select>
+                                {{/if}}
+                                <select class="form-select form-select-sm w-auto shadow-sm" data-long-list-sort-select aria-label="Ordina per nome">
+                                    <option value="original">Ordine originale</option>
+                                    <option value="az">Nome A–Z</option>
+                                    <option value="za">Nome Z–A</option>
+                                </select>
+                            </div>
                     <div class="row g-3" id="voiceActorsGrid">
                         {{#each voiceActors}}
-                            <div class="col-6 col-sm-4 col-md-3 col-lg-2 voice-actor-card" data-language="{{this.language}}">
+                            <div class="col-6 col-sm-4 col-md-3 col-lg-2 voice-actor-card" data-language="{{this.language}}" data-long-list-item data-long-list-sort="{{this.name}}" data-long-list-filter-value="{{this.language}}">
                                 <a href="/people/{{this.personMalId}}" class="text-decoration-none">
                                     <div class="card h-100 text-center border-0 bg-light shadow-xs d-flex flex-column justify-content-between p-3 rounded hover-shadow transition-all">
                                         <div class="d-flex flex-column align-items-center">
@@ -190,7 +216,7 @@
                                                     <i class="bi bi-person fs-3 text-secondary"></i>
                                                 </div>
                                             {{/if}}
-                                            <h6 class="fw-bold text-dark mb-1 text-truncate w-100">{{this.name}}</h6>
+                                            <h6 class="fw-bold text-dark mb-1 text-break w-100">{{this.name}}</h6>
                                             <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1 small-font text-wrap">
                                                 {{this.language}} - {{this.role}}
                                             </span>
@@ -200,6 +226,12 @@
                             </div>
                         {{/each}}
                     </div>
+                    <p class="text-body-secondary mb-0 d-none" data-long-list-empty>Nessun risultato per la ricerca o i filtri selezionati.</p>
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 d-none" data-long-list-footer>
+                        <span class="small text-body-secondary" data-long-list-count aria-live="polite"></span>
+                        <button type="button" class="btn btn-outline-primary btn-sm rounded-pill d-none" data-long-list-more>Mostra altri</button>
+                    </div>
+                </div>
                 {{else}}
                     <div class="text-center py-4 bg-light rounded border border-dashed">
                         <i class="bi bi-mic-mute text-muted display-6"></i>
@@ -210,9 +242,21 @@
 
             <div class="tab-pane fade" id="staff-pane" role="tabpanel" aria-labelledby="staff-tab" tabindex="0">
                 {{#if staff.length}}
+                <div data-long-list data-long-list-page-size="24">
+                    <div class="d-flex flex-wrap gap-2 mb-3 d-none" data-long-list-controls>
+                                <div class="input-group input-group-sm flex-grow-1" style="min-width: 200px;">
+                                    <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                                    <input type="search" class="form-control" placeholder="Cerca membro dello staff…" data-long-list-search aria-label="Cerca membro dello staff…">
+                                </div>
+                                <select class="form-select form-select-sm w-auto shadow-sm" data-long-list-sort-select aria-label="Ordina per nome">
+                                    <option value="original">Ordine originale</option>
+                                    <option value="az">Nome A–Z</option>
+                                    <option value="za">Nome Z–A</option>
+                                </select>
+                            </div>
                     <div class="row g-3">
                         {{#each staff}}
-                            <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                            <div class="col-6 col-sm-4 col-md-3 col-lg-2" data-long-list-item data-long-list-sort="{{this.name}}">
                                 <a href="/people/{{this.personMalId}}" class="text-decoration-none">
                                     <div class="card h-100 text-center border-0 bg-light shadow-xs d-flex flex-column justify-content-between p-3 rounded hover-shadow transition-all">
                                         <div class="d-flex flex-column align-items-center">
@@ -223,7 +267,7 @@
                                                     <i class="bi bi-person-gear fs-3 text-secondary"></i>
                                                 </div>
                                             {{/if}}
-                                            <h6 class="fw-bold text-dark mb-1 text-truncate w-100">{{this.name}}</h6>
+                                            <h6 class="fw-bold text-dark mb-1 text-break w-100">{{this.name}}</h6>
                                             <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2 py-1 small-font text-wrap">
                                                 {{this.position}}
                                             </span>
@@ -233,6 +277,12 @@
                             </div>
                         {{/each}}
                     </div>
+                    <p class="text-body-secondary mb-0 d-none" data-long-list-empty>Nessun risultato per la ricerca o i filtri selezionati.</p>
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 d-none" data-long-list-footer>
+                        <span class="small text-body-secondary" data-long-list-count aria-live="polite"></span>
+                        <button type="button" class="btn btn-outline-primary btn-sm rounded-pill d-none" data-long-list-more>Mostra altri</button>
+                    </div>
+                </div>
                 {{else}}
                     <div class="text-center py-4 bg-light rounded border border-dashed">
                         <i class="bi bi-camera-video-off text-muted display-6"></i>
@@ -311,22 +361,7 @@
 <script>
     document.addEventListener('DOMContentLoaded', () => {
 
-        // --- 1. GESTIONE FILTRO LINGUA DOPPIATORI ---
-        const filter = document.getElementById('languageFilter');
-        if (filter) {
-            filter.addEventListener('change', (event) => {
-                const selectedLanguage = event.target.value;
-                const cards = document.querySelectorAll('.voice-actor-card');
-
-                cards.forEach(card => {
-                    if (selectedLanguage === 'all' || card.getAttribute('data-language') === selectedLanguage) {
-                        card.classList.remove('d-none');
-                    } else {
-                        card.classList.add('d-none');
-                    }
-                });
-            });
-        }
+        // --- 1. Liste lunghe (ricerca/filtro lingua/paginazione): vedi /js/long-list.js ---
 
         // --- 2. FORMATTAZIONE ARRAY (Generi, Temi, ecc.) ---
         const formatters = document.querySelectorAll('.array-formatter');
@@ -462,6 +497,7 @@
         }
     });
 </script>
+<script src="/js/long-list.js"></script>
 
 <style>
     .min-w-150 { min-width: 150px; }
