@@ -241,10 +241,15 @@
             <h5 class="fw-bold text-dark mb-0"><i aria-hidden="true" class="bi bi-chat-square-text-fill text-success me-2"></i>Recensioni nel dataset</h5>
         </div>
         <div class="card-body">
+            <p class="text-body-secondary">
+                {{recensioniTotaliCommenti}} recensioni con commento su {{recensioniTotaliValutazioni}} valutazioni totali.
+                Le valutazioni senza commento non compaiono nell'elenco.
+                {{#if recensioniTotaliCommenti}}Mostrate <span id="recensioniMostrateCount">{{recensioniMostrate}}</span> di {{recensioniTotaliCommenti}}.{{/if}}
+            </p>
             {{#if recensioni.length}}
-                <ul class="list-group list-group-flush">
+                <ul class="list-group list-group-flush" id="recensioniList">
                     {{#each recensioni}}
-                        <li class="list-group-item px-0">
+                        <li class="list-group-item px-0" data-review-id="{{this.reviewId}}">
                             <div class="d-flex justify-content-between gap-3">
                                 <span class="fw-bold text-break">{{#if this.id}}<a href="/anime/{{this.id}}" class="text-decoration-none">{{this.title}}</a>{{else}}{{this.title}}{{/if}}</span>
                                 {{#if this.votoLabel}}<span class="badge bg-primary">Voto {{this.votoLabel}}</span>{{/if}}
@@ -253,9 +258,87 @@
                         </li>
                     {{/each}}
                 </ul>
+                {{#if haAltreRecensioni}}
+                <div class="text-center mt-3">
+                    <button type="button" class="btn btn-outline-primary rounded-pill" id="moreRecensioniBtn" data-username="{{username}}" data-total-comments="{{recensioniTotaliCommenti}}">
+                        Mostra altri
+                    </button>
+                    <p class="small text-danger mt-2 mb-0 d-none" id="moreRecensioniError" role="alert">Impossibile caricare altre recensioni, riprova.</p>
+                </div>
+                {{/if}}
             {{else}}
-                <p class="text-body-secondary text-center py-4 mb-0">Nessuna recensione disponibile per questo profilo.</p>
+                <p class="text-body-secondary text-center py-4 mb-0">{{#if recensioniTotaliValutazioni}}Nessun commento testuale: le {{recensioniTotaliValutazioni}} valutazioni di questo profilo sono senza commento.{{else}}Nessuna recensione disponibile per questo profilo.{{/if}}</p>
             {{/if}}
         </div>
     </div>
 </div>
+
+<script>
+    // "Mostra altri" recensioni del profilo: chiede al Main Server
+    // (Axios) le successive recensioni con commento escludendo gli id
+    // gia' mostrati; quelle senza commento non compaiono mai.
+    document.addEventListener('DOMContentLoaded', () => {
+        const moreBtn = document.getElementById('moreRecensioniBtn');
+        if (!moreBtn) return;
+        const list = document.getElementById('recensioniList');
+        const shownCount = document.getElementById('recensioniMostrateCount');
+        const errorMsg = document.getElementById('moreRecensioniError');
+        const totalComments = Number(moreBtn.dataset.totalComments) || 0;
+
+        /**
+         * Riga di una recensione costruita con textContent: il testo
+         * del dataset non viene mai interpretato come HTML.
+         * @param {object} review - Recensione dal Main Server.
+         * @returns {HTMLLIElement} Elemento da aggiungere alla lista.
+         */
+        function reviewItem(review) {
+            const item = document.createElement('li');
+            item.className = 'list-group-item px-0';
+            item.dataset.reviewId = review.reviewId;
+            const header = document.createElement('div');
+            header.className = 'd-flex justify-content-between gap-3';
+            const title = document.createElement(review.id ? 'a' : 'span');
+            title.className = 'fw-bold text-break' + (review.id ? ' text-decoration-none' : '');
+            if (review.id) title.href = '/anime/' + encodeURIComponent(review.id);
+            title.textContent = review.title;
+            header.appendChild(title);
+            if (review.votoLabel) {
+                const badge = document.createElement('span');
+                badge.className = 'badge bg-primary';
+                badge.textContent = 'Voto ' + review.votoLabel;
+                header.appendChild(badge);
+            }
+            item.appendChild(header);
+            if (review.testo) {
+                const text = document.createElement('p');
+                text.className = 'text-body-secondary mb-0 mt-1 text-break';
+                text.textContent = review.testo;
+                item.appendChild(text);
+            }
+            return item;
+        }
+
+        moreBtn.addEventListener('click', async () => {
+            const shownIds = [...list.querySelectorAll('[data-review-id]')]
+                .map(el => el.dataset.reviewId).filter(Boolean);
+            moreBtn.disabled = true;
+            errorMsg.classList.add('d-none');
+            try {
+                const response = await axios.get('/api/profile/' + encodeURIComponent(moreBtn.dataset.username) + '/reviews', {
+                    params: { limit: 5, exclude: shownIds.join(',') }
+                });
+                const reviews = Array.isArray(response.data.reviews) ? response.data.reviews : [];
+                reviews.forEach(review => list.appendChild(reviewItem(review)));
+                const shown = shownIds.length + reviews.length;
+                if (shownCount) shownCount.textContent = shown;
+                if (reviews.length === 0 || shown >= totalComments) {
+                    moreBtn.classList.add('d-none');
+                }
+            } catch (error) {
+                errorMsg.classList.remove('d-none');
+            } finally {
+                moreBtn.disabled = false;
+            }
+        });
+    });
+</script>

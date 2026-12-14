@@ -1,13 +1,178 @@
+const mongoose = require('mongoose');
 const Fav = require('../models/Fav');
 const Rating = require('../models/Rating');
 const Recommendation = require('../models/Recommendation');
 const Stats = require('../models/Stats');
 
+// Testi segnaposto che nel dataset possono occupare il campo commento
+// senza essere un commento vero: valgono come "solo voto".
+const TESTI_SEGNAPOSTO = [
+    "Nessun commento lasciato dall'utente.",
+    'Recensione rilasciata senza un commento testuale.'
+];
+
 /**
- * Restituisce al massimo 5 recensioni formattate per un anime.
- * Un id non numerico o non positivo da 400; un id senza recensioni
- * da 200 con lista vuota.
- * @param {import('express').Request} req - Richiesta con parametro id nel percorso.
+ * Espressione di aggregazione con il testo del commento ripulito:
+ * primo campo stringa tra reviewText, text e comment, senza spazi ai
+ * bordi. Campi assenti o non stringa danno stringa vuota.
+ * @returns {object} Espressione MongoDB che produce una stringa.
+ */
+function testoCommentoExpr() {
+    return {
+        $trim: {
+            input: {
+                $cond: [
+                    { $isString: '$reviewText' }, '$reviewText',
+                    {
+                        $cond: [
+                            { $isString: '$text' }, '$text',
+                            { $cond: [{ $isString: '$comment' }, '$comment', ''] }
+                        ]
+                    }
+                ]
+            }
+        }
+    };
+}
+
+/**
+ * Espressione di aggregazione vera solo se il documento ha un commento
+ * testuale vero: non vuoto e diverso dai testi segnaposto. Chi lascia
+ * solo il voto (stelle) non entra nell'elenco dei commenti, ma resta
+ * conteggiato in totale valutazioni e media.
+ * @returns {object} Espressione MongoDB booleana.
+ */
+function haCommentoExpr() {
+    const testo = testoCommentoExpr();
+    return {
+        $and: [
+            { $gt: [{ $strLenCP: testo }, 0] },
+            { $not: [{ $in: [testo, TESTI_SEGNAPOSTO] }] }
+        ]
+    };
+}
+
+/**
+ * Testo del commento di un documento gia' caricato, con la stessa
+ * regola dell'aggregazione: primo campo stringa non vuoto tra
+ * reviewText, text e comment, segnaposto esclusi.
+ * @param {object} r - Documento Rating.
+ * @returns {string|null} Testo ripulito, o null se senza commento.
+ */
+function testoCommento(r) {
+    for (const campo of ['reviewText', 'text', 'comment']) {
+        if (typeof r[campo] === 'string') {
+            const testo = r[campo].trim();
+            if (testo !== '' && !TESTI_SEGNAPOSTO.includes(testo)) return testo;
+        }
+    }
+    return null;
+}
+
+/**
+ * Valida limit ed exclude delle rotte recensioni: limit intero 1-20
+ * (predefinito 5), exclude lista di id gia' mostrati separati da
+ * virgola, al massimo 1000, cosi' "Mostra altri" non ripete le
+ * recensioni del campione iniziale. Parametri non validi danno 400.
+ * @param {import('express').Request} req - Richiesta con query limit ed exclude opzionali.
+ * @param {import('express').Response} res - Risposta Express per il 400.
+ * @returns {{limit: number, excludeIds: import('mongoose').Types.ObjectId[]}|null} Parametri validi, o null dopo aver risposto 400.
+ */
+function parametriRecensioni(req, res) {
+    const limit = req.query.limit === undefined ? 5 : Number(req.query.limit);
+    if (!Number.isInteger(limit) || limit < 1 || limit > 20) {
+        res.status(400).json({ error: "Parametro limit non valido: intero tra 1 e 20." });
+        return null;
+    }
+    const excludeIds = [];
+    if (req.query.exclude !== undefined && req.query.exclude !== '') {
+        const parti = String(req.query.exclude).split(',').map(parte => parte.trim()).filter(Boolean);
+        if (parti.length > 1000 || parti.some(parte => !/^[a-f\d]{24}$/i.test(parte))) {
+            res.status(400).json({ error: "Parametro exclude non valido: id separati da virgola, al massimo 1000." });
+            return null;
+        }
+        parti.forEach(parte => excludeIds.push(new mongoose.Types.ObjectId(parte)));
+    }
+    return { limit: limit, excludeIds: excludeIds };
+}
+
+/**
+ * Totali e media delle valutazioni che soddisfano il filtro: totale
+ * valutazioni (solo voto incluso), totale con commento e media su
+ * tutte le valutazioni numeriche, commento o no.
+ * @param {object} match - Filtro MongoDB su anime o utente.
+ * @returns {Promise<{totalRatings: number, totalComments: number, averageRating: number|null}>} Totali e media, zeri e null se nessuna valutazione.
+ */
+async function riepilogoValutazioni(match) {
+    const [riepilogo] = await Rating.aggregate([
+        { $match: match },
+        {
+            $group: {
+                _id: null,
+                totalRatings: { $sum: 1 },
+                totalComments: { $sum: { $cond: [haCommentoExpr(), 1, 0] } },
+                averageRating: {
+                    $avg: {
+                        $cond: [
+                            { $isNumber: '$rating' }, '$rating',
+                            { $cond: [{ $isNumber: '$score' }, '$score', null] }
+                        ]
+                    }
+                }
+            }
+        }
+    ]);
+    if (!riepilogo) return { totalRatings: 0, totalComments: 0, averageRating: null };
+    return {
+        totalRatings: riepilogo.totalRatings,
+        totalComments: riepilogo.totalComments,
+        averageRating: riepilogo.averageRating
+    };
+}
+
+/**
+ * Recensioni con commento per il filtro indicato, escludendo quelle
+ * senza commento e gli id gia' mostrati. A campione casuale per la
+ * scheda anime, in ordine stabile per il profilo.
+ * @param {object} match - Filtro MongoDB su anime o utente.
+ * @param {number} limit - Numero massimo di recensioni.
+ * @param {import('mongoose').Types.ObjectId[]} excludeIds - Id gia' mostrati da escludere.
+ * @param {boolean} aCampione - True per estrazione casuale, false per ordine stabile.
+ * @returns {Promise<object[]>} Documenti Rating con commento.
+ */
+async function recensioniConCommento(match, limit, excludeIds, aCampione) {
+    const filtro = { ...match, $expr: haCommentoExpr() };
+    if (excludeIds.length > 0) filtro._id = { $nin: excludeIds };
+    const pipeline = [{ $match: filtro }];
+    if (aCampione) pipeline.push({ $sample: { size: limit } });
+    else pipeline.push({ $sort: { _id: 1 } }, { $limit: limit });
+    return Rating.aggregate(pipeline);
+}
+
+/**
+ * Filtro delle recensioni di un utente: lo username puo' stare in
+ * username o in profile (grafie del dataset); se il nome cliccato e'
+ * numerico puo' essere lo user_id mostrato al posto del nome.
+ * @param {string} username - Nome utente richiesto.
+ * @returns {object} Filtro MongoDB.
+ */
+function filtroRecensioniUtente(username) {
+    const query = { $or: [{ username: username }, { profile: username }] };
+    if (/^\d+$/.test(username)) {
+        query.$or.push({ user_id: Number(username) });
+    }
+    return query;
+}
+
+/**
+ * Restituisce le recensioni con commento di un anime a campione
+ * (predefinito 5), con totale valutazioni, totale commenti e media
+ * calcolata su tutte le valutazioni, anche quelle senza commento:
+ * chi lascia solo il voto conta nella media ma non compare
+ * nell'elenco. Con exclude si chiedono le successive senza ripetere
+ * quelle gia' mostrate ("Mostra altri"). Un id non numerico o non
+ * positivo da 400; un id senza valutazioni da 200 con totali a zero.
+ * @param {import('express').Request} req - Richiesta con parametro id e query limit/exclude opzionali.
  * @param {import('express').Response} res - Risposta Express.
  * @returns {Promise<void>} Nessun valore: scrive la risposta.
  */
@@ -17,21 +182,31 @@ exports.getRatingsByAnimeId = async (req, res) => {
         if (!Number.isInteger(idDaCercare) || idDaCercare < 1) {
             return res.status(400).json({ error: "Parametro id non valido: intero positivo." });
         }
-        const ratingsDB = await Rating.find({
+        const parametri = parametriRecensioni(req, res);
+        if (!parametri) return;
+        const match = {
             $or: [
                 { anime_id: idDaCercare },
                 { anime_uid: idDaCercare },
                 { anime_mal_id: idDaCercare }
             ]
-        }).limit(5);
-
-        const ratingsFormattati = ratingsDB.map(r => ({
+        };
+        const [riepilogo, ratingsDB] = await Promise.all([
+            riepilogoValutazioni(match),
+            recensioniConCommento(match, parametri.limit, parametri.excludeIds, true)
+        ]);
+        const reviews = ratingsDB.map(r => ({
+            id: String(r._id),
             username: r.username || r.profile || r.user_id || 'Utente_Sconosciuto',
-            rating: r.rating || r.score || 0,
-            reviewText: r.reviewText || r.text || r.comment || "Recensione rilasciata senza un commento testuale."
+            rating: r.rating !== undefined && r.rating !== null ? r.rating : (r.score !== undefined && r.score !== null ? r.score : 0),
+            reviewText: testoCommento(r)
         }));
-
-        res.json(ratingsFormattati);
+        res.json({
+            reviews: reviews,
+            totalRatings: riepilogo.totalRatings,
+            totalComments: riepilogo.totalComments,
+            averageRating: riepilogo.averageRating
+        });
     } catch (error) {
         console.error("Errore nel recupero delle recensioni:", error);
         res.status(500).json({ error: "Errore interno del server MongoDB" });
@@ -39,9 +214,49 @@ exports.getRatingsByAnimeId = async (req, res) => {
 };
 
 /**
+ * Restituisce le recensioni con commento di un utente in ordine
+ * stabile (predefinito 5), con totale valutazioni, totale commenti e
+ * media su tutte le valutazioni: quelle senza commento contano nei
+ * totali e nella media ma non nell'elenco. Con exclude si chiedono
+ * le successive senza ripetere quelle gia' mostrate ("Mostra
+ * altri" del profilo). Utente senza valutazioni: 200 con totali a
+ * zero, nessun 404.
+ * @param {import('express').Request} req - Richiesta con parametro username e query limit/exclude opzionali.
+ * @param {import('express').Response} res - Risposta Express.
+ * @returns {Promise<void>} Nessun valore: scrive la risposta.
+ */
+exports.getRatingsByUsername = async (req, res) => {
+    try {
+        const parametri = parametriRecensioni(req, res);
+        if (!parametri) return;
+        const match = filtroRecensioniUtente(req.params.username);
+        const [riepilogo, ratingsDB] = await Promise.all([
+            riepilogoValutazioni(match),
+            recensioniConCommento(match, parametri.limit, parametri.excludeIds, false)
+        ]);
+        const reviews = ratingsDB.map(r => ({
+            id: String(r._id),
+            anime_id: r.anime_id || r.anime_uid || r.anime_mal_id || null,
+            rating: r.rating !== undefined && r.rating !== null ? r.rating : (r.score !== undefined ? r.score : null),
+            reviewText: testoCommento(r)
+        }));
+        res.json({
+            reviews: reviews,
+            totalRatings: riepilogo.totalRatings,
+            totalComments: riepilogo.totalComments,
+            averageRating: riepilogo.averageRating
+        });
+    } catch (error) {
+        console.error("Errore nel recupero delle recensioni utente:", error);
+        res.status(500).json({ error: "Errore interno del server MongoDB" });
+    }
+};
+
+/**
  * Restituisce i dati dinamici di un utente: preferiti suddivisi per
- * categoria, statistiche dalla collezione stats e recensioni dalla
- * collezione ratings, con il flag exists che dice se lo username
+ * categoria, statistiche dalla collezione stats, prime recensioni con
+ * commento e totali delle valutazioni dalla collezione ratings, con
+ * il flag exists che dice se lo username
  * compare in almeno una sorgente dinamica. Il profilo statico sta in
  * PostgreSQL (Profiles.csv) e viene aggregato dal Main Server: un
  * utente presente solo in Ratings (nome cliccato da una recensione)
@@ -54,17 +269,15 @@ exports.getRatingsByAnimeId = async (req, res) => {
 exports.getUserProfile = async (req, res) => {
     try {
         const username = req.params.username;
-        // Nelle recensioni lo username puo' stare in username o in
-        // profile (grafie del dataset); se il nome cliccato e' numerico
-        // puo' essere lo user_id mostrato al posto del nome.
-        const ratingQuery = { $or: [{ username: username }, { profile: username }] };
-        if (/^\d+$/.test(username)) {
-            ratingQuery.$or.push({ user_id: Number(username) });
-        }
-        const [favsData, statistics, ratingsData] = await Promise.all([
+        const ratingQuery = filtroRecensioniUtente(username);
+        // Prime 5 recensioni con commento per la scheda, piu' i totali:
+        // quelle senza commento non si mostrano ma contano in totale
+        // valutazioni, media ed esistenza dell'utente.
+        const [favsData, statistics, ratingsData, riepilogo] = await Promise.all([
             Fav.find({ username: username }).limit(50).lean(),
             Stats.find({ username: username }).limit(50).lean(),
-            Rating.find(ratingQuery).limit(12).lean()
+            recensioniConCommento(ratingQuery, 5, [], false),
+            riepilogoValutazioni(ratingQuery)
         ]);
         const categorizedFavorites = { anime: [], characters: [], people: [], companies: [] };
 
@@ -76,17 +289,19 @@ exports.getUserProfile = async (req, res) => {
         });
 
         const ratings = ratingsData.map(r => ({
+            id: String(r._id),
             anime_id: r.anime_id || r.anime_uid || r.anime_mal_id || null,
             rating: r.rating !== undefined && r.rating !== null ? r.rating : (r.score !== undefined ? r.score : null),
-            reviewText: r.reviewText || r.text || r.comment || null
+            reviewText: testoCommento(r)
         }));
 
         res.json({
             username: username,
-            exists: favsData.length > 0 || statistics.length > 0 || ratings.length > 0,
+            exists: favsData.length > 0 || statistics.length > 0 || riepilogo.totalRatings > 0,
             favorites: categorizedFavorites,
             statistics: statistics,
-            ratings: ratings
+            ratings: ratings,
+            ratingsSummary: riepilogo
         });
     } catch (error) {
         console.error("Errore nel recupero dell'utente:", error.message);

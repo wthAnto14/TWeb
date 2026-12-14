@@ -229,27 +229,31 @@ router.get('/anime/:id', async (req, res) => {
             axios.get(`http://127.0.0.1:8080/api/characters/anime/${animeId}`).catch(() => ({ data: [] })),
             axios.get(`http://127.0.0.1:8080/api/people/anime/${animeId}`).catch(() => ({ data: [] })),
             axios.get(`http://127.0.0.1:8080/api/people/staff/anime/${animeId}`).catch(() => ({ data: [] })),
-            axios.get(`http://127.0.0.1:3001/api/ratings/anime/${animeId}`).catch(() => ({ data: [] }))
+            axios.get(`http://127.0.0.1:3001/api/ratings/anime/${animeId}`).catch(() => ({ data: null }))
         ]);
 
         const animeData = springBootResponse.data;
         const charactersData = charsResponse.data;
         const voiceActorsData = peopleResponse.data;
         const staffData = staffResponse.data;
-        const ratingsData = mongoDbResponse.data;
+        const ratingsData = mongoDbResponse.data || {};
         // Le lingue possono arrivare aggregate ("English, Japanese"):
         // il filtro deve offrire le singole lingue.
         const lingueDisponibili = [...new Set(voiceActorsData.flatMap(actor =>
             String(actor.language || '').split(',').map(lingua => lingua.trim())
         ))].filter(Boolean).sort();
 
+        // Media e totali arrivano dal backend MongoDB su TUTTE le
+        // valutazioni: chi lascia solo il voto conta nella media ma
+        // non compare nell'elenco, che contiene solo recensioni con
+        // commento (campione iniziale di 5, poi "Mostra altri").
+        const totalRatings = Number(ratingsData.totalRatings) || 0;
+        const totalComments = Number(ratingsData.totalComments) || 0;
         let averageRating = "Nessuna valutazione";
-        if (ratingsData && ratingsData.length > 0) {
-            const sum = ratingsData.reduce((acc, curr) => acc + (Number(curr.rating) || 0), 0);
-            averageRating = formatNumberIt(sum / ratingsData.length, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " / 10";
+        if (ratingsData.averageRating !== null && ratingsData.averageRating !== undefined) {
+            averageRating = formatNumberIt(ratingsData.averageRating, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " / 10";
         }
-        const recensioniReali = ratingsData
-            .filter(r => r.reviewText && r.reviewText !== "Nessun commento lasciato dall'utente.")
+        const recensioniReali = (Array.isArray(ratingsData.reviews) ? ratingsData.reviews : [])
             .map(r => ({ ...r, ratingLabel: formatNumberIt(r.rating, { maximumFractionDigits: 1 }) ?? r.rating }));
 
         // Solo presentazione: etichette italiane, date e numeri formattati,
@@ -278,7 +282,12 @@ router.get('/anime/:id', async (req, res) => {
             title: animeData.title || animeData.name || 'Scheda anime',
             anime, characters: charactersData, voiceActors,
             availableLanguages: lingueDisponibili.map(lang => ({ value: lang, label: languageIt(lang) })),
-            staff, ratings: recensioniReali, averageRating: averageRating
+            staff, ratings: recensioniReali, averageRating: averageRating,
+            animeId: animeId,
+            reviewsTotalRatings: totalRatings,
+            reviewsTotalComments: totalComments,
+            reviewsShown: recensioniReali.length,
+            hasMoreReviews: recensioniReali.length < totalComments
         });
     } catch (error) {
         sendErrorPage(res, 500, 'Errore del server', 'Impossibile caricare la scheda di questo anime.');
@@ -321,6 +330,74 @@ function proxyError(res, error, message) {
 function adultParam(req) {
     return req.query.adult === 'hide' ? 'hide' : '';
 }
+
+/**
+ * @swagger
+ * /api/anime/{id}/reviews:
+ *   get:
+ *     tags: [API Anime]
+ *     summary: 'Altre recensioni con commento di un anime (Mostra altri)'
+ *     description: 'Proxy verso MongoDB GET /api/ratings/anime/{id}: campione di recensioni con commento, totali e media su tutte le valutazioni (solo voto incluso in totale e media, escluso dall''elenco). Inoltra limit ed exclude; un 400 del backend MongoDB viene restituito cosi com''e, gli altri errori diventano 500.'
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: 'ID MyAnimeList dell''anime'
+ *         schema: { type: integer, minimum: 1 }
+ *         example: 1
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         description: 'Numero di recensioni con commento, da 1 a 20'
+ *         schema: { type: integer, minimum: 1, maximum: 20, default: 5 }
+ *         example: 5
+ *       - in: query
+ *         name: exclude
+ *         required: false
+ *         description: 'Id delle recensioni gia mostrate, separati da virgola'
+ *         schema: { type: string }
+ *         example: 507f1f77bcf86cd799439011
+ *     responses:
+ *       '200':
+ *         description: 'Recensioni con commento, totali e media'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 reviews: { type: array, items: { type: object, additionalProperties: true } }
+ *                 totalRatings: { type: integer, example: 120 }
+ *                 totalComments: { type: integer, example: 35 }
+ *                 averageRating: { type: number, nullable: true, example: 8.4 }
+ *       '400':
+ *         description: 'Parametro id, limit o exclude non valido'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Errore'
+ *             example:
+ *               error: 'Parametro limit non valido: intero tra 1 e 20.'
+ *       '500':
+ *         description: 'Backend MongoDB irraggiungibile o in errore'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Errore'
+ *             example:
+ *               error: Errore interno del server MongoDB
+ */
+router.get('/api/anime/:id/reviews', async (req, res) => {
+    try {
+        const response = await axios.get(`http://127.0.0.1:3001/api/ratings/anime/${encodeURIComponent(req.params.id)}`, { params: req.query });
+        res.json(response.data);
+    } catch (error) {
+        if (error.response && error.response.status === 400) {
+            return res.status(400).json(error.response.data);
+        }
+        console.error("Errore di comunicazione con il server MongoDB (Recensioni anime):", error.message);
+        res.status(500).json({ error: "Errore interno del server MongoDB" });
+    }
+});
 
 /**
  * @swagger
