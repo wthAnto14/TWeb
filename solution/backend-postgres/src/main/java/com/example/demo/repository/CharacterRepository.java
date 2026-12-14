@@ -118,7 +118,7 @@ public interface CharacterRepository extends JpaRepository<AnimeCharacter, Long>
      * @return pagina di personaggi corrispondenti, con totale coerente con la ricerca
      */
     @Query(value = "SELECT * FROM characters WHERE name IS NOT NULL AND name ILIKE CONCAT('%', replace(split_part(trim(regexp_replace(lower(trim(:query)), '[\\s,]+', ' ', 'g')), ' ', 1), '\\', '\\\\'), '%') AND (trim(:query) = '' OR trim(regexp_replace(lower(trim(:query)), '[\\s,]+', ' ', 'g')) <> '') AND NOT EXISTS (SELECT 1 FROM unnest(string_to_array(trim(regexp_replace(lower(trim(:query)), '[\\s,]+', ' ', 'g')), ' ')) AS t(termine) WHERE termine <> '' AND position(termine IN lower(name)) = 0) AND name NOT ILIKE '%- MyAnimeList.net%' ORDER BY " +
-            "CASE WHEN :sort = 'relevance' THEN CASE WHEN LOWER(name) = LOWER(trim(:query)) THEN 0 WHEN position(lower(trim(:query)) IN lower(name)) = 1 THEN 1 WHEN position(lower(trim(:query)) IN lower(name)) > 0 THEN 2 ELSE 3 END ELSE 0 END, " +
+            "CASE WHEN :sort = 'relevance' THEN CASE WHEN LOWER(name) = trim(regexp_replace(lower(trim(:query)), '[\\s,]+', ' ', 'g')) THEN 0 WHEN position(trim(regexp_replace(lower(trim(:query)), '[\\s,]+', ' ', 'g')) IN lower(name)) = 1 THEN 1 WHEN position(trim(regexp_replace(lower(trim(:query)), '[\\s,]+', ' ', 'g')) IN lower(name)) > 0 THEN 2 ELSE 3 END ELSE 0 END, " +
             "CASE WHEN :sort IN ('name-asc', 'name-desc') AND (name IS NULL OR TRIM(name) = '' " +
             "OR LOWER(TRIM(name)) IN ('unknown', 'nome sconosciuto', 'n/a', 'null') " +
             "OR LTRIM(name) !~ '^[A-Za-zÀ-ÖØ-öø-ÿ]') THEN 1 ELSE 0 END, " +

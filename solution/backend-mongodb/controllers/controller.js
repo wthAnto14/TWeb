@@ -40,9 +40,13 @@ exports.getRatingsByAnimeId = async (req, res) => {
 
 /**
  * Restituisce i dati dinamici di un utente: preferiti suddivisi per
- * categoria e statistiche dalla collezione stats. Il profilo statico
- * sta in PostgreSQL (Profiles.csv) e viene aggregato dal Main Server,
- * quindi qui un utente senza preferiti o statistiche da liste vuote.
+ * categoria, statistiche dalla collezione stats e recensioni dalla
+ * collezione ratings, con il flag exists che dice se lo username
+ * compare in almeno una sorgente dinamica. Il profilo statico sta in
+ * PostgreSQL (Profiles.csv) e viene aggregato dal Main Server: un
+ * utente presente solo in Ratings (nome cliccato da una recensione)
+ * deve comunque aprire la scheda, quindi le recensioni contano come
+ * esistenza al pari di preferiti e statistiche.
  * @param {import('express').Request} req - Richiesta con parametro username nel percorso.
  * @param {import('express').Response} res - Risposta Express.
  * @returns {Promise<void>} Nessun valore: scrive la risposta.
@@ -50,9 +54,17 @@ exports.getRatingsByAnimeId = async (req, res) => {
 exports.getUserProfile = async (req, res) => {
     try {
         const username = req.params.username;
-        const [favsData, statistics] = await Promise.all([
+        // Nelle recensioni lo username puo' stare in username o in
+        // profile (grafie del dataset); se il nome cliccato e' numerico
+        // puo' essere lo user_id mostrato al posto del nome.
+        const ratingQuery = { $or: [{ username: username }, { profile: username }] };
+        if (/^\d+$/.test(username)) {
+            ratingQuery.$or.push({ user_id: Number(username) });
+        }
+        const [favsData, statistics, ratingsData] = await Promise.all([
             Fav.find({ username: username }).limit(50).lean(),
-            Stats.find({ username: username }).limit(50).lean()
+            Stats.find({ username: username }).limit(50).lean(),
+            Rating.find(ratingQuery).limit(12).lean()
         ]);
         const categorizedFavorites = { anime: [], characters: [], people: [], companies: [] };
 
@@ -63,10 +75,18 @@ exports.getUserProfile = async (req, res) => {
             else if (f.fav_type === 'company') categorizedFavorites.companies.push({ id: f.id });
         });
 
+        const ratings = ratingsData.map(r => ({
+            anime_id: r.anime_id || r.anime_uid || r.anime_mal_id || null,
+            rating: r.rating !== undefined && r.rating !== null ? r.rating : (r.score !== undefined ? r.score : null),
+            reviewText: r.reviewText || r.text || r.comment || null
+        }));
+
         res.json({
             username: username,
+            exists: favsData.length > 0 || statistics.length > 0 || ratings.length > 0,
             favorites: categorizedFavorites,
-            statistics: statistics
+            statistics: statistics,
+            ratings: ratings
         });
     } catch (error) {
         console.error("Errore nel recupero dell'utente:", error.message);

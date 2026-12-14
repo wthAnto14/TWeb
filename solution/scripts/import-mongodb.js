@@ -12,18 +12,25 @@
  *
  * Collezioni dai modelli Mongoose esistenti (models/Fav.js, Rating.js,
  * Recommendation.js, Stats.js): favs, ratings, recommendations, stats.
- * I documenti conservano TUTTE le colonne del CSV con il loro nome
- * originale; solo i campi numerici noti (quelli letti dai controller)
- * vengono convertiti in numeri, il resto resta testo.
+ * I nomi campo vengono normalizzati con la mappa esplicita qui sotto
+ * (es. USERNAME -> username, Anime_ID -> anime_id, ReviewText ->
+ * reviewText), cosi' le query dei controller trovano i campi anche se
+ * le intestazioni del CSV usano maiuscole, spazi o trattini diversi.
+ * Le colonne non note vengono conservate con nome normalizzato e
+ * segnalate con un avviso; solo i campi numerici noti vengono
+ * convertiti in numeri, il resto resta testo.
  *
  * Profiles.csv NON sta qui: e un dataset statico e viene importato in
  * PostgreSQL da import-postgres.js (tabella profiles, entita JPA
  * UserProfile), come previsto dalle regole del corso.
  *
- * Riesecuzione: senza --append ogni collezione viene svuotata e
- * ricaricata, quindi lo script e' idempotente. ATTENZIONE: il
- * ricaricamento cancella i documenti gia' presenti nelle collezioni
- * elencate. Con --append invece aggiunge e i duplicati si accumulano.
+ * Riesecuzione: senza --append ogni collezione viene ricaricata in una
+ * collezione temporanea di staging (<collezione>__staging_import),
+ * validata nel conteggio e poi sostituita alla collezione vera con una
+ * rinomina atomica (dropTarget): se l'inserimento fallisce a meta', la
+ * collezione precedente resta intatta e lo staging viene ripulito.
+ * Lo script resta idempotente. Con --append invece aggiunge alla
+ * collezione vera e i duplicati si accumulano.
  */
 
 const mongoose = require('mongoose');
@@ -39,6 +46,74 @@ const {
 } = require('./lib/csv');
 
 const BATCH_SIZE = 1000;
+const STAGING_SUFFIX = '__staging_import';
+
+/**
+ * Mappa esplicita intestazione CSV -> nome campo usato da modelli e
+ * controller. La chiave e' l'intestazione ridotta a sole lettere e
+ * cifre minuscole (via spazi, trattini e underscore), cosi' USERNAME,
+ * User Name e user_name cadono tutti su username, e Anime_ID su
+ * anime_id. reviewText mantiene la grafia camelCase cercata dai
+ * controller delle recensioni.
+ */
+const FIELD_ALIASES = {
+    username: 'username',
+    userid: 'user_id',
+    profile: 'profile',
+    animeid: 'anime_id',
+    animeuid: 'anime_uid',
+    animemalid: 'anime_mal_id',
+    malid: 'mal_id',
+    recommendedanimeid: 'recommended_anime_id',
+    recommendedid: 'recommended_id',
+    rating: 'rating',
+    score: 'score',
+    reviewtext: 'reviewText',
+    text: 'text',
+    comment: 'comment',
+    favtype: 'fav_type',
+    id: 'id',
+    dayswatched: 'days_watched',
+    watching: 'watching',
+    completed: 'completed',
+    onhold: 'on_hold',
+    dropped: 'dropped',
+    plantowatch: 'plan_to_watch',
+    totalentries: 'total_entries',
+    episodeswatched: 'episodes_watched',
+    rewatched: 'rewatched',
+    meanscore: 'mean_score'
+};
+
+/**
+ * Normalizza il nome di una colonna CSV nel nome campo salvato in
+ * MongoDB: alias noti dalla mappa esplicita, altrimenti snake_case
+ * minuscolo (spazi e trattini diventano underscore).
+ *
+ * @param {string} header - Intestazione grezza del CSV.
+ * @returns {string} Nome campo normalizzato.
+ */
+function normalizeFieldName(header) {
+    const raw = String(header || '').replace(/^\uFEFF/, '').trim();
+    const compact = raw.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (Object.prototype.hasOwnProperty.call(FIELD_ALIASES, compact)) {
+        return FIELD_ALIASES[compact];
+    }
+    return raw.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+}
+
+/**
+ * Indica se un'intestazione corrisponde a un campo noto (modelli e
+ * controller). Le colonne ignote vengono conservate comunque, ma
+ * segnalate in fase di controllo preliminare.
+ *
+ * @param {string} header - Intestazione grezza del CSV.
+ * @returns {boolean} True se il campo e' noto.
+ */
+function isKnownField(header) {
+    const compact = String(header || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    return Object.prototype.hasOwnProperty.call(FIELD_ALIASES, compact);
+}
 
 /**
  * Dataset MongoDB: nome collezione (dai modelli esistenti), file CSV
@@ -85,22 +160,31 @@ const DATASETS = [
 ];
 
 /**
- * Trasforma una riga CSV in documento MongoDB: conserva tutte le colonne
- * con nome originale, converte in numero i soli campi numerici noti e
- * trasforma i valori vuoti (o "null"/"nan") in null.
+ * Trasforma una riga CSV in documento MongoDB: normalizza i nomi campo
+ * con la mappa esplicita (USERNAME -> username, Anime_ID -> anime_id),
+ * converte in numero i soli campi numerici noti e trasforma i valori
+ * vuoti (o "null"/"nan") in null. Se due intestazioni normalizzano
+ * sullo stesso campo vince il primo valore non vuoto.
  *
  * @param {Object} dataset - Dataset con l'elenco dei campi numerici.
- * @param {Object} row - Riga CSV con intestazioni normalizzate.
+ * @param {Object} row - Riga CSV con intestazioni originali.
  * @returns {Object} Documento da inserire.
  */
 function rowToDocument(dataset, row) {
     const document = {};
-    for (const [field, rawValue] of Object.entries(row)) {
-        if (dataset.numericFields.includes(field.toLowerCase())) {
-            document[field] = toNumberOrNull(rawValue);
-        } else {
-            document[field] = cleanText(rawValue);
+    for (const [header, rawValue] of Object.entries(row)) {
+        const field = normalizeFieldName(header);
+        if (field === '') {
+            continue;
         }
+        const value = dataset.numericFields.includes(field)
+            ? toNumberOrNull(rawValue)
+            : cleanText(rawValue);
+        if (Object.prototype.hasOwnProperty.call(document, field)
+                && document[field] !== null && document[field] !== undefined) {
+            continue;
+        }
+        document[field] = value;
     }
     return document;
 }
@@ -124,8 +208,25 @@ async function preflightDataset(dataset, csvDir) {
         );
     }
     const headers = await readCsvHeaders(filePath, true);
+    const normalizedHeaders = headers.map(normalizeFieldName);
+    const unknownHeaders = headers.filter((header) => !isKnownField(header));
+    if (unknownHeaders.length > 0) {
+        console.warn(
+            `AVVISO: ${dataset.label}: colonne non note conservate con nome normalizzato: ` +
+            unknownHeaders.map((header) => `${header} -> ${normalizeFieldName(header)}`).join(', ')
+        );
+    }
+    const duplicateFields = normalizedHeaders.filter(
+        (field, index) => normalizedHeaders.indexOf(field) !== index
+    );
+    if (duplicateFields.length > 0) {
+        console.warn(
+            `AVVISO: ${dataset.label}: intestazioni duplicate dopo la normalizzazione ` +
+            `(${[...new Set(duplicateFields)].join(', ')}): vince il primo valore non vuoto.`
+        );
+    }
     for (const aliases of dataset.expectedHeaders) {
-        if (!hasAnyHeader(headers.map((h) => h.toLowerCase()), aliases)) {
+        if (!hasAnyHeader(normalizedHeaders, aliases)) {
             console.warn(
                 `AVVISO: ${dataset.label}: nel CSV manca ${aliases.join(' / ')}, ` +
                 'campo cercato dai controller: i dati verranno importati comunque, ' +
@@ -133,44 +234,101 @@ async function preflightDataset(dataset, csvDir) {
             );
         }
     }
-    return { dataset, filePath, headers };
+    return { dataset, filePath, headers, normalizedHeaders };
 }
 
 /**
- * Importa un dataset: svuota la collezione (salvo --append), inserisce a
- * blocchi e crea gli indici usati dalle query dei controller.
+ * Inserisce tutte le righe del CSV nella collezione indicata a blocchi,
+ * verificando che i documenti inseriti siano tanti quante le righe lette.
  *
  * @param {Object} plan - Esito del controllo preliminare.
- * @param {boolean} append - True per aggiungere senza svuotare.
+ * @param {import('mongodb').Collection} collection - Collezione di destinazione.
+ * @returns {Promise<{rowCount: number, inserted: number}>} Conteggi validati.
+ */
+async function loadIntoCollection(plan, collection) {
+    const { dataset, filePath } = plan;
+    let batch = [];
+    let inserted = 0;
+    const insertBatch = async () => {
+        if (batch.length === 0) {
+            return;
+        }
+        const result = await collection.insertMany(batch, { ordered: false });
+        inserted += result.insertedCount;
+        batch = [];
+    };
+    const { rowCount } = await streamCsvRows(filePath, async (row) => {
+        batch.push(rowToDocument(dataset, row));
+        if (batch.length >= BATCH_SIZE) {
+            await insertBatch();
+        }
+    }, true);
+    await insertBatch();
+    if (inserted !== rowCount) {
+        throw new Error(
+            `${dataset.label}: inseriti ${inserted} documenti su ${rowCount} righe lette: ` +
+            'import annullato, collezione precedente intatta.'
+        );
+    }
+    return { rowCount, inserted };
+}
+
+/**
+ * Importa un dataset in sicurezza. Senza --append carica prima una
+ * collezione temporanea di staging, la valida nel conteggio, ci crea
+ * gli indici e solo alla fine la sostituisce alla collezione vera con
+ * una rinomina atomica (dropTarget): un errore a meta' lascia la
+ * collezione precedente intatta e lo staging viene ripulito. Con
+ * --append inserisce direttamente nella collezione vera.
+ *
+ * @param {Object} plan - Esito del controllo preliminare.
+ * @param {boolean} append - True per aggiungere senza sostituire.
  * @returns {Promise<void>}
  */
 async function importDataset(plan, append) {
     const { dataset, filePath } = plan;
-    const collection = mongoose.connection.collection(dataset.collection);
-    if (!append) {
-        await collection.deleteMany({});
-    }
-    let batch = [];
-    let inserted = 0;
-    const { rowCount } = await streamCsvRows(filePath, async (row) => {
-        batch.push(rowToDocument(dataset, row));
-        if (batch.length >= BATCH_SIZE) {
-            const result = await collection.insertMany(batch, { ordered: false });
-            inserted += result.insertedCount;
-            batch = [];
+    const db = mongoose.connection.db;
+    if (append) {
+        const collection = mongoose.connection.collection(dataset.collection);
+        const { rowCount, inserted } = await loadIntoCollection(plan, collection);
+        for (const index of dataset.indexes) {
+            await collection.createIndex(index);
         }
-    }, true);
-    if (batch.length > 0) {
-        const result = await collection.insertMany(batch, { ordered: false });
-        inserted += result.insertedCount;
+        console.log(
+            `${dataset.label}: ${rowCount} righe lette da ${filePath}, ` +
+            `${inserted} documenti aggiunti alla collezione ${dataset.collection}`
+        );
+        return;
     }
-    for (const index of dataset.indexes) {
-        await collection.createIndex(index);
+    const stagingName = dataset.collection + STAGING_SUFFIX;
+    const staging = mongoose.connection.collection(stagingName);
+    try {
+        // Eventuale staging residuo di un import interrotto: si riparte
+        // puliti, la collezione vera non viene ancora toccata.
+        await staging.drop().catch(() => {});
+        // Crea subito lo staging: anche con zero righe la rinomina finale deve riuscire.
+        await db.createCollection(stagingName);
+        const { rowCount, inserted } = await loadIntoCollection(plan, staging);
+        for (const index of dataset.indexes) {
+            await staging.createIndex(index);
+        }
+        const stagedCount = await staging.countDocuments();
+        if (stagedCount !== inserted) {
+            throw new Error(
+                `${dataset.label}: staging con ${stagedCount} documenti, attesi ${inserted}: ` +
+                'sostituzione annullata, collezione precedente intatta.'
+            );
+        }
+        // Sostituzione atomica: da qui la collezione vera e' quella nuova.
+        await staging.rename(dataset.collection, { dropTarget: true });
+        console.log(
+            `${dataset.label}: ${rowCount} righe lette da ${filePath}, ` +
+            `${inserted} documenti nella collezione ${dataset.collection} (staging validato e sostituito)`
+        );
+    } catch (error) {
+        await mongoose.connection.collection(stagingName).drop().catch(() => {});
+        throw error;
     }
-    console.log(
-        `${dataset.label}: ${rowCount} righe lette da ${filePath}, ` +
-        `${inserted} documenti inseriti nella collezione ${dataset.collection}`
-    );
 }
 
 /**
@@ -185,6 +343,7 @@ async function dryRunDataset(plan) {
     const { rowCount } = await streamCsvRows(filePath, async () => {}, true);
     console.log(`${dataset.label}: ${rowCount} righe lette da ${filePath}`);
     console.log(`  intestazioni: ${headers.join(', ')}`);
+    console.log(`  campi normalizzati: ${headers.map(normalizeFieldName).join(', ')}`);
     console.log(`  destinazione: collezione ${dataset.collection}`);
 }
 
@@ -199,7 +358,7 @@ function printUsage() {
         '',
         'Uso: node import-mongodb.js <cartella-csv> [opzioni]',
         '  --dry-run        legge e valida i CSV senza toccare il database',
-        '  --append         aggiunge senza svuotare le collezioni (default: ricarica tutto)',
+        '  --append         aggiunge senza sostituire le collezioni (default: staging + sostituzione atomica)',
         '  --only=a,b       importa solo i dataset indicati:',
         `                   ${DATASETS.map((dataset) => dataset.key).join(', ')}`,
         '',
@@ -248,8 +407,8 @@ async function main() {
 
     if (!options.append) {
         console.warn(
-            'AVVISO: ricaricamento completo: le collezioni elencate verranno svuotate ' +
-            'e ripopolate dai CSV (usa --append per aggiungere senza svuotare).'
+            'AVVISO: ricaricamento completo tramite staging: ogni collezione viene ' +
+            'sostituita solo dopo caricamento e validazione (usa --append per aggiungere).'
         );
     }
     const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/tweb_anime_db';
@@ -271,7 +430,20 @@ async function main() {
     console.log('Popolamento MongoDB completato.');
 }
 
-main().catch((error) => {
-    console.error(`Errore: ${error.message}`);
-    process.exit(1);
-});
+if (require.main === module) {
+    main().catch((error) => {
+        console.error(`Errore: ${error.message}`);
+        process.exit(1);
+    });
+}
+
+module.exports = {
+    DATASETS,
+    FIELD_ALIASES,
+    STAGING_SUFFIX,
+    normalizeFieldName,
+    isKnownField,
+    rowToDocument,
+    loadIntoCollection,
+    importDataset
+};

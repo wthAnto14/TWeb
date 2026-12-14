@@ -84,7 +84,7 @@ public interface AnimeDetailsRepository extends JpaRepository<AnimeDetails, Long
      */
     @Query(value = "SELECT * FROM anime_details WHERE title IS NOT NULL AND title ILIKE CONCAT('%', replace(split_part(trim(regexp_replace(lower(trim(:keyword)), '[\\s,]+', ' ', 'g')), ' ', 1), '\\', '\\\\'), '%') AND (trim(:keyword) = '' OR trim(regexp_replace(lower(trim(:keyword)), '[\\s,]+', ' ', 'g')) <> '') AND NOT EXISTS (SELECT 1 FROM unnest(string_to_array(trim(regexp_replace(lower(trim(:keyword)), '[\\s,]+', ' ', 'g')), ' ')) AS t(termine) WHERE termine <> '' AND position(termine IN lower(title)) = 0) " +
             "AND (:adult <> 'hide' OR rating IS NULL OR rating !~* '^[[:space:]]*(Rx([[:space:]-]|$)|R\\+|R([[:space:]-]|$))') ORDER BY " +
-            "CASE WHEN :sort = 'relevance' THEN CASE WHEN LOWER(title) = LOWER(trim(:keyword)) THEN 0 WHEN position(lower(trim(:keyword)) IN lower(title)) = 1 THEN 1 WHEN position(lower(trim(:keyword)) IN lower(title)) > 0 THEN 2 ELSE 3 END ELSE 0 END, " +
+            "CASE WHEN :sort = 'relevance' THEN CASE WHEN LOWER(title) = trim(regexp_replace(lower(trim(:keyword)), '[\\s,]+', ' ', 'g')) THEN 0 WHEN position(trim(regexp_replace(lower(trim(:keyword)), '[\\s,]+', ' ', 'g')) IN lower(title)) = 1 THEN 1 WHEN position(trim(regexp_replace(lower(trim(:keyword)), '[\\s,]+', ' ', 'g')) IN lower(title)) > 0 THEN 2 ELSE 3 END ELSE 0 END, " +
             "CASE WHEN :sort = 'title-desc' THEN title END DESC, " +
             "CASE WHEN :sort = 'year-desc' AND year ~ '^[0-9]{4}$' THEN CAST(year AS INTEGER) END DESC NULLS LAST, " +
             "CASE WHEN :sort = 'year-asc' AND year ~ '^[0-9]{4}$' THEN CAST(year AS INTEGER) END ASC NULLS LAST, " +
@@ -147,7 +147,7 @@ public interface AnimeDetailsRepository extends JpaRepository<AnimeDetails, Long
             "ORDER BY " +
             // Rilevanza: titolo esatto, inizio frase, frase contenuta
             // nell'ordine scritto, infine soli token in ordine diverso.
-            "CASE WHEN :sort = 'relevance' AND :q <> '' THEN CASE WHEN LOWER(a.title) = LOWER(trim(:q)) THEN 0 WHEN position(lower(trim(:q)) IN lower(a.title)) = 1 THEN 1 WHEN position(lower(trim(:q)) IN lower(a.title)) > 0 THEN 2 ELSE 3 END ELSE 0 END, " +
+            "CASE WHEN :sort = 'relevance' AND :q <> '' THEN CASE WHEN LOWER(a.title) = trim(regexp_replace(lower(trim(:q)), '[\\s,]+', ' ', 'g')) THEN 0 WHEN position(trim(regexp_replace(lower(trim(:q)), '[\\s,]+', ' ', 'g')) IN lower(a.title)) = 1 THEN 1 WHEN position(trim(regexp_replace(lower(trim(:q)), '[\\s,]+', ' ', 'g')) IN lower(a.title)) > 0 THEN 2 ELSE 3 END ELSE 0 END, " +
             "CASE WHEN :sort = 'title-desc' THEN a.title END DESC, " +
             "CASE WHEN :sort = 'year-desc' AND a.year ~ '^[0-9]{4}$' THEN CAST(a.year AS INTEGER) END DESC NULLS LAST, " +
             "CASE WHEN :sort = 'year-asc' AND a.year ~ '^[0-9]{4}$' THEN CAST(a.year AS INTEGER) END ASC NULLS LAST, " +
