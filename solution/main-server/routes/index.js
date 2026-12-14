@@ -46,7 +46,11 @@ router.get('/anime/:id', async (req, res) => {
         const voiceActorsData = peopleResponse.data;
         const staffData = staffResponse.data;
         const ratingsData = mongoDbResponse.data;
-        const lingueDisponibili = [...new Set(voiceActorsData.map(actor => actor.language))].filter(Boolean).sort();
+        // Le lingue possono arrivare aggregate ("English, Japanese"):
+        // il filtro deve offrire le singole lingue.
+        const lingueDisponibili = [...new Set(voiceActorsData.flatMap(actor =>
+            String(actor.language || '').split(',').map(lingua => lingua.trim())
+        ))].filter(Boolean).sort();
 
         let averageRating = "Nessuna valutazione";
         if (ratingsData && ratingsData.length > 0) {

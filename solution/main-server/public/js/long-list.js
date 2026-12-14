@@ -45,11 +45,19 @@
         var sortSelect = container.querySelector('[data-long-list-sort-select]');
 
         // Testo cercabile e chiave di ordinamento calcolati una volta sola.
+        // Il valore di filtro può contenere più valori separati da virgola
+        // (es. lingue aggregate "English, Japanese" dal backend): li
+        // separiamo, così il filtro lavora sulle singole lingue.
         items.forEach(function (item, index) {
             item._longListIndex = index;
             item._longListText = normalize(item.textContent);
             item._longListSortKey = normalize(
                 item.getAttribute('data-long-list-sort') || item.textContent);
+            item._longListFilterValues = String(
+                item.getAttribute('data-long-list-filter-value') || '')
+                .split(',')
+                .map(function (value) { return value.trim(); })
+                .filter(function (value) { return value.length > 0; });
         });
 
         // Filtro con opzioni ricavate dagli elementi (es. lingue presenti):
@@ -57,8 +65,9 @@
         if (filterSelect && filterSelect.hasAttribute('data-long-list-filter-from-items')) {
             var values = [];
             items.forEach(function (item) {
-                var value = item.getAttribute('data-long-list-filter-value');
-                if (value && values.indexOf(value) === -1) values.push(value);
+                item._longListFilterValues.forEach(function (value) {
+                    if (values.indexOf(value) === -1) values.push(value);
+                });
             });
             values.sort(function (a, b) { return a.localeCompare(b, 'it'); });
             values.forEach(function (value) {
@@ -75,7 +84,7 @@
 
         function matches(item) {
             if (filterSelect && filterSelect.value !== 'all'
-                    && item.getAttribute('data-long-list-filter-value') !== filterSelect.value) {
+                    && item._longListFilterValues.indexOf(filterSelect.value) === -1) {
                 return false;
             }
             var query = searchInput ? normalize(searchInput.value) : '';
