@@ -65,12 +65,6 @@
 <!-- Griglia Personaggi Dinamica -->
 <div id="charactersContainer" class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3 g-md-4 mb-4"></div>
 
-<!-- Indicatore di Caricamento -->
-<div id="statusMessage" class="d-none my-5 text-center">
-    <div class="spinner-border text-primary mb-2" role="status"></div>
-    <p class="text-body-secondary">Cerco...</p>
-</div>
-
 <!-- Paginazione -->
 <div id="paginationContainer" class="paginazione d-flex justify-content-between align-items-center mt-4 pt-4 border-top">
     <button class="btn btn-outline-secondary px-4 shadow-sm" id="prevPageBtn" disabled aria-disabled="true">
@@ -94,7 +88,6 @@
 
     // Elementi DOM
     const charactersContainer = document.getElementById('charactersContainer');
-    const statusMessage = document.getElementById('statusMessage');
     const paginationContainer = document.getElementById('paginationContainer');
     const prevPageBtn = document.getElementById('prevPageBtn');
     const nextPageBtn = document.getElementById('nextPageBtn');
@@ -106,29 +99,73 @@
     const activeFiltersChips = document.getElementById('activeFiltersChips');
     const resultsSummary = document.getElementById('resultsSummary');
     const totalPagesNum = document.getElementById('totalPagesNum');
+
+    // GESTIONE RICHIESTE CONCORRENTI: vale solo l'ultima richiesta avviata.
+    // Prima di ogni nuova richiesta annulliamo quella ancora in corso, cosi'
+    // una risposta "vecchia" non puo' sovrascrivere risultati o conteggi.
+    let currentController = null;
+    const REQUEST_TIMEOUT_MS = 15000;
+
+    // Avvia una richiesta annullando la precedente e arma un timeout:
+    // se il server non risponde entro REQUEST_TIMEOUT_MS la richiesta
+    // viene abortita e isTimeout() permette di distinguere questo caso
+    // dall'annullamento per una nuova ricerca dell'utente.
+    // Timeout e pulizia sono legati alla singola richiesta (closure):
+    // il catch di una richiesta superata non puo' cancellare il timeout
+    // della richiesta successiva gia' avviata.
+    function startRequest() {
+        if (currentController) currentController.abort();
+        const controller = new AbortController();
+        currentController = controller;
+        let timedOut = false;
+        const timeoutId = setTimeout(() => {
+            timedOut = true;
+            controller.abort();
+        }, REQUEST_TIMEOUT_MS);
+        return {
+            signal: controller.signal,
+            isTimeout: () => timedOut,
+            isCurrent: () => currentController === controller,
+            finish: () => clearTimeout(timeoutId)
+        };
+    }
+
     async function loadCharactersData(page) {
-        statusMessage.classList.remove('d-none');
-        charactersContainer.innerHTML = '';
+        const request = startRequest();
+        // Skeleton al posto dei risultati precedenti (come in Anime):
+        // l'altezza della griglia resta, cosi' anche lo scroll alla
+        // griglia al cambio pagina atterra nel punto giusto.
+        renderSkeletonCards();
+        // Niente conteggi della vista precedente durante il caricamento
+        resultsSummary.textContent = 'Caricamento in corso…';
         paginationContainer.classList.remove('d-none');
+        prevPageBtn.disabled = true;
+        nextPageBtn.disabled = true;
 
         try {
             // Indirizzo di default (lista base)
-            let fetchUrl = `/api/characters?page=${page}&size=${pageSize}&sort=${currentSort}`;
+            let apiUrl = `/api/characters?page=${page}&size=${pageSize}&sort=${currentSort}`;
 
             // Seleziona i percorsi fisici richiesti dal Gateway
             if (currentLetter !== 'ALL') {
                 const encodedLetter = encodeURIComponent(currentLetter);
-                fetchUrl = `/api/characters/letter/${encodedLetter}?page=${page}&size=${pageSize}&sort=${currentSort}`;
+                apiUrl = `/api/characters/letter/${encodedLetter}?page=${page}&size=${pageSize}&sort=${currentSort}`;
             } else if (currentQuery !== '') {
                 const encodedQuery = encodeURIComponent(currentQuery);
-                fetchUrl = `/api/characters/search?q=${encodedQuery}&page=${page}&size=${pageSize}&sort=${currentSort}`;
+                apiUrl = `/api/characters/search?q=${encodedQuery}&page=${page}&size=${pageSize}&sort=${currentSort}`;
             }
 
-            const response = await fetch(fetchUrl);
-            if (!response.ok) throw new Error('Risposta di rete non valida');
-
-            const data = await response.json();
-            statusMessage.classList.add('d-none');
+            // Axios rifiuta gia' le risposte con status HTTP non 2xx
+            // (400/404/500 finiscono nel catch, come prima il controllo
+            // esplicito sullo status) e decodifica il JSON in data.
+            // Il timeout resta quello di startRequest(): AbortController
+            // legato alla singola richiesta, cosi' distinguiamo il
+            // timeout dall'annullamento per una nuova ricerca.
+            const response = await axios.get(apiUrl, { signal: request.signal });
+            const data = response.data;
+            if (!data || typeof data !== 'object') throw new Error('Risposta di rete non valida');
+            request.finish();
+            if (!request.isCurrent()) return; // superata durante la lettura
 
             if (data.content && data.content.length > 0) {
                 renderCharacterCards(data.content);
@@ -139,10 +176,39 @@
                 updatePaginationControls({ first: true, last: true });
             }
         } catch (error) {
+            request.finish();
+            if (axios.isCancel(error) && !request.isTimeout()) return; // richiesta superata: UI alla nuova
             console.error('Errore:', error);
-            statusMessage.classList.add('d-none');
-            showErrorState("Errore di comunicazione: verifica che i server siano attivi.");
+            // In errore niente conteggi obsoleti e paginazione disattivata:
+            // "Successivo" non deve restare attivo su una pagina inesistente
+            resultsSummary.textContent = '';
+            prevPageBtn.disabled = true;
+            prevPageBtn.setAttribute('aria-disabled', 'true');
+            nextPageBtn.disabled = true;
+            nextPageBtn.setAttribute('aria-disabled', 'true');
+            paginationContainer.classList.add('d-none');
+            showErrorState(request.isTimeout()
+                ? "La ricerca sta impiegando troppo tempo. Riprova tra qualche istante."
+                : "Errore di comunicazione: verifica che i server siano attivi.");
         }
+    }
+
+    // Schede segnaposto animate (placeholder Bootstrap) durante il caricamento
+    function renderSkeletonCards() {
+        const skeletonCard = `
+                <div class="col" aria-hidden="true">
+                    <div class="card h-100 shadow-sm border-0 bg-light">
+                        <div class="placeholder-glow">
+                            <span class="placeholder w-100" style="aspect-ratio: 216 / 326;"></span>
+                        </div>
+                        <div class="card-body text-center placeholder-glow">
+                            <span class="placeholder col-6 mb-2"></span>
+                            <span class="placeholder col-8"></span>
+                        </div>
+                    </div>
+                </div>`;
+        charactersContainer.innerHTML = skeletonCard.repeat(pageSize);
+        charactersContainer.setAttribute('aria-busy', 'true');
     }
 
     function escapeHtml(text) {
@@ -150,6 +216,7 @@
     }
 
     function renderCharacterCards(characterList) {
+        charactersContainer.removeAttribute('aria-busy');
         charactersContainer.innerHTML = '';
         characterList.forEach(char => {
             const name = char.name || 'Nome Sconosciuto';
@@ -211,7 +278,7 @@
     }
 
     function updatePaginationControls(pageMetaData) {
-        const totalElements = pageMetaData.totalElements ?? (pageMetaData.content ? pageMetaData.content.length : 0);
+        const totalElements = Number(pageMetaData.totalElements ?? (pageMetaData.content ? pageMetaData.content.length : 0)) || 0;
         const totalPages = Math.max(pageMetaData.totalPages ?? 1, 1);
         currentPageNum.innerText = currentPage + 1;
         totalPagesNum.innerText = totalPages;
@@ -297,6 +364,7 @@
     });
 
     function showEmptyState(message) {
+        charactersContainer.removeAttribute('aria-busy');
         charactersContainer.innerHTML = `
             <div class="col-12 w-100 text-center py-5">
                 <i aria-hidden="true" class="bi bi-search text-body-secondary display-4"></i>
@@ -305,11 +373,16 @@
     }
 
     function showErrorState(message) {
+        charactersContainer.removeAttribute('aria-busy');
         charactersContainer.innerHTML = `
             <div class="col-12 w-100 text-center py-5">
                 <i aria-hidden="true" class="bi bi-x-circle text-danger display-4"></i>
                 <p class="mt-3 text-danger fw-bold">${message}</p>
+                <button type="button" class="btn btn-outline-primary px-4" id="retryBtn">
+                    <i class="bi bi-arrow-clockwise me-2"></i>Riprova
+                </button>
             </div>`;
+        document.getElementById('retryBtn').addEventListener('click', () => loadCharactersData(currentPage));
     }
 
     // LISTENER PER LE LETTERE

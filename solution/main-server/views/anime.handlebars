@@ -150,7 +150,7 @@
         const pageSize = 12;
 
         // GESTIONE RICHIESTE CONCORRENTI: vale solo l'ultima richiesta avviata.
-        // Prima di ogni nuova fetch annulliamo quella ancora in corso, così una
+        // Prima di ogni nuova richiesta annulliamo quella ancora in corso, così una
         // risposta "vecchia" non può sovrascrivere risultati o spinner.
         let currentController = null;
         const REQUEST_TIMEOUT_MS = 15000;
@@ -206,24 +206,32 @@
             // Skeleton al posto dei risultati precedenti: è chiaro che la
             // lista sta caricando e non si confondono vecchi e nuovi risultati
             renderSkeletonCards();
+            // Niente conteggi della vista precedente durante il caricamento
+            resultsSummary.textContent = 'Caricamento in corso…';
+            adultHiddenNote.textContent = '';
             paginationContainer.classList.remove('d-none');
             prevPageBtn.disabled = true;
             nextPageBtn.disabled = true;
 
-            let fetchUrl = `/api/anime?page=${page}&size=${pageSize}&sort=${view.sort}`;
+            let apiUrl = `/api/anime?page=${page}&size=${pageSize}&sort=${view.sort}`;
             if (view.q || view.letter || view.genres || view.lang || view.sort !== 'title-asc') {
                 const params = new URLSearchParams({
                     page, size: pageSize,
                     genres: view.genres, lang: view.lang, letter: view.letter, q: view.q, sort: view.sort
                 });
-                fetchUrl = `/api/anime/filter?${params}`;
+                apiUrl = `/api/anime/filter?${params}`;
             }
 
             try {
-                const response = await fetch(fetchUrl, { signal: request.signal });
-                if (!response.ok) throw new Error('Risposta di rete non valida dal server');
-
-                const data = await response.json();
+                // Axios rifiuta gia' le risposte con status HTTP non 2xx
+                // (400/404/500 finiscono nel catch, come prima il controllo
+                // esplicito sullo status) e decodifica il JSON in data.
+                // Il timeout resta quello di startRequest(): AbortController
+                // legato alla singola richiesta, cosi' distinguiamo il
+                // timeout dall'annullamento per una nuova ricerca.
+                const response = await axios.get(apiUrl, { signal: request.signal });
+                const data = response.data;
+                if (!data || typeof data !== 'object') throw new Error('Risposta di rete non valida dal server');
                 request.finish();
                 if (!request.isCurrent()) return; // superata durante la lettura
 
@@ -240,8 +248,13 @@
                 }
             } catch (error) {
                 request.finish();
-                if (error.name === 'AbortError' && !request.isTimeout()) return; // richiesta superata: UI alla nuova
+                if (axios.isCancel(error) && !request.isTimeout()) return; // richiesta superata: UI alla nuova
                 console.error('Errore:', error);
+                // In errore niente conteggi obsoleti e paginazione disattivata
+                resultsSummary.textContent = '';
+                adultHiddenNote.textContent = '';
+                prevPageBtn.disabled = true;
+                nextPageBtn.disabled = true;
                 paginationContainer.classList.add('d-none');
                 showErrorState(request.isTimeout()
                     ? "La ricerca sta impiegando troppo tempo. Riprova tra qualche istante."
@@ -395,7 +408,7 @@
         }
 
         function updatePaginationControls(pageMetaData) {
-            const totalElements = pageMetaData.totalElements ?? (pageMetaData.content ? pageMetaData.content.length : 0);
+            const totalElements = Number(pageMetaData.totalElements ?? (pageMetaData.content ? pageMetaData.content.length : 0)) || 0;
             const totalPages = Math.max(pageMetaData.totalPages ?? 1, 1);
             currentPageNum.innerText = currentPage + 1;
             totalPagesNum.innerText = totalPages;

@@ -159,6 +159,10 @@
             font-size: 0.875rem;
         }
     </style>
+    <!-- Axios nel browser (obbligatorio da regole del corso): versione
+         fissata con SRI, caricato in head senza defer cosi' e' disponibile
+         prima degli script inline delle viste (Anime, Personaggi). -->
+    <script src="https://cdn.jsdelivr.net/npm/axios@1.22.0/dist/axios.min.js" integrity="sha384-fwqZ41RyKyKqHok2nJs3RlvbhfnG5NBrBq4PIf4CYkgMCyu/EVjQbXg2tvBcrEt2" crossorigin="anonymous"></script>
     <script src="/js/image-fallback.js"></script>
 </head>
 <body class="bg-light d-flex flex-column min-vh-100">
