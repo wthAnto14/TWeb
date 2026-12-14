@@ -498,6 +498,40 @@
             activeFiltersBadge.classList.toggle('d-none', activeCount === 0);
         }
 
+        // Etichette italiane delle lingue per i chip: solo presentazione,
+        // il valore del filtro (URL e backend) resta quello del dataset.
+        const LANGUAGE_LABELS_IT = {
+            japanese: 'Giapponese', italian: 'Italiano', english: 'Inglese',
+            spanish: 'Spagnolo', french: 'Francese', german: 'Tedesco',
+            portuguese: 'Portoghese', korean: 'Coreano', chinese: 'Cinese',
+            mandarin: 'Mandarino', cantonese: 'Cantonese', russian: 'Russo',
+            arabic: 'Arabo', hindi: 'Hindi', dutch: 'Olandese', polish: 'Polacco',
+            turkish: 'Turco', thai: 'Thailandese', indonesian: 'Indonesiano',
+            tagalog: 'Tagalog', hebrew: 'Ebraico', hungarian: 'Ungherese',
+            'portuguese (br)': 'Portoghese (BR)',
+            'portuguese (brazil)': 'Portoghese (Brasile)',
+            'spanish (latin america)': 'Spagnolo (America Latina)',
+            'spanish (spain)': 'Spagnolo (Spagna)',
+            'english (us)': 'Inglese (USA)',
+            'english (uk)': 'Inglese (Regno Unito)'
+        };
+
+        /**
+         * Etichetta italiana di una lingua (varianti con parentesi incluse).
+         * @param {string} value - Lingua dal dataset, valore del filtro.
+         * @returns {string} Etichetta da mostrare nell'interfaccia.
+         */
+        function languageLabelIt(value) {
+            const key = String(value).trim().toLowerCase();
+            if (LANGUAGE_LABELS_IT[key]) return LANGUAGE_LABELS_IT[key];
+            const match = String(value).trim().match(/^(.+?)\s*\((.+)\)$/);
+            if (match) {
+                const base = LANGUAGE_LABELS_IT[match[1].trim().toLowerCase()];
+                if (base) return `${base} (${match[2].trim()})`;
+            }
+            return value;
+        }
+
         // Chip dei criteri attivi: ognuno si rimuove singolarmente con la x,
         // mantenendo gli altri criteri (aggiorna URL, badge e risultati)
         function renderActiveFilterChips(view, genres, langs) {
@@ -505,7 +539,7 @@
             if (view.q) chips.push({ type: 'q', value: view.q, label: `Ricerca: "${view.q}"` });
             if (view.letter) chips.push({ type: 'letter', value: view.letter, label: `Iniziale: ${view.letter}` });
             genres.forEach(g => chips.push({ type: 'genres', value: g, label: `Genere: ${g}` }));
-            langs.forEach(l => chips.push({ type: 'lang', value: l, label: `Lingua: ${l}` }));
+            langs.forEach(l => chips.push({ type: 'lang', value: l, label: `Lingua: ${languageLabelIt(l)}` }));
 
             activeFiltersChips.innerHTML = chips.map(chip => `
                 <span class="badge rounded-pill text-bg-primary d-inline-flex align-items-center gap-1 py-2 px-3" data-bs-theme="dark">

@@ -52,8 +52,9 @@
     object-position: center;
 }
 
-/* Segnaposto tondo 60x60 quando manca la locandina */
-.segnaposto-tondo-60 {
-    width: 60px;
-    height: 60px;
+/* Segnaposto locandina nelle apparizioni: stesse dimensioni e stesso
+   aspetto neutro (img-placeholder in comune.css) della miniatura vera */
+.segnaposto-miniatura-anime {
+    width: 80px;
+    height: 110px;
 }

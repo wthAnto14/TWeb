@@ -223,7 +223,7 @@
             const cardHtml = `
                 <div class="col">
                     <div class="card h-100 shadow-sm border-0 bg-light transition-all hover-shadow">
-                        <a href="/people/${encodeURIComponent(personId)}">
+                        <a href="/people/${encodeURIComponent(personId)}" class="text-decoration-none">
                             ${window.ImageFallback.isUsableImageUrl(imageUrl)
                                 ? `<img src="${escapeHtml(imageUrl)}" class="card-img-top object-fit-cover w-100 ritratto-scheda" alt="${escapeHtml(name)}" data-img-icon="bi-person" data-img-label="Nessuna immagine">`
                                 : window.ImageFallback.placeholderHtml('bi-person', 'Nessuna immagine', 'card-img-top w-100 segnaposto-scheda')}

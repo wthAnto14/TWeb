@@ -34,9 +34,24 @@
 /* Locandina principale della scheda */
 .locandina-anime-grande {
     width: 100%;
-    max-width: 280px;
+    max-width: 220px;
     aspect-ratio: 216 / 326;
     object-position: center;
+}
+/* Su mobile la locandina resta contenuta e centrata, non a tutto schermo */
+@media (max-width: 767.98px) {
+    .locandina-anime-grande {
+        max-width: 180px;
+    }
+}
+/* Riquadro voto: in alto nella sua colonna, larghezza piena su mobile */
+.voto-community {
+    min-height: 100%;
+}
+@media (max-width: 767.98px) {
+    .voto-community {
+        min-height: 0;
+    }
 }
 
 /* Trama */

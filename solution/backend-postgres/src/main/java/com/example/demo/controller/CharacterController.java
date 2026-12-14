@@ -59,7 +59,7 @@ public class CharacterController {
             @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "20") int size,
             @Parameter(description = "Ordinamento: name-asc (A-Z), name-desc (Z-A), favorites-desc (popolarita')") @RequestParam(defaultValue = "name-asc") String sort) {
 
-        return characterService.getAllCharacters(CharacterService.pageableFor(page, size, sort));
+        return characterService.getAllCharacters(page, size, sort);
     }
 
     /**

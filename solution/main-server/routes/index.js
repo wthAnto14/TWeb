@@ -1153,7 +1153,7 @@ router.get('/people/:id', async (req, res) => {
  *               '<!DOCTYPE html><html lang="it">...</html>'
  */
 router.get('/caseproduttrici', (req, res) => {
-    res.render('caseproduttrici', { title: 'Case Produttrici - Anime Hub Gateway' });
+    res.render('caseproduttrici', { title: 'Case Produttrici' });
 });
 
 module.exports = router;

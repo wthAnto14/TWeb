@@ -68,9 +68,12 @@ public interface PersonRepository extends JpaRepository<Person, Long> {
             "CASE WHEN :sort = 'relevance' THEN " +
             "CASE WHEN LOWER(name) = LOWER(:query) THEN 0 " +
             "WHEN name ILIKE CONCAT(:query, '%') THEN 1 ELSE 2 END ELSE 0 END, " +
-            "CASE WHEN :sort = 'name-desc' THEN name END DESC, " +
+            "CASE WHEN :sort IN ('name-asc', 'name-desc') AND (name IS NULL OR TRIM(name) = '' " +
+            "OR LOWER(TRIM(name)) IN ('unknown', 'nome sconosciuto', 'n/a', 'null') " +
+            "OR name !~ '^[A-Za-zÀ-ÖØ-öø-ÿ]') THEN 1 ELSE 0 END, " +
+            "CASE WHEN :sort = 'name-desc' THEN name END DESC NULLS LAST, " +
             "CASE WHEN :sort = 'favorites-desc' THEN favorites END DESC NULLS LAST, " +
-            "name, person_mal_id",
+            "name ASC NULLS LAST, person_mal_id",
             countQuery = "SELECT count(*) FROM person_details WHERE name ILIKE CONCAT('%', :query, '%')",
             nativeQuery = true)
     Page<Person> searchByName(@Param("query") String query, @Param("sort") String sort, Pageable pageable);
@@ -103,14 +106,50 @@ public interface PersonRepository extends JpaRepository<Person, Long> {
             "WHERE paw.person_mal_id = :personId", nativeQuery = true)
     List<Map<String, Object>> findStaffRolesByPersonId(@Param("personId") Long personId);
 
-    // 4. Ricerca per lettera iniziale
+    // 4. Ricerca per lettera iniziale e lista completa, con ordinamento
+    // nella query nativa (colonne reali): negli ordinamenti per nome
+    // (name-asc/name-desc) i nomi nulli, vuoti, sconosciuti o con alfabeti
+    // non latini vanno in fondo in entrambi i sensi, cosi' in Z-A non
+    // finiscono in testa solo perche' i loro caratteri vengono dopo Z
+    // (e i NULL non finiscono in testa con DESC). Il Pageable porta solo
+    // pagina e dimensione, senza Sort.
     /**
-     * Cerca per iniziale del nome senza distinguere maiuscole e minuscole, con paginazione.
-     * @param letter parametro letter
-     * @param pageable parametro pageable
-     * @return il risultato dell'operazione
+     * Cerca per iniziale del nome senza distinguere maiuscole e minuscole,
+     * con ordinamento dichiarato e paginazione.
+     * @param letter lettera iniziale del nome
+     * @param sort ordinamento validato nel service: name-asc, name-desc o favorites-desc
+     * @param pageable pagina e dimensione (senza ordinamento)
+     * @return pagina di persone con la lettera iniziale richiesta
      */
-    Page<Person> findByNameStartingWithIgnoreCase(String letter, Pageable pageable);
+    @Query(value = "SELECT * FROM person_details WHERE name ILIKE CONCAT(:letter, '%') ORDER BY " +
+            "CASE WHEN :sort IN ('name-asc', 'name-desc') AND (name IS NULL OR TRIM(name) = '' " +
+            "OR LOWER(TRIM(name)) IN ('unknown', 'nome sconosciuto', 'n/a', 'null') " +
+            "OR name !~ '^[A-Za-zÀ-ÖØ-öø-ÿ]') THEN 1 ELSE 0 END, " +
+            "CASE WHEN :sort = 'name-desc' THEN name END DESC NULLS LAST, " +
+            "CASE WHEN :sort = 'favorites-desc' THEN favorites END DESC NULLS LAST, " +
+            "name ASC NULLS LAST, person_mal_id",
+            countQuery = "SELECT count(*) FROM person_details WHERE name ILIKE CONCAT(:letter, '%')",
+            nativeQuery = true)
+    Page<Person> findByNameStartingWithIgnoreCase(@Param("letter") String letter, @Param("sort") String sort, Pageable pageable);
+
+    /**
+     * Restituisce tutte le persone con ordinamento dichiarato e paginazione.
+     * Negli ordinamenti per nome i nomi nulli, vuoti, sconosciuti o con
+     * alfabeti non latini stanno in fondo sia in A-Z sia in Z-A.
+     * @param sort ordinamento validato nel service: name-asc, name-desc o favorites-desc
+     * @param pageable pagina e dimensione (senza ordinamento)
+     * @return pagina di persone
+     */
+    @Query(value = "SELECT * FROM person_details ORDER BY " +
+            "CASE WHEN :sort IN ('name-asc', 'name-desc') AND (name IS NULL OR TRIM(name) = '' " +
+            "OR LOWER(TRIM(name)) IN ('unknown', 'nome sconosciuto', 'n/a', 'null') " +
+            "OR name !~ '^[A-Za-zÀ-ÖØ-öø-ÿ]') THEN 1 ELSE 0 END, " +
+            "CASE WHEN :sort = 'name-desc' THEN name END DESC NULLS LAST, " +
+            "CASE WHEN :sort = 'favorites-desc' THEN favorites END DESC NULLS LAST, " +
+            "name ASC NULLS LAST, person_mal_id",
+            countQuery = "SELECT count(*) FROM person_details",
+            nativeQuery = true)
+    Page<Person> findAllSorted(@Param("sort") String sort, Pageable pageable);
 
     // 5. Ricerca per nomi che non iniziano con una lettera (per il tasto #)
     /**
@@ -120,9 +159,12 @@ public interface PersonRepository extends JpaRepository<Person, Long> {
      * @return il risultato dell'operazione
      */
     @Query(value = "SELECT * FROM person_details WHERE SUBSTRING(name, 1, 1) NOT BETWEEN 'A' AND 'Z' AND SUBSTRING(name, 1, 1) NOT BETWEEN 'a' AND 'z' ORDER BY " +
-            "CASE WHEN :sort = 'name-desc' THEN name END DESC, " +
+            "CASE WHEN :sort IN ('name-asc', 'name-desc') AND (name IS NULL OR TRIM(name) = '' " +
+            "OR LOWER(TRIM(name)) IN ('unknown', 'nome sconosciuto', 'n/a', 'null') " +
+            "OR name !~ '^[A-Za-zÀ-ÖØ-öø-ÿ]') THEN 1 ELSE 0 END, " +
+            "CASE WHEN :sort = 'name-desc' THEN name END DESC NULLS LAST, " +
             "CASE WHEN :sort = 'favorites-desc' THEN favorites END DESC NULLS LAST, " +
-            "name, person_mal_id",
+            "name ASC NULLS LAST, person_mal_id",
             countQuery = "SELECT COUNT(*) FROM person_details WHERE SUBSTRING(name, 1, 1) NOT BETWEEN 'A' AND 'Z' AND SUBSTRING(name, 1, 1) NOT BETWEEN 'a' AND 'z'",
             nativeQuery = true)
     Page<Person> findNonAlphabeticalNames(@Param("sort") String sort, Pageable pageable);

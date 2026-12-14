@@ -38,14 +38,19 @@ public interface CharacterRepository extends JpaRepository<AnimeCharacter, Long>
      * @param letter lettera iniziale del nome, senza distinzione tra maiuscole e minuscole
      * @param sort ordinamento validato nel service: {@code name-asc} (A-Z, predefinito),
      *             {@code name-desc} (Z-A) oppure {@code favorites-desc} (popolarita');
+     *             negli ordinamenti per nome i nomi nulli, vuoti, sconosciuti o con
+     *             alfabeti non latini stanno in fondo in entrambi i sensi;
      *             a parita' di criterio valgono nome A-Z e id, per una paginazione stabile
      * @param pageable pagina e dimensione (senza ordinamento)
      * @return pagina di personaggi con la lettera iniziale richiesta
      */
     @Query(value = "SELECT * FROM characters WHERE name ILIKE CONCAT(:letter, '%') AND name NOT ILIKE '%- MyAnimeList.net%' ORDER BY " +
-            "CASE WHEN :sort = 'name-desc' THEN name END DESC, " +
+            "CASE WHEN :sort IN ('name-asc', 'name-desc') AND (name IS NULL OR TRIM(name) = '' " +
+            "OR LOWER(TRIM(name)) IN ('unknown', 'nome sconosciuto', 'n/a', 'null') " +
+            "OR name !~ '^[A-Za-zÀ-ÖØ-öø-ÿ]') THEN 1 ELSE 0 END, " +
+            "CASE WHEN :sort = 'name-desc' THEN name END DESC NULLS LAST, " +
             "CASE WHEN :sort = 'favorites-desc' THEN favorites END DESC NULLS LAST, " +
-            "name, character_mal_id",
+            "name ASC NULLS LAST, character_mal_id",
             countQuery = "SELECT count(*) FROM characters WHERE name ILIKE CONCAT(:letter, '%') AND name NOT ILIKE '%- MyAnimeList.net%'",
             nativeQuery = true)
     Page<AnimeCharacter> findByNameStartingWithIgnoreCase(@Param("letter") String letter, @Param("sort") String sort, Pageable pageable);
@@ -61,9 +66,12 @@ public interface CharacterRepository extends JpaRepository<AnimeCharacter, Long>
      * @return pagina di personaggi con nome che non inizia con una lettera
      */
     @Query(value = "SELECT * FROM characters WHERE SUBSTRING(name, 1, 1) NOT BETWEEN 'A' AND 'Z' AND SUBSTRING(name, 1, 1) NOT BETWEEN 'a' AND 'z' AND name NOT ILIKE '%- MyAnimeList.net%' ORDER BY " +
-            "CASE WHEN :sort = 'name-desc' THEN name END DESC, " +
+            "CASE WHEN :sort IN ('name-asc', 'name-desc') AND (name IS NULL OR TRIM(name) = '' " +
+            "OR LOWER(TRIM(name)) IN ('unknown', 'nome sconosciuto', 'n/a', 'null') " +
+            "OR name !~ '^[A-Za-zÀ-ÖØ-öø-ÿ]') THEN 1 ELSE 0 END, " +
+            "CASE WHEN :sort = 'name-desc' THEN name END DESC NULLS LAST, " +
             "CASE WHEN :sort = 'favorites-desc' THEN favorites END DESC NULLS LAST, " +
-            "name, character_mal_id",
+            "name ASC NULLS LAST, character_mal_id",
             countQuery = "SELECT count(*) FROM characters WHERE SUBSTRING(name, 1, 1) NOT BETWEEN 'A' AND 'Z' AND SUBSTRING(name, 1, 1) NOT BETWEEN 'a' AND 'z' AND name NOT ILIKE '%- MyAnimeList.net%'",
             nativeQuery = true)
     Page<AnimeCharacter> findNonAlphabeticalNames(@Param("sort") String sort, Pageable pageable);
@@ -82,9 +90,12 @@ public interface CharacterRepository extends JpaRepository<AnimeCharacter, Long>
             "CASE WHEN :sort = 'relevance' THEN " +
             "CASE WHEN LOWER(name) = LOWER(:query) THEN 0 " +
             "WHEN name ILIKE CONCAT(:query, '%') THEN 1 ELSE 2 END ELSE 0 END, " +
-            "CASE WHEN :sort = 'name-desc' THEN name END DESC, " +
+            "CASE WHEN :sort IN ('name-asc', 'name-desc') AND (name IS NULL OR TRIM(name) = '' " +
+            "OR LOWER(TRIM(name)) IN ('unknown', 'nome sconosciuto', 'n/a', 'null') " +
+            "OR name !~ '^[A-Za-zÀ-ÖØ-öø-ÿ]') THEN 1 ELSE 0 END, " +
+            "CASE WHEN :sort = 'name-desc' THEN name END DESC NULLS LAST, " +
             "CASE WHEN :sort = 'favorites-desc' THEN favorites END DESC NULLS LAST, " +
-            "name, character_mal_id",
+            "name ASC NULLS LAST, character_mal_id",
             countQuery = "SELECT count(*) FROM characters WHERE name ILIKE CONCAT('%', :query, '%') AND name NOT ILIKE '%- MyAnimeList.net%'",
             nativeQuery = true)
     Page<AnimeCharacter> searchByName(@Param("query") String query, @Param("sort") String sort, Pageable pageable);
@@ -106,12 +117,27 @@ public interface CharacterRepository extends JpaRepository<AnimeCharacter, Long>
     List<Map<String, Object>> findAnimeAppearancesByCharacterId(@Param("characterId") Long characterId);
 
     /**
-     * Restituisce una pagina escludendo i nomi che contengono il testo indicato.
-     * @param name parametro name
-     * @param pageable parametro pageable
-     * @return il risultato dell'operazione
+     * Restituisce tutti i personaggi (esclusi i nomi segnaposto del dataset
+     * con "- MyAnimeList.net") con ordinamento dichiarato e paginazione.
+     * Negli ordinamenti per nome (name-asc/name-desc) i nomi nulli, vuoti,
+     * sconosciuti o con alfabeti non latini vanno in fondo in entrambi i
+     * sensi, cosi' in Z-A non finiscono in testa solo perche' i loro
+     * caratteri vengono dopo Z (e i NULL non finiscono in testa con DESC).
+     * Il Pageable porta solo pagina e dimensione, senza Sort.
+     * @param sort ordinamento validato nel service: name-asc, name-desc o favorites-desc
+     * @param pageable pagina e dimensione (senza ordinamento)
+     * @return pagina di personaggi
      */
-    Page<AnimeCharacter> findByNameNotContainingIgnoreCase(String name, Pageable pageable);
+    @Query(value = "SELECT * FROM characters WHERE name NOT ILIKE '%- MyAnimeList.net%' ORDER BY " +
+            "CASE WHEN :sort IN ('name-asc', 'name-desc') AND (name IS NULL OR TRIM(name) = '' " +
+            "OR LOWER(TRIM(name)) IN ('unknown', 'nome sconosciuto', 'n/a', 'null') " +
+            "OR name !~ '^[A-Za-zÀ-ÖØ-öø-ÿ]') THEN 1 ELSE 0 END, " +
+            "CASE WHEN :sort = 'name-desc' THEN name END DESC NULLS LAST, " +
+            "CASE WHEN :sort = 'favorites-desc' THEN favorites END DESC NULLS LAST, " +
+            "name ASC NULLS LAST, character_mal_id",
+            countQuery = "SELECT count(*) FROM characters WHERE name NOT ILIKE '%- MyAnimeList.net%'",
+            nativeQuery = true)
+    Page<AnimeCharacter> findAllSorted(@Param("sort") String sort, Pageable pageable);
 
     // Apparizione principale per le schede in lista: una riga per personaggio,
     // preferendo il ruolo Main, poi Supporting, poi gli altri; a parità, titolo alfabetico.

@@ -97,14 +97,42 @@ const LANGUAGE_IT = {
     mandarin: 'Mandarino', cantonese: 'Cantonese', russian: 'Russo',
     arabic: 'Arabo', hindi: 'Hindi', dutch: 'Olandese', polish: 'Polacco',
     turkish: 'Turco', thai: 'Thailandese', indonesian: 'Indonesiano',
-    tagalog: 'Tagalog', hebrew: 'Ebraico', hungarian: 'Ungherese'
+    tagalog: 'Tagalog', hebrew: 'Ebraico', hungarian: 'Ungherese',
+    'portuguese (br)': 'Portoghese (BR)',
+    'portuguese (brazil)': 'Portoghese (Brasile)',
+    'spanish (latin america)': 'Spagnolo (America Latina)',
+    'spanish (spain)': 'Spagnolo (Spagna)',
+    'english (us)': 'Inglese (USA)',
+    'english (uk)': 'Inglese (Regno Unito)'
 };
 /**
+ * Etichetta italiana di una singola lingua di doppiaggio.
+ * Le varianti con parentesi non elencate (es. "Portuguese (PT)") vengono
+ * tradotte nella parte principale mantenendo la precisazione tra parentesi.
+ * @param {string} value - Singola lingua dal dataset.
+ * @returns {string} Lingua in italiano o valore originale.
+ */
+function singleLanguageIt(value) {
+    const translated = translate(LANGUAGE_IT, value);
+    if (translated !== value) return translated;
+    const match = String(value).trim().match(/^(.+?)\s*\((.+)\)$/);
+    if (match) {
+        const base = translate(LANGUAGE_IT, match[1].trim());
+        if (base !== match[1].trim()) return `${base} (${match[2].trim()})`;
+    }
+    return value;
+}
+/**
  * Etichetta italiana di una lingua di doppiaggio.
+ * Solo presentazione: il valore usato dai filtri resta quello del dataset.
+ * Le lingue aggregate (es. "English, Japanese") vengono tradotte una a una.
  * @param {string|null|undefined} value - Lingua dal dataset.
  * @returns {string|null|undefined} Lingua in italiano o valore originale.
  */
-const languageIt = (value) => translate(LANGUAGE_IT, value);
+function languageIt(value) {
+    if (value === null || value === undefined || value === '') return value;
+    return String(value).split(',').map((part) => singleLanguageIt(part.trim())).join(', ');
+}
 
 const STATUS_IT = {
     'finished airing': 'Conclusa',
@@ -244,17 +272,13 @@ function sendErrorPage(res, status, heading, message) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>${escapeHtml(heading)} · Anime Hub Gateway</title>
-    <style>
-        body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #f8f9fa; color: #212529; }
-        main { max-width: 40rem; margin: 4rem auto; padding: 0 1rem; text-align: center; }
-        nav a { margin: 0 .5rem; color: #0d6efd; }
-    </style>
+    <link rel="stylesheet" href="/css/errore.css">
 </head>
-<body>
-    <main>
+<body class="pagina-errore">
+    <main class="contenuto-errore">
         <h1>${escapeHtml(heading)}</h1>
         <p>${escapeHtml(message)}</p>
-        <nav>
+        <nav class="navigazione-errore">
             <a href="/">Anime</a>
             <a href="/characters">Personaggi</a>
             <a href="/people">Persone</a>

@@ -155,6 +155,28 @@ html {
     background-color: var(--bs-secondary-bg);
     color: var(--bs-secondary-color);
     text-align: center;
+    /* Dentro un link (card) non deve sembrare un link blu sottolineato:
+       stesso aspetto neutro in liste e schede. */
+    text-decoration: none;
+}
+a .img-placeholder,
+a .img-placeholder-label {
+    color: var(--bs-secondary-color);
+    text-decoration: none;
+}
+
+/* Voce di sezione attiva nella testata (anche nelle schede dettaglio):
+   bianco, grassetto e sottolineatura, ben distinguibile dalle altre. */
+.navbar .nav-link[data-section].active {
+    color: #fff;
+    font-weight: 700;
+    box-shadow: inset 0 -3px 0 var(--bs-primary);
+}
+
+/* Liste lunghe: niente ancoraggio dello scroll al pulsante "Mostra
+   altri", altrimenti espandendo la lista la vista salta in fondo. */
+[data-long-list] {
+    overflow-anchor: none;
 }
 .img-placeholder .bi {
     font-size: 2rem;
