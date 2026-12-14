@@ -67,7 +67,11 @@ public interface PersonRepository extends JpaRepository<Person, Long> {
     // poi ogni token come sottostringa letterale (position), quindi i
     // caratteri speciali della query non hanno significato di pattern.
     // Rilevanza (predefinita): nome esatto, poi nomi che iniziano con la
-    // frase cercata, poi quelli che la contengono nell'ordine scritto,
+    // frase cercata, poi quelli che la contengono nell'ordine scritto;
+    // la frase di confronto e' normalizzata come i token (virgole e spazi
+    // multipli diventano un solo spazio), cosi' "Mayumi, Tanaka" premia
+    // l'ordine dei token come "Mayumi Tanaka" invece di ripiegare
+    // sull'alfabetico,
     // infine le corrispondenze per soli token in ordine diverso; a parita',
     // nome A-Z e id. In alternativa name-asc, name-desc o favorites-desc
     // (popolarita'); negli ordinamenti per nome i nomi nulli, vuoti,
@@ -86,7 +90,7 @@ public interface PersonRepository extends JpaRepository<Person, Long> {
      * @return pagina di persone corrispondenti, con totale coerente con la ricerca
      */
     @Query(value = "SELECT * FROM person_details WHERE name IS NOT NULL AND name ILIKE CONCAT('%', replace(split_part(trim(regexp_replace(lower(trim(:query)), '[\\s,]+', ' ', 'g')), ' ', 1), '\\', '\\\\'), '%') AND (trim(:query) = '' OR trim(regexp_replace(lower(trim(:query)), '[\\s,]+', ' ', 'g')) <> '') AND NOT EXISTS (SELECT 1 FROM unnest(string_to_array(trim(regexp_replace(lower(trim(:query)), '[\\s,]+', ' ', 'g')), ' ')) AS t(termine) WHERE termine <> '' AND position(termine IN lower(name)) = 0) ORDER BY " +
-            "CASE WHEN :sort = 'relevance' THEN CASE WHEN LOWER(name) = LOWER(trim(:query)) THEN 0 WHEN position(lower(trim(:query)) IN lower(name)) = 1 THEN 1 WHEN position(lower(trim(:query)) IN lower(name)) > 0 THEN 2 ELSE 3 END ELSE 0 END, " +
+            "CASE WHEN :sort = 'relevance' THEN CASE WHEN LOWER(name) = trim(regexp_replace(lower(trim(:query)), '[\\s,]+', ' ', 'g')) THEN 0 WHEN position(trim(regexp_replace(lower(trim(:query)), '[\\s,]+', ' ', 'g')) IN lower(name)) = 1 THEN 1 WHEN position(trim(regexp_replace(lower(trim(:query)), '[\\s,]+', ' ', 'g')) IN lower(name)) > 0 THEN 2 ELSE 3 END ELSE 0 END, " +
             "CASE WHEN :sort IN ('name-asc', 'name-desc') AND (name IS NULL OR TRIM(name) = '' " +
             "OR LOWER(TRIM(name)) IN ('unknown', 'nome sconosciuto', 'n/a', 'null') " +
             "OR LTRIM(name) !~ '^[A-Za-zÀ-ÖØ-öø-ÿ]') THEN 1 ELSE 0 END, " +

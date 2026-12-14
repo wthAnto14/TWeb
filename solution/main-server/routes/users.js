@@ -183,7 +183,7 @@ router.get('/api/stats/:username', async (req, res) => {
  *   get:
  *     tags: [Pagine]
  *     summary: 'Scheda profilo utente'
- *     description: 'Aggrega il profilo statico da PostgreSQL via Spring Boot con preferiti, statistiche e raccomandazioni da MongoDB, arricchendo preferiti e raccomandazioni dai dati Spring Boot. Se il profilo statico manca in PostgreSQL ma MongoDB ha preferiti, statistiche o raccomandazioni per lo username, la scheda si apre in modalita ridotta con avviso (dati statici da importare dal CSV Profiles). Profilo assente da entrambi i backend: pagina 404 con layout e menu. Backend Spring Boot irraggiungibile o in errore: pagina 500 con layout e menu, distinta dal non trovato. Se manca solo MongoDB la scheda si renderizza senza preferiti, statistiche e raccomandazioni, con avviso.'
+ *     description: 'Aggrega il profilo statico da PostgreSQL via Spring Boot con preferiti, statistiche e raccomandazioni da MongoDB, arricchendo preferiti e raccomandazioni dai dati Spring Boot. Se il profilo statico manca in PostgreSQL ma MongoDB ha preferiti, statistiche, raccomandazioni o recensioni (Ratings) per lo username, la scheda si apre in modalita ridotta con avviso (dati statici da importare dal CSV Profiles) e sezioni vuote dichiarate. Profilo assente da ogni sorgente: pagina 404 con layout e menu. Backend Spring Boot irraggiungibile o in errore: pagina 500 con layout e menu, distinta dal non trovato. Se manca solo MongoDB la scheda si renderizza senza preferiti, statistiche e raccomandazioni, con avviso.'
  *     parameters:
  *       - in: path
  *         name: username
@@ -260,10 +260,16 @@ router.get('/profile/:username', async (req, res) => {
 
     const favorites = userData.favorites || favoritesVuoti;
     const statisticheGrezze = statisticheMongo || userData.statistics || [];
-    const haDatiDinamici = ['anime', 'characters', 'people', 'companies']
-        .some(categoria => Array.isArray(favorites[categoria]) && favorites[categoria].length > 0)
+    const recensioniGrezze = Array.isArray(userData.ratings) ? userData.ratings : [];
+    // Esistenza in qualsiasi sorgente dinamica: anche un utente presente
+    // solo in Ratings (nome cliccato da una recensione, senza preferiti,
+    // statistiche o raccomandazioni) deve aprire la scheda.
+    const haDatiDinamici = userData.exists === true
+        || ['anime', 'characters', 'people', 'companies']
+            .some(categoria => Array.isArray(favorites[categoria]) && favorites[categoria].length > 0)
         || (Array.isArray(statisticheGrezze) ? statisticheGrezze.length > 0 : Boolean(statisticheGrezze))
-        || raccomandazioniGrezze.length > 0;
+        || raccomandazioniGrezze.length > 0
+        || recensioniGrezze.length > 0;
 
     // Profilo statico PostgreSQL via Spring Boot: e' lui a decidere
     // l'esistenza della scheda, ma solo un suo 404 e' un "non trovato".
@@ -285,7 +291,7 @@ router.get('/profile/:username', async (req, res) => {
             // dopo lo spostamento dei profili da MongoDB a PostgreSQL.
             // La scheda si apre in sola lettura con i dati disponibili.
             console.error(`Profilo statico assente in PostgreSQL per "${username}": scheda ridotta dai dati MongoDB. Verificare l'import di Profiles.csv.`);
-            avvisi.push('Dati statici del profilo non ancora disponibili nel database: sono mostrati preferiti, statistiche e raccomandazioni presenti nel dataset.');
+            avvisi.push('Dati statici del profilo non ancora disponibili nel database: sono mostrati preferiti, statistiche, raccomandazioni e recensioni presenti nel dataset.');
             profile = { username: username };
         } else {
             console.error("Errore nel caricamento del profilo statico:", error.message);
@@ -338,6 +344,27 @@ router.get('/profile/:username', async (req, res) => {
         return { id: animeId, title: titoloGrezzo || 'Raccomandazione senza titolo', image: item.imageUrl || item.image || item.image_url || null };
     }));
 
+    // Recensioni in sola lettura dalla collezione ratings: titolo
+    // dell'anime arricchito da Spring Boot come per i preferiti.
+    const recensioni = await Promise.all(recensioniGrezze.map(async (item) => {
+        const animeId = item.anime_id || item.anime_uid || item.anime_mal_id || null;
+        let titolo = item.title || item.name || null;
+        let immagine = item.imageUrl || item.image || item.image_url || null;
+        if (animeId && !titolo) {
+            const arricchita = await enrichFavorites([{ id: animeId }], ['anime']);
+            titolo = arricchita[0].title;
+            immagine = arricchita[0].image;
+        }
+        const voto = item.rating !== undefined && item.rating !== null ? item.rating : item.score;
+        return {
+            id: animeId,
+            title: titolo || 'Anime senza titolo',
+            image: immagine,
+            votoLabel: formatNumberIt(voto, { maximumFractionDigits: 1 }),
+            testo: item.reviewText || item.text || item.comment || null
+        };
+    }));
+
     // Statistiche in sola lettura: coppie etichetta/valore formattate in
     // italiano, escludendo chiavi tecniche. Nessuna correzione dei dati.
     const primoRecordStatistiche = Array.isArray(statisticheGrezze) ? (statisticheGrezze[0] || {}) : statisticheGrezze;
@@ -385,6 +412,7 @@ router.get('/profile/:username', async (req, res) => {
         favorites: { anime: enrichedAnime, characters: enrichedCharacters, people: enrichedPeople, companies: enrichedCompanies },
         statistiche: statistiche,
         raccomandazioni: raccomandazioni,
+        recensioni: recensioni,
         avvisi: avvisi
     });
 });

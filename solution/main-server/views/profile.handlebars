@@ -234,3 +234,28 @@
         </div>
     </div>
 </div>
+
+<div class="container pb-5">
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white border-bottom pt-3 pb-2">
+            <h5 class="fw-bold text-dark mb-0"><i aria-hidden="true" class="bi bi-chat-square-text-fill text-success me-2"></i>Recensioni nel dataset</h5>
+        </div>
+        <div class="card-body">
+            {{#if recensioni.length}}
+                <ul class="list-group list-group-flush">
+                    {{#each recensioni}}
+                        <li class="list-group-item px-0">
+                            <div class="d-flex justify-content-between gap-3">
+                                <span class="fw-bold text-break">{{#if this.id}}<a href="/anime/{{this.id}}" class="text-decoration-none">{{this.title}}</a>{{else}}{{this.title}}{{/if}}</span>
+                                {{#if this.votoLabel}}<span class="badge bg-primary">Voto {{this.votoLabel}}</span>{{/if}}
+                            </div>
+                            {{#if this.testo}}<p class="text-body-secondary mb-0 mt-1 text-break">{{this.testo}}</p>{{/if}}
+                        </li>
+                    {{/each}}
+                </ul>
+            {{else}}
+                <p class="text-body-secondary text-center py-4 mb-0">Nessuna recensione disponibile per questo profilo.</p>
+            {{/if}}
+        </div>
+    </div>
+</div>

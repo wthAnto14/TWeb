@@ -34,9 +34,10 @@ const controller = require('../controllers/controller');
  *         mean_score: { type: number, example: 7.85 }
  *     DatiDinamiciUtente:
  *       type: object
- *       description: 'Preferiti e statistiche di un utente; il profilo statico sta in PostgreSQL e viene aggregato dal Main Server'
+ *       description: 'Preferiti, statistiche e recensioni di un utente, con flag di esistenza in almeno una sorgente dinamica; il profilo statico sta in PostgreSQL e viene aggregato dal Main Server'
  *       properties:
  *         username: { type: string, example: utente_esempio }
+ *         exists: { type: boolean, description: 'Vero se lo username compare in preferiti, statistiche o recensioni', example: true }
  *         favorites:
  *           type: object
  *           properties:
@@ -48,6 +49,15 @@ const controller = require('../controllers/controller');
  *           type: array
  *           description: 'Documenti della collezione stats per questo utente, vuota se non ce ne sono'
  *           items: { $ref: '#/components/schemas/Statistica' }
+ *         ratings:
+ *           type: array
+ *           description: 'Recensioni dalla collezione ratings per questo utente, vuota se non ce ne sono'
+ *           items:
+ *             type: object
+ *             properties:
+ *               anime_id: { type: integer, nullable: true, example: 1 }
+ *               rating: { type: number, nullable: true, example: 9 }
+ *               reviewText: { type: string, nullable: true, example: Capolavoro }
  *     Errore:
  *       type: object
  *       description: 'Corpo JSON di errore del server MongoDB'
@@ -109,8 +119,8 @@ router.get('/api/ratings/anime/:id', controller.getRatingsByAnimeId);
  * /api/users/{username}:
  *   get:
  *     tags: [Profili]
- *     summary: 'Preferiti e statistiche di un utente'
- *     description: 'Restituisce preferiti suddivisi per categoria (massimo 50) e statistiche dalla collezione stats. Il profilo statico sta in PostgreSQL: un utente senza dati dinamici da liste vuote, nessun 404.'
+ *     summary: 'Preferiti, statistiche e recensioni di un utente'
+ *     description: 'Restituisce preferiti suddivisi per categoria (massimo 50), statistiche dalla collezione stats, recensioni dalla collezione ratings (massimo 12, cercate in username, profile o user_id numerico) e il flag exists, vero se lo username compare in almeno una sorgente dinamica, recensioni incluse. Il profilo statico sta in PostgreSQL: un utente senza dati dinamici da liste vuote ed exists falso, nessun 404.'
  *     parameters:
  *       - in: path
  *         name: username
@@ -121,15 +131,17 @@ router.get('/api/ratings/anime/:id', controller.getRatingsByAnimeId);
  *         example: utente_esempio
  *     responses:
  *       '200':
- *         description: 'Preferiti e statistiche dell''utente'
+ *         description: 'Preferiti, statistiche, recensioni ed esistenza dell''utente'
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/DatiDinamiciUtente'
  *             example:
  *               username: utente_esempio
+ *               exists: true
  *               favorites: { anime: [{ id: 1 }], characters: [], people: [], companies: [] }
  *               statistics: []
+ *               ratings: [{ anime_id: 1, rating: 9, reviewText: Capolavoro }]
  *       '500':
  *         description: 'Errore interno del server MongoDB'
  *         content:
