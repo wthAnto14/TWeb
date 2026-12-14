@@ -40,10 +40,32 @@ public class CharacterService {
         return characterRepository.findById(id);
     }
 
+    /**
+     * Personaggi filtrati per lettera iniziale del nome (indice alfabetico),
+     * paginati e ordinati. Con {@code #} o {@code symbol} restituisce i nomi
+     * che non iniziano con una lettera, come nelle sezioni Anime e Persone.
+     *
+     * <p>L'ordinamento viene passato alla query nativa del repository e il
+     * {@link Pageable} porta solo pagina e dimensione: se il Pageable
+     * contenesse un {@link Sort} con i nomi delle proprieta' dell'entita'
+     * (es. {@code characterMalId}), Spring Data lo appenderebbe alla query
+     * nativa cosi' com'e' e PostgreSQL cercherebbe una colonna inesistente
+     * (quella reale e' {@code character_mal_id}), rispondendo con un errore.
+     *
+     * @param letter lettera iniziale, oppure {@code #} / {@code symbol} per numeri e simboli
+     * @param page numero di pagina, a partire da 0
+     * @param size elementi per pagina
+     * @param sort ordinamento richiesto: {@code name-asc} (predefinito),
+     *             {@code name-desc} oppure {@code favorites-desc}
+     * @return pagina di schede personaggio con la lettera iniziale richiesta
+     */
     @Transactional(readOnly = true)
-
-    public Page<CharacterDTO> getCharactersByLetter(String letter, Pageable pageable) {
-        return toDTOPage(characterRepository.findByNameStartingWithIgnoreCase(letter, pageable));
+    public Page<CharacterDTO> getCharactersByLetter(String letter, int page, int size, String sort) {
+        String normalized = normalizeSort(sort, "name-asc");
+        if ("#".equals(letter) || "symbol".equalsIgnoreCase(letter)) {
+            return toDTOPage(characterRepository.findNonAlphabeticalNames(normalized, PageRequest.of(page, size)));
+        }
+        return toDTOPage(characterRepository.findByNameStartingWithIgnoreCase(letter, normalized, PageRequest.of(page, size)));
     }
 
     // Ordinamenti ammessi: name-asc (A-Z, predefinito), name-desc (Z-A),
@@ -58,7 +80,23 @@ public class CharacterService {
         };
     }
 
-    // Pageable con l'ordinamento scelto, per lista completa e filtro per iniziale
+    /**
+     * Pageable con l'ordinamento scelto per la lista completa dei personaggi.
+     *
+     * <p>Va usato solo con query derivate o JPQL (come
+     * {@code findByNameNotContainingIgnoreCase}), dove Spring Data traduce i
+     * nomi delle proprieta' dell'entita' nelle colonne del database. Con le
+     * query native (ricerca testuale e indice alfabetico) l'ordinamento deve
+     * stare nella query con i nomi reali delle colonne, altrimenti la
+     * proprieta' {@code characterMalId} finirebbe nell'SQL come colonna
+     * inesistente.
+     *
+     * @param page numero di pagina, a partire da 0
+     * @param size elementi per pagina
+     * @param sort ordinamento richiesto: {@code name-asc} (predefinito),
+     *             {@code name-desc} oppure {@code favorites-desc}
+     * @return pageable con pagina, dimensione e ordinamento
+     */
     public static Pageable pageableFor(int page, int size, String sort) {
         Sort ordering = switch (normalizeSort(sort, "name-asc")) {
             case "name-desc" -> Sort.by(Sort.Order.desc("name"), Sort.Order.asc("characterMalId"));

@@ -36,15 +36,27 @@ public class CharacterController {
         return characterService.getAllCharacters(CharacterService.pageableFor(page, size, sort));
     }
 
+    /**
+     * Personaggi filtrati per lettera iniziale del nome (indice alfabetico).
+     * Con {@code #} o {@code symbol} restituisce i nomi che non iniziano con
+     * una lettera. Delega al service, senza query dirette nel controller.
+     *
+     * @param letter lettera iniziale, oppure {@code #} / {@code symbol}
+     * @param page numero di pagina, a partire da 0
+     * @param size elementi per pagina
+     * @param sort ordinamento: {@code name-asc} (predefinito), {@code name-desc}
+     *             oppure {@code favorites-desc}
+     * @return pagina di personaggi con la lettera iniziale richiesta
+     */
     @GetMapping("/letter/{letter}")
-    @Operation(summary = "Ricerca per iniziale", description = "Restituisce i personaggi il cui nome inizia con la lettera specificata.")
+    @Operation(summary = "Ricerca per iniziale", description = "Restituisce i personaggi il cui nome inizia con la lettera specificata (# o symbol per numeri e simboli), con l'ordinamento scelto.")
     public ResponseEntity<Page<CharacterDTO>> getCharactersByLetter(
-            @Parameter(description = "Lettera iniziale") @PathVariable String letter,
+            @Parameter(description = "Lettera iniziale, oppure # / symbol per numeri e simboli") @PathVariable String letter,
             @Parameter(description = "Numero della pagina") @RequestParam(defaultValue = "0") int page,
             @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "20") int size,
             @Parameter(description = "Ordinamento: name-asc (A-Z), name-desc (Z-A), favorites-desc (popolarita')") @RequestParam(defaultValue = "name-asc") String sort) {
 
-        return ResponseEntity.ok(characterService.getCharactersByLetter(letter, CharacterService.pageableFor(page, size, sort)));
+        return ResponseEntity.ok(characterService.getCharactersByLetter(letter, page, size, sort));
     }
 
     @GetMapping("/search")

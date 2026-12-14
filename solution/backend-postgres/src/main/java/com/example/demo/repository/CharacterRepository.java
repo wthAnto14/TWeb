@@ -17,11 +17,48 @@ public interface CharacterRepository extends JpaRepository<AnimeCharacter, Long>
     @Query(value = "SELECT DISTINCT c.* FROM characters c INNER JOIN character_anime_works caw ON c.character_mal_id = caw.character_id WHERE caw.anime_id = :animeId", nativeQuery = true)
     List<AnimeCharacter> findCharactersByAnimeId(@Param("animeId") Long animeId);
 
-    // Query per le LETTERE normali (usa ILIKE e una countQuery per evitare crash di impaginazione)
-    @Query(value = "SELECT * FROM characters WHERE name ILIKE CONCAT(:letter, '%') AND name NOT ILIKE '%- MyAnimeList.net%'",
+    /**
+     * Personaggi il cui nome inizia con la lettera indicata, paginati e ordinati.
+     *
+     * <p>L'ordinamento sta nella query, con i nomi reali delle colonne
+     * ({@code character_mal_id}), e il {@link Pageable} porta solo pagina e
+     * dimensione: con una query nativa Spring Data appenderebbe il
+     * {@code Sort} del Pageable cosi' com'e', usando i nomi delle proprieta'
+     * dell'entita' (es. {@code characterMalId}) come colonne, che nel database
+     * non esistono, e PostgreSQL risponderebbe con un errore.
+     *
+     * @param letter lettera iniziale del nome, senza distinzione tra maiuscole e minuscole
+     * @param sort ordinamento validato nel service: {@code name-asc} (A-Z, predefinito),
+     *             {@code name-desc} (Z-A) oppure {@code favorites-desc} (popolarita');
+     *             a parita' di criterio valgono nome A-Z e id, per una paginazione stabile
+     * @param pageable pagina e dimensione (senza ordinamento)
+     * @return pagina di personaggi con la lettera iniziale richiesta
+     */
+    @Query(value = "SELECT * FROM characters WHERE name ILIKE CONCAT(:letter, '%') AND name NOT ILIKE '%- MyAnimeList.net%' ORDER BY " +
+            "CASE WHEN :sort = 'name-desc' THEN name END DESC, " +
+            "CASE WHEN :sort = 'favorites-desc' THEN favorites END DESC NULLS LAST, " +
+            "name, character_mal_id",
             countQuery = "SELECT count(*) FROM characters WHERE name ILIKE CONCAT(:letter, '%') AND name NOT ILIKE '%- MyAnimeList.net%'",
             nativeQuery = true)
-    Page<AnimeCharacter> findByNameStartingWithIgnoreCase(@Param("letter") String letter, Pageable pageable);
+    Page<AnimeCharacter> findByNameStartingWithIgnoreCase(@Param("letter") String letter, @Param("sort") String sort, Pageable pageable);
+
+    /**
+     * Personaggi il cui nome non inizia con una lettera (tasto {@code #} dell'indice
+     * alfabetico: numeri e simboli), paginati e ordinati come
+     * {@link #findByNameStartingWithIgnoreCase(String, String, Pageable)}.
+     *
+     * @param sort ordinamento validato nel service: {@code name-asc} (A-Z, predefinito),
+     *             {@code name-desc} (Z-A) oppure {@code favorites-desc} (popolarita')
+     * @param pageable pagina e dimensione (senza ordinamento)
+     * @return pagina di personaggi con nome che non inizia con una lettera
+     */
+    @Query(value = "SELECT * FROM characters WHERE SUBSTRING(name, 1, 1) NOT BETWEEN 'A' AND 'Z' AND SUBSTRING(name, 1, 1) NOT BETWEEN 'a' AND 'z' AND name NOT ILIKE '%- MyAnimeList.net%' ORDER BY " +
+            "CASE WHEN :sort = 'name-desc' THEN name END DESC, " +
+            "CASE WHEN :sort = 'favorites-desc' THEN favorites END DESC NULLS LAST, " +
+            "name, character_mal_id",
+            countQuery = "SELECT count(*) FROM characters WHERE SUBSTRING(name, 1, 1) NOT BETWEEN 'A' AND 'Z' AND SUBSTRING(name, 1, 1) NOT BETWEEN 'a' AND 'z' AND name NOT ILIKE '%- MyAnimeList.net%'",
+            nativeQuery = true)
+    Page<AnimeCharacter> findNonAlphabeticalNames(@Param("sort") String sort, Pageable pageable);
 
     // Query per la barra di ricerca testuale. Ordinamento predefinito per rilevanza:
     // nome esatto, poi nomi che iniziano con il termine, poi quelli che lo contengono;
