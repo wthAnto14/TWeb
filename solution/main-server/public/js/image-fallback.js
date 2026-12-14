@@ -18,7 +18,7 @@
     'use strict';
 
     // URL che non sono foto vere ma segnaposto dei dataset/sorgenti.
-    var PLACEHOLDER_PATTERNS = [
+    const PLACEHOLDER_PATTERNS = [
         /apple-touch-icon/i,        // logo MAL quando manca la foto (Jikan)
         /placeholder/i,             // via.placeholder.com e simili
         /no[-_]?image/i,
@@ -28,7 +28,7 @@
 
     function isUsableImageUrl(url) {
         if (url === null || url === undefined) return false;
-        var value = String(url).trim();
+        const value = String(url).trim();
         if (!value || value === 'null' || value === 'undefined' || value === 'N/A') return false;
         return !PLACEHOLDER_PATTERNS.some(function (pattern) { return pattern.test(value); });
     }
@@ -36,7 +36,7 @@
     // HTML del segnaposto, per le liste renderizzate via JS che preferiscono
     // non emettere proprio il tag <img> quando l'URL è inutilizzabile.
     function placeholderHtml(icon, label, className, style) {
-        var html = '<div class="img-placeholder ' + (className || '') + '"' +
+        let html = '<div class="img-placeholder ' + (className || '') + '"' +
             (style ? ' style="' + style + '"' : '') +
             ' role="img" aria-label="' + (label || 'Nessuna immagine disponibile') + '">' +
             '<i class="bi ' + (icon || 'bi-image') + '" aria-hidden="true"></i>';
@@ -47,19 +47,19 @@
     function replaceWithPlaceholder(img) {
         if (!img.parentNode || img.dataset.imgFallbackDone) return;
         img.dataset.imgFallbackDone = '1';
-        var placeholder = document.createElement('div');
+        const placeholder = document.createElement('div');
         // Stesse classi e dimensioni dell'immagine: niente salti di layout.
         placeholder.className = (img.className ? img.className + ' ' : '') + 'img-placeholder';
         placeholder.style.cssText = img.style.cssText;
         placeholder.setAttribute('role', 'img');
         placeholder.setAttribute('aria-label', img.alt || 'Nessuna immagine disponibile');
-        var icon = document.createElement('i');
+        const icon = document.createElement('i');
         icon.className = 'bi ' + (img.getAttribute('data-img-icon') || 'bi-image');
         icon.setAttribute('aria-hidden', 'true');
         placeholder.appendChild(icon);
-        var label = img.getAttribute('data-img-label');
+        const label = img.getAttribute('data-img-label');
         if (label) {
-            var text = document.createElement('span');
+            const text = document.createElement('span');
             text.className = 'img-placeholder-label';
             text.textContent = label;
             placeholder.appendChild(text);
@@ -80,9 +80,9 @@
     function checkBackground(el) {
         if (el.dataset.imgFallbackDone) return;
         el.dataset.imgFallbackDone = '1';
-        var url = el.getAttribute('data-bg-image');
+        const url = el.getAttribute('data-bg-image');
         if (!isUsableImageUrl(url)) return;
-        var probe = new Image();
+        const probe = new Image();
         probe.onload = function () { el.style.backgroundImage = 'url("' + url + '")'; };
         probe.src = url;
     }
