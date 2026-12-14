@@ -87,6 +87,18 @@ public class AnimeService {
         };
     }
 
+    // Filtro contenuti per adulti: solo il valore esplicito "hide" attiva
+    // l'esclusione in query (rating R, R+, Rx); qualsiasi altro valore, anche
+    // assente, mostra tutto come prima.
+    /**
+     * Normalizza il parametro adulti: solo 'hide' attiva l'esclusione, il resto mostra tutto.
+     * @param adult parametro adult
+     * @return 'hide' oppure stringa vuota
+     */
+    private String normalizeAdult(String adult) {
+        return "hide".equals(adult) ? "hide" : "";
+    }
+
     // Tutti gli anime con paginazione e ordinamento dichiarato (predefinito: titolo A-Z,
     // stesso ordine del filtro avanzato; usa l'indice su title di db/indexes.sql)
     /**
@@ -94,14 +106,15 @@ public class AnimeService {
      * @param page parametro page
      * @param size parametro size
      * @param sort parametro sort
+     * @param adult 'hide' per escludere i contenuti per adulti (rating R, R+, Rx)
      * @return il risultato dell'operazione
      */
-    public Page<AnimeDTO> getAllAnime(int page, int size, String sort) {
+    public Page<AnimeDTO> getAllAnime(int page, int size, String sort, String adult) {
         String normalized = normalizeSort(sort, "title-asc");
         if ("relevance".equals(normalized)) {
             normalized = "title-asc"; // la rilevanza ha senso solo con una ricerca testuale
         }
-        return repository.findAllSorted(normalized, pageRequest(page, size)).map(this::convertToDTO);
+        return repository.findAllSorted(normalized, normalizeAdult(adult), pageRequest(page, size)).map(this::convertToDTO);
     }
 
     // Pagina e dimensione sane: niente pagine negative né richieste enormi
@@ -140,14 +153,16 @@ public class AnimeService {
     /**
      * Restituisce gli anime per iniziale, gestendo numeri e simboli con il valore symbol.
      * @param letter parametro letter
+     * @param adult 'hide' per escludere i contenuti per adulti (rating R, R+, Rx)
      * @return il risultato dell'operazione
      */
-    public List<AnimeDTO> getAnimeByInitial(String letter) {
+    public List<AnimeDTO> getAnimeByInitial(String letter, String adult) {
         List<AnimeDetails> entities;
+        String normalizedAdult = normalizeAdult(adult);
         if ("#".equals(letter) || "symbol".equalsIgnoreCase(letter)) {
-            entities = repository.findByTitleStartingWithSpecialChar();
+            entities = repository.findByTitleStartingWithSpecialChar(normalizedAdult);
         } else {
-            entities = repository.findByTitleStartingWith(letter);
+            entities = repository.findByTitleStartingWith(letter, normalizedAdult);
         }
         return entities.stream().map(this::convertToDTO).collect(Collectors.toList());
     }
@@ -157,10 +172,11 @@ public class AnimeService {
      * Cerca gli anime per testo nel titolo con l'ordinamento normalizzato.
      * @param keyword parametro keyword
      * @param sort parametro sort
+     * @param adult 'hide' per escludere i contenuti per adulti (rating R, R+, Rx)
      * @return il risultato dell'operazione
      */
-    public List<AnimeDTO> searchAnimeByTitle(String keyword, String sort) {
-        return repository.searchByTitle(keyword, normalizeSort(sort, "relevance")).stream()
+    public List<AnimeDTO> searchAnimeByTitle(String keyword, String sort, String adult) {
+        return repository.searchByTitle(keyword, normalizeSort(sort, "relevance"), normalizeAdult(adult)).stream()
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
     }
@@ -201,12 +217,13 @@ public class AnimeService {
      * @param page parametro page
      * @param size parametro size
      * @param sort parametro sort
+     * @param adult 'hide' per escludere i contenuti per adulti (rating R, R+, Rx)
      * @return il risultato dell'operazione
      */
-    public Page<AnimeDTO> filterAnime(String genres, String langs, String letter, String keyword, int page, int size, String sort) {
+    public Page<AnimeDTO> filterAnime(String genres, String langs, String letter, String keyword, int page, int size, String sort, String adult) {
         String defaultSort = (keyword != null && !keyword.isBlank()) ? "relevance" : "title-asc";
         return repository.filterAnimeMulti(genres, langs, letter, keyword,
-                normalizeSort(sort, defaultSort), pageRequest(page, size))
+                normalizeSort(sort, defaultSort), normalizeAdult(adult), pageRequest(page, size))
                 .map(this::convertToDTO);
     }
 }

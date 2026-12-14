@@ -49,11 +49,11 @@
         <a href="#" class="text-decoration-none lettera-ombra fs-5 letter-btn" data-letter="Z">Z</a>
     </div>
 
-    <!-- Ordinamento dichiarato e cambiabile (predefinito: titolo A-Z, con ricerca: rilevanza) -->
+    <!-- Ordinamento dichiarato e cambiabile (predefinito: titolo A-Z; rilevanza solo con ricerca, altrimenti disabilitata) -->
     <div class="d-flex align-items-center gap-2">
         <label for="sortSelect" class="fw-bold text-body-secondary">Ordine:</label>
         <select id="sortSelect" class="form-select shadow-sm" aria-label="Ordinamento degli anime">
-            <option value="relevance">Rilevanza</option>
+            <option value="relevance" disabled>Rilevanza</option>
             <option value="title-asc" selected>Titolo A–Z</option>
             <option value="title-desc">Titolo Z–A</option>
             <option value="year-desc">Anno: più recenti</option>
@@ -69,7 +69,7 @@
 
 <!-- Filtri attivi rimovibili singolarmente e conteggio risultati -->
 <div id="activeFiltersChips" class="d-flex flex-wrap gap-2 mb-2" aria-label="Filtri attivi"></div>
-<p id="resultsSummary" class="text-body-secondary small mb-3" aria-live="polite"></p>
+<p id="resultsSummary" class="text-body-secondary small mb-3" aria-live="polite">Caricamento in corso…</p>
 
 <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
     <div class="form-check form-switch mb-0">
@@ -91,9 +91,10 @@
         <i aria-hidden="true" class="bi bi-arrow-left me-2"></i>Precedente
     </button>
     <span class="fw-bold text-body-secondary bg-white px-3 py-2 rounded shadow-sm border indicatore-pagina" id="pageIndicator">
-        Pagina <span id="currentPageNum">1</span> di <span id="totalPagesNum">1</span>
+        <span id="pageIndicatorLoading">Caricamento…</span>
+        <span id="pageIndicatorText" class="d-none">Pagina <span id="currentPageNum">–</span> di <span id="totalPagesNum">–</span></span>
     </span>
-    <button class="btn btn-outline-primary px-4 shadow-sm" id="nextPageBtn" aria-disabled="false">
+    <button class="btn btn-outline-secondary px-4 shadow-sm" id="nextPageBtn" disabled aria-disabled="true">
         Successivo<i aria-hidden="true" class="bi bi-arrow-right ms-2"></i>
     </button>
 </div>
@@ -192,13 +193,63 @@
         const letterButtons = document.querySelectorAll('.letter-btn');
         const activeFiltersBadge = document.getElementById('activeFiltersBadge');
         const sortSelect = document.getElementById('sortSelect');
+        const relevanceOption = sortSelect.querySelector('option[value="relevance"]');
         const activeFiltersChips = document.getElementById('activeFiltersChips');
         const resultsSummary = document.getElementById('resultsSummary');
         const totalPagesNum = document.getElementById('totalPagesNum');
+        const pageIndicatorLoading = document.getElementById('pageIndicatorLoading');
+        const pageIndicatorText = document.getElementById('pageIndicatorText');
         const hideAdultSwitch = document.getElementById('hideAdultSwitch');
         const adultHiddenNote = document.getElementById('adultHiddenNote');
         let hideAdult = false;
         let lastAnimeList = null;
+
+        /**
+         * Stato disabilitato coerente dei pulsanti di paginazione: un
+         * pulsante disabilitato non resta blu (outline-primary) e
+         * aria-disabled riflette sempre lo stato reale.
+         * @param {boolean} isFirst - True se non esiste una pagina precedente.
+         * @param {boolean} isLast - True se non esiste una pagina successiva.
+         * @returns {void}
+         */
+        function setPaginationDisabled(isFirst, isLast) {
+            prevPageBtn.disabled = isFirst;
+            prevPageBtn.setAttribute('aria-disabled', String(isFirst));
+            nextPageBtn.disabled = isLast;
+            nextPageBtn.setAttribute('aria-disabled', String(isLast));
+            nextPageBtn.classList.toggle('btn-outline-primary', !isLast);
+            nextPageBtn.classList.toggle('btn-outline-secondary', isLast);
+        }
+
+        /**
+         * Stato neutro della paginazione mentre una richiesta e' in corso:
+         * conteggio e indicatore di pagina precedenti non devono restare
+         * visibili come se fossero quelli della nuova vista (cambio pagina,
+         * ordinamento, ricerca o filtri), quindi si mostra "Caricamento…"
+         * e si disabilitano entrambi i pulsanti finche' non arriva la
+         * risposta con i nuovi totali.
+         * @returns {void}
+         */
+        function setPaginationLoading() {
+            paginationContainer.classList.remove('d-none');
+            setPaginationDisabled(true, true);
+            pageIndicatorLoading.textContent = 'Caricamento…';
+            pageIndicatorLoading.classList.remove('d-none');
+            pageIndicatorText.classList.add('d-none');
+            resultsSummary.textContent = 'Caricamento in corso…';
+        }
+
+        /**
+         * Stato neutro senza pagina da dichiarare (nessun risultato o
+         * errore): indicatore senza numeri inventati e pulsanti disabilitati.
+         * @returns {void}
+         */
+        function setPaginationNeutral() {
+            setPaginationDisabled(true, true);
+            pageIndicatorLoading.textContent = '—';
+            pageIndicatorLoading.classList.remove('d-none');
+            pageIndicatorText.classList.add('d-none');
+        }
 
         // Carica una pagina di anime dal backend. I criteri attivi (lettera, ricerca,
         // generi, lingue) arrivano dall'URL e il server li applica TUTTI insieme.
@@ -208,18 +259,22 @@
             // Skeleton al posto dei risultati precedenti: è chiaro che la
             // lista sta caricando e non si confondono vecchi e nuovi risultati
             renderSkeletonCards();
-            // Niente conteggi della vista precedente durante il caricamento
-            resultsSummary.textContent = 'Caricamento in corso…';
+            // Niente conteggi ne' indicatore di pagina della vista
+            // precedente durante il caricamento
+            setPaginationLoading();
             adultHiddenNote.textContent = '';
-            paginationContainer.classList.remove('d-none');
-            prevPageBtn.disabled = true;
-            nextPageBtn.disabled = true;
 
-            let apiUrl = `/api/anime?page=${page}&size=${pageSize}&sort=${view.sort}`;
-            if (view.q || view.letter || view.genres || view.lang || view.sort !== 'title-asc') {
+            // adult=hide va al server: l'esclusione dei contenuti per adulti
+            // avviene in query sul backend, quindi conteggio totale, numero
+            // di pagine e 12 schede per pagina sono gia' quelli filtrati
+            // (prima il client nascondeva le card ricevute: conteggio fermo
+            // al totale completo e pagine da 11 schede senza rimpiazzo).
+            let apiUrl = `/api/anime?page=${page}&size=${pageSize}&sort=${view.sort}&adult=${view.adult}`;
+            if (view.q || view.letter || view.genres || view.lang || view.adult || view.sort !== 'title-asc') {
                 const params = new URLSearchParams({
                     page, size: pageSize,
-                    genres: view.genres, lang: view.lang, letter: view.letter, q: view.q, sort: view.sort
+                    genres: view.genres, lang: view.lang, letter: view.letter, q: view.q, sort: view.sort,
+                    adult: view.adult
                 });
                 apiUrl = `/api/anime/filter?${params}`;
             }
@@ -242,11 +297,17 @@
                     renderAnimeCards(data.content);
                     updatePaginationControls(data);
                 } else {
-                    resultsSummary.textContent = '0 risultati';
                     lastAnimeList = null;
                     adultHiddenNote.textContent = '';
                     showEmptyState(emptyMessage(view));
-                    updatePaginationControls({ first: true, last: true });
+                    // Pagina oltre l'ultima (totale > 0 ma nessun contenuto):
+                    // i totali reali restano; con 0 risultati niente pagina
+                    // inventata, solo conteggio e indicatore neutro.
+                    if (Number(data.totalElements) > 0) updatePaginationControls(data);
+                    else {
+                        resultsSummary.textContent = '0 risultati';
+                        setPaginationNeutral();
+                    }
                 }
             } catch (error) {
                 request.finish();
@@ -255,8 +316,7 @@
                 // In errore niente conteggi obsoleti e paginazione disattivata
                 resultsSummary.textContent = '';
                 adultHiddenNote.textContent = '';
-                prevPageBtn.disabled = true;
-                nextPageBtn.disabled = true;
+                setPaginationNeutral();
                 paginationContainer.classList.add('d-none');
                 showErrorState(request.isTimeout()
                     ? "La ricerca sta impiegando troppo tempo. Riprova tra qualche istante."
@@ -288,8 +348,8 @@
 
         function emptyMessage(view) {
             const base = view.q ? `Nessun anime trovato contenente "${escapeHtml(view.q)}"` : 'Nessun anime trovato';
-            const otherFilters = view.letter || view.genres || view.lang;
-            return base + (otherFilters ? ' con i filtri selezionati.' : '.');
+            const otherFilters = view.letter || view.genres || view.lang || view.adult;
+            return base + (otherFilters ? ' con i filtri selezionati (contenuti per adulti esclusi, se l\'interruttore e attivo).' : '.');
         }
 
         function parseGenres(genresData) {
@@ -340,16 +400,13 @@
         function renderAnimeCards(animeList) {
             animeContainer.removeAttribute('aria-busy');
             animeContainer.innerHTML = '';
-            const visibleList = hideAdult ? animeList.filter(anime => !adultBadgeLabel(anime)) : animeList;
-            const hiddenCount = animeList.length - visibleList.length;
-            adultHiddenNote.textContent = hideAdult && hiddenCount > 0
-                ? `${hiddenCount} ${hiddenCount === 1 ? 'titolo per adulti nascosto' : 'titoli per adulti nascosti'} in questa pagina.`
+            // Nessun nascondimento lato client: con adult=hide il server ha
+            // gia' escluso i contenuti per adulti da risultati, conteggio e
+            // paginazione, quindi qui arrivano solo schede da mostrare.
+            adultHiddenNote.textContent = hideAdult
+                ? 'Contenuti per adulti esclusi dal server: conteggio e pagine li escludono gia\'.'
                 : '';
-            if (visibleList.length === 0) {
-                showEmptyState('In questa pagina ci sono solo contenuti per adulti, nascosti dall\'interruttore qui sopra.');
-                return;
-            }
-            visibleList.forEach(anime => {
+            animeList.forEach(anime => {
                 const displayTitle = anime.title || anime.name || 'Titolo non specificato';
                 const animeId = anime.malId || 'N/D';
                 const imageUrl = anime.image_url || anime.imageUrl;
@@ -358,8 +415,13 @@
 
                 let genresHtml = '';
                 if (genresArray.length > 0) {
+                    // Il clic sul genere aggiunge il genere ai criteri attivi
+                    // (vedi listener su animeContainer) invece di ricaricare
+                    // la pagina perdendo ricerca, filtri e adult=hide; l'href
+                    // resta come ripiego e porta comunque adult=hide.
+                    const adultSuffix = hideAdult ? '&adult=hide' : '';
                     genresHtml = genresArray.map(genre =>
-                        `<a href="/?genres=${encodeURIComponent(genre)}" class="badge badge-lungo bg-primary text-decoration-none">${escapeHtml(genre)}</a>`
+                        `<a href="/?genres=${encodeURIComponent(genre)}${adultSuffix}" data-genre="${escapeHtml(genre)}" class="badge badge-lungo bg-primary text-decoration-none">${escapeHtml(genre)}</a>`
                     ).join('');
                 } else {
                     genresHtml = `<span class="text-body-secondary small">Nessun genere</span>`;
@@ -409,18 +471,28 @@
             });
         }
 
+        /**
+         * Aggiorna conteggio, indicatore di pagina e pulsanti con i totali
+         * della risposta appena arrivata: solo ora i numeri tornano
+         * visibili, sostituendo lo stato neutro di caricamento.
+         * @param {object} pageMetaData - Metadati di paginazione del backend.
+         * @returns {void}
+         */
         function updatePaginationControls(pageMetaData) {
             const totalElements = Number(pageMetaData.totalElements ?? (pageMetaData.content ? pageMetaData.content.length : 0)) || 0;
+            if (totalElements === 0) {
+                resultsSummary.textContent = '0 risultati';
+                setPaginationNeutral();
+                return;
+            }
             const totalPages = Math.max(pageMetaData.totalPages ?? 1, 1);
             currentPageNum.innerText = currentPage + 1;
             totalPagesNum.innerText = totalPages;
-            resultsSummary.textContent = `${totalElements} ${totalElements === 1 ? 'risultato' : 'risultati'} — Pagina ${currentPage + 1} di ${totalPages}`;
-            const isFirst = pageMetaData.first !== false;
-            const isLast = pageMetaData.last !== false;
-            prevPageBtn.disabled = isFirst;
-            prevPageBtn.setAttribute('aria-disabled', String(isFirst));
-            nextPageBtn.disabled = isLast;
-            nextPageBtn.setAttribute('aria-disabled', String(isLast));
+            pageIndicatorLoading.classList.add('d-none');
+            pageIndicatorText.classList.remove('d-none');
+            const adultSuffix = readViewFromUrl().adult === 'hide' ? ' (contenuti per adulti esclusi)' : '';
+            resultsSummary.textContent = `${totalElements} ${totalElements === 1 ? 'risultato' : 'risultati'}${adultSuffix} — Pagina ${currentPage + 1} di ${totalPages}`;
+            setPaginationDisabled(pageMetaData.first !== false, pageMetaData.last !== false);
         }
 
         // Al cambio pagina si torna all'inizio della griglia, come nelle altre sezioni.
@@ -458,7 +530,11 @@
         // Regole:
         //   - generi e lingue si combinano con la lettera oppure con la ricerca, in qualsiasi ordine
         //   - lettera e ricerca testuale si escludono a vicenda: sceglierne una toglie l'altra
-        //   - una nuova ricerca (testo non vuoto) riparte da zero: azzera anche lettera e filtri avanzati
+        //   - una nuova ricerca mantiene generi, lingue e adult=hide attivi (niente
+        //     criteri persi in silenzio): per toglierli si usano i chip o "Rimuovi filtri"
+        //   - adult=hide (interruttore "Nascondi i contenuti per adulti") si somma a
+        //     tutti gli altri criteri e sopravvive a ricerca, lettera, genere da
+        //     scheda, chip, ordinamento e paginazione; il server lo applica in query
         // Ogni azione aggiorna l'URL (pushState) e ridisegna la pagina a partire da esso;
         // Indietro/Avanti (popstate) fanno lo stesso.
         // ============================================================
@@ -487,15 +563,51 @@
             });
             searchInput.value = view.q;
             sortSelect.value = view.sort;
+            // Come in Persone: rilevanza disabilitata senza ricerca attiva
+            relevanceOption.disabled = !view.q;
             hideAdult = view.adult === 'hide';
             hideAdultSwitch.checked = hideAdult;
-            // "Tutti" è evidenziato solo senza ricerca, lettera e filtri avanzati
-            const noCriteria = !view.q && !view.letter && genres.size === 0 && langs.size === 0;
+            // "Tutti" è evidenziato solo senza ricerca, lettera, filtri avanzati e adult=hide
+            const noCriteria = !view.q && !view.letter && genres.size === 0 && langs.size === 0 && !view.adult;
             setActiveLetterButton(view.letter || (noCriteria ? 'ALL' : null));
             renderActiveFilterChips(view, genres, langs);
-            const activeCount = genres.size + langs.size;
+            const activeCount = genres.size + langs.size + (view.adult ? 1 : 0);
             activeFiltersBadge.textContent = activeCount;
             activeFiltersBadge.classList.toggle('d-none', activeCount === 0);
+        }
+
+        // Etichette italiane delle lingue per i chip: solo presentazione,
+        // il valore del filtro (URL e backend) resta quello del dataset.
+        const LANGUAGE_LABELS_IT = {
+            japanese: 'Giapponese', italian: 'Italiano', english: 'Inglese',
+            spanish: 'Spagnolo', french: 'Francese', german: 'Tedesco',
+            portuguese: 'Portoghese', korean: 'Coreano', chinese: 'Cinese',
+            mandarin: 'Mandarino', cantonese: 'Cantonese', russian: 'Russo',
+            arabic: 'Arabo', hindi: 'Hindi', dutch: 'Olandese', polish: 'Polacco',
+            turkish: 'Turco', thai: 'Thailandese', indonesian: 'Indonesiano',
+            tagalog: 'Tagalog', hebrew: 'Ebraico', hungarian: 'Ungherese',
+            'portuguese (br)': 'Portoghese (BR)',
+            'portuguese (brazil)': 'Portoghese (Brasile)',
+            'spanish (latin america)': 'Spagnolo (America Latina)',
+            'spanish (spain)': 'Spagnolo (Spagna)',
+            'english (us)': 'Inglese (USA)',
+            'english (uk)': 'Inglese (Regno Unito)'
+        };
+
+        /**
+         * Etichetta italiana di una lingua (varianti con parentesi incluse).
+         * @param {string} value - Lingua dal dataset, valore del filtro.
+         * @returns {string} Etichetta da mostrare nell'interfaccia.
+         */
+        function languageLabelIt(value) {
+            const key = String(value).trim().toLowerCase();
+            if (LANGUAGE_LABELS_IT[key]) return LANGUAGE_LABELS_IT[key];
+            const match = String(value).trim().match(/^(.+?)\s*\((.+)\)$/);
+            if (match) {
+                const base = LANGUAGE_LABELS_IT[match[1].trim().toLowerCase()];
+                if (base) return `${base} (${match[2].trim()})`;
+            }
+            return value;
         }
 
         // Chip dei criteri attivi: ognuno si rimuove singolarmente con la x,
@@ -505,7 +617,8 @@
             if (view.q) chips.push({ type: 'q', value: view.q, label: `Ricerca: "${view.q}"` });
             if (view.letter) chips.push({ type: 'letter', value: view.letter, label: `Iniziale: ${view.letter}` });
             genres.forEach(g => chips.push({ type: 'genres', value: g, label: `Genere: ${g}` }));
-            langs.forEach(l => chips.push({ type: 'lang', value: l, label: `Lingua: ${l}` }));
+            langs.forEach(l => chips.push({ type: 'lang', value: l, label: `Lingua: ${languageLabelIt(l)}` }));
+            if (view.adult) chips.push({ type: 'adult', value: 'hide', label: 'Contenuti per adulti nascosti' });
 
             activeFiltersChips.innerHTML = chips.map(chip => `
                 <span class="badge rounded-pill text-bg-primary d-inline-flex align-items-center gap-1 py-2 px-3" data-bs-theme="dark">
@@ -530,13 +643,32 @@
                 genres: type === 'genres' ? without(view.genres) : view.genres,
                 lang: type === 'lang' ? without(view.lang) : view.lang,
                 sort: (!nextQ && view.sort === 'relevance') ? '' : view.sort,
-                adult: view.adult
+                adult: type === 'adult' ? '' : view.adult
             });
         });
+
+        /**
+         * Normalizza l'URL se dichiara la rilevanza senza ricerca: la
+         * rilevanza ha senso solo con un testo cercato, quindi il
+         * parametro sort viene tolto e resta il predefinito titolo A-Z
+         * gia' applicato a selettore e risultati. replaceState corregge
+         * la voce corrente senza aggiungerne una nuova: Indietro/Avanti
+         * conservano la loro pila, ma nessuna voce resta incoerente.
+         * @param {object} view - Vista letta dall'URL.
+         */
+        function normalizeRelevanceUrl(view) {
+            const params = new URLSearchParams(window.location.search);
+            if (!view.q && params.get('sort') === 'relevance') {
+                params.delete('sort');
+                const query = params.toString();
+                window.history.replaceState({}, '', window.location.pathname + (query ? `?${query}` : ''));
+            }
+        }
 
         // Ridisegna la pagina in base all'URL corrente
         function renderView() {
             const view = readViewFromUrl();
+            normalizeRelevanceUrl(view);
             syncControlsToView(view);
             currentPage = view.page;
             loadAnimeData(currentPage);
@@ -545,8 +677,12 @@
         // Porta l'utente su una nuova vista: aggiunge una voce alla cronologia
         // (solo se l'URL cambia davvero) e ridisegna la pagina
         function navigateTo(params) {
+            // La rilevanza senza ricerca non entra mai nell'URL:
+            // senza q si omette sort e vale il predefinito titolo A-Z
+            const nextParams = (params.sort === 'relevance' && !params.q)
+                ? { ...params, sort: '' } : params;
             const url = new URL('/', window.location.origin);
-            Object.entries(params).forEach(([key, value]) => {
+            Object.entries(nextParams).forEach(([key, value]) => {
                 if (value) url.searchParams.set(key, value);
             });
             if (url.href !== window.location.href) window.history.pushState({}, '', url);
@@ -565,12 +701,13 @@
             });
         });
 
-        // Ricerca: con un testo riparte da zero; a campo vuoto toglie solo la ricerca
+        // Ricerca: mantiene generi, lingue e adult=hide attivi (la lettera si
+        // toglie perche' si esclude con la ricerca); a campo vuoto toglie solo la ricerca
         function submitSearch() {
             const q = searchInput.value.trim();
             const view = readViewFromUrl();
             if (q) {
-                navigateTo({ q, sort: 'relevance', adult: view.adult });
+                navigateTo({ q, genres: view.genres, lang: view.lang, sort: 'relevance', adult: view.adult });
             } else {
                 navigateTo({ letter: view.letter, genres: view.genres, lang: view.lang, sort: view.sort === 'relevance' ? '' : view.sort, adult: view.adult });
             }
@@ -600,7 +737,23 @@
         });
 
         hideAdultSwitch.addEventListener('change', () => {
-            navigateTo({ ...readViewFromUrl(), adult: hideAdultSwitch.checked ? 'hide' : '' });
+            // Niente pagina corrente: con l'esclusione lato server il numero
+            // di pagine cambia e la pagina attuale potrebbe non esistere piu'
+            const view = readViewFromUrl();
+            navigateTo({ q: view.q, letter: view.letter, genres: view.genres, lang: view.lang, sort: view.sort, adult: hideAdultSwitch.checked ? 'hide' : '' });
+        });
+
+        // Genere cliccato da una scheda: si aggiunge ai generi attivi e
+        // mantiene ricerca o lettera, lingue, ordinamento e adult=hide,
+        // senza ricaricare la pagina (cronologia come le altre azioni)
+        animeContainer.addEventListener('click', (e) => {
+            const genreLink = e.target.closest('[data-genre]');
+            if (!genreLink) return;
+            e.preventDefault();
+            const view = readViewFromUrl();
+            const genres = new Set(view.genres ? view.genres.split(',') : []);
+            genres.add(genreLink.getAttribute('data-genre'));
+            navigateTo({ q: view.q, letter: view.letter, genres: Array.from(genres).join(','), lang: view.lang, sort: view.sort, adult: view.adult });
         });
 
         // Al caricamento (anche con ricarica o link condiviso) la vista nasce dall'URL
@@ -619,9 +772,16 @@
             navigateTo({ q: view.q, letter: view.letter, genres: genres.join(','), lang: langs.join(','), sort: view.sort, adult: view.adult });
         }
 
-        // Cambio ordinamento: mantiene lettera, ricerca e filtri attivi
+        // Cambio ordinamento: mantiene lettera, ricerca e filtri attivi.
+        // La rilevanza e' disabilitata senza ricerca; se arrivasse
+        // comunque (es. da tastiera o script), si ripristina
+        // l'ordinamento precedente senza toccare URL e cronologia.
         sortSelect.addEventListener('change', () => {
             const view = readViewFromUrl();
+            if (sortSelect.value === 'relevance' && !view.q) {
+                sortSelect.value = view.sort;
+                return;
+            }
             navigateTo({ q: view.q, letter: view.letter, genres: view.genres, lang: view.lang, sort: sortSelect.value, adult: view.adult });
         });
 

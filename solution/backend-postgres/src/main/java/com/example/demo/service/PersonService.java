@@ -10,7 +10,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -92,78 +91,58 @@ public class PersonService {
         };
     }
 
-    /**
-     * Costruisce la paginazione con l'ordinamento dichiarato scelto.
-     * @param page parametro page
-     * @param size parametro size
-     * @param sort parametro sort
-     * @return il risultato dell'operazione
-     */
-    private Pageable pageableFor(int page, int size, String sort) {
-        Sort ordering = switch (normalizeSort(sort, "name-asc")) {
-            case "name-desc" -> Sort.by(Sort.Order.desc("name"), Sort.Order.asc("personMalId"));
-            case "favorites-desc" -> Sort.by(Sort.Order.desc("favorites").nullsLast(), Sort.Order.asc("name"));
-            default -> Sort.by(Sort.Order.asc("name"), Sort.Order.asc("personMalId"));
-        };
-        return PageRequest.of(page, size, ordering);
-    }
-
     // 1. Lista paginata con ordinamento dichiarato (predefinito: nome A-Z)
     /**
      * Restituisce una pagina di persone, con filtro opzionale per iniziale e lavoro rappresentativo.
-     * @param letter parametro letter
-     * @param page parametro page
-     * @param size parametro size
-     * @param sort parametro sort
-     * @return il risultato dell'operazione
+     * Con {@code #} o {@code symbol} restituisce i nomi che non iniziano con
+     * una lettera A-Z (numeri e simboli), come nelle sezioni Anime e
+     * Personaggi; con una lettera A-Z i nomi con quella iniziale visibile.
+     * @param letter lettera iniziale, oppure {@code #} / {@code symbol} per
+     *               numeri e simboli; vuota o {@code ALL} per la lista completa
+     * @param page numero di pagina, a partire da 0
+     * @param size elementi per pagina
+     * @param sort ordinamento richiesto: {@code name-asc} (predefinito),
+     *             {@code name-desc} oppure {@code favorites-desc}; negli
+     *             ordinamenti per nome i nomi nulli, vuoti, sconosciuti o con
+     *             alfabeti non latini stanno in fondo in entrambi i sensi
+     * @return pagina di schede persona con la lettera iniziale richiesta
      */
     @Transactional(readOnly = true)
     public Page<PersonDTO> getAllPeople(String letter, int page, int size, String sort) {
         String normalized = normalizeSort(sort, "name-asc");
-        Pageable pageable = pageableFor(page, size, normalized);
+        // Ordinamento nella query nativa del repository (nomi in fondo in
+        // Z-A inclusi): il Pageable porta solo pagina e dimensione.
+        Pageable pageable = PageRequest.of(page, size);
 
         if (letter != null && !letter.trim().isEmpty() && !letter.equals("ALL")) {
-            if (letter.equals("#")) {
-                /**
-                 * Converte una pagina di entita in DTO aggiungendo le informazioni per le schede in lista con una sola query.
-                 * @param size)) parametro size))
-                 * @return il risultato dell'operazione
-                 */
-                return toDTOPage(personRepository.findNonAlphabeticalNames(normalized, PageRequest.of(page, size)));
+            if (letter.equals("#") || letter.equalsIgnoreCase("symbol")) {
+                return toDTOPage(personRepository.findNonAlphabeticalNames(normalized, pageable));
             } else {
-                /**
-                 * Converte una pagina di entita in DTO aggiungendo le informazioni per le schede in lista con una sola query.
-                 * @param pageable) parametro pageable)
-                 * @return il risultato dell'operazione
-                 */
-                return toDTOPage(personRepository.findByNameStartingWithIgnoreCase(letter, pageable));
+                return toDTOPage(personRepository.findByNameStartingWithIgnoreCase(letter, normalized, pageable));
             }
         }
-        /**
-         * Converte una pagina di entita in DTO aggiungendo le informazioni per le schede in lista con una sola query.
-         * @param personRepository.findAll(pageable) parametro personRepository.findAll(pageable)
-         * @return il risultato dell'operazione
-         */
-        return toDTOPage(personRepository.findAll(pageable));
+        return toDTOPage(personRepository.findAllSorted(normalized, pageable));
     }
 
-    // 2. Ricerca testuale (predefinito: rilevanza, nome esatto per primo)
+    // 2. Ricerca testuale per token (predefinito: rilevanza, nome esatto per primo)
     /**
-     * Cerca le persone il cui nome contiene la parola chiave.
-     * @param q parametro q
-     * @param page parametro page
-     * @param size parametro size
-     * @param sort parametro sort
-     * @return il risultato dell'operazione
+     * Cerca le persone il cui nome contiene tutti i token della query, in
+     * qualsiasi ordine (cognome-nome trova nome-cognome), con lavoro
+     * rappresentativo per le schede in lista.
+     * @param q testo di ricerca: token separati da spazio o virgola, tutti richiesti
+     * @param page numero di pagina, a partire da 0
+     * @param size elementi per pagina
+     * @param sort ordinamento richiesto: {@code relevance} (predefinito),
+     *             {@code name-asc}, {@code name-desc} oppure
+     *             {@code favorites-desc}; negli ordinamenti per nome i nomi
+     *             nulli, vuoti, sconosciuti o con alfabeti non latini stanno
+     *             in fondo in entrambi i sensi
+     * @return pagina di schede persona corrispondenti alla ricerca
      */
     @Transactional(readOnly = true)
     public Page<PersonDTO> searchPeople(String q, int page, int size, String sort) {
-        /**
-         * Converte una pagina di entita in DTO aggiungendo le informazioni per le schede in lista con una sola query.
-         * @param size)) parametro size))
-         * @return il risultato dell'operazione
-         */
-        return toDTOPage(personRepository.searchByName(q, normalizeSort(sort, "relevance"), PageRequest.of(page, size)));    }
+        return toDTOPage(personRepository.searchByName(q, normalizeSort(sort, "relevance"), PageRequest.of(page, size)));
+    }
 
     // Converte una pagina di entità in DTO aggiungendo, con una sola query,
     // il lavoro rappresentativo (ruolo e anime) di ciascuna persona.

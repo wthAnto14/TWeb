@@ -143,14 +143,14 @@ public class PersonController {
      * @return il risultato dell'operazione
      */
     @GetMapping("/search")
-    @Operation(summary = "Ricerca testuale", description = "Cerca membri dello staff o doppiatori tramite una parola chiave.")
+    @Operation(summary = "Ricerca testuale", description = "Cerca membri dello staff o doppiatori per nome: tutte le parole cercate (separate da spazio o virgola) devono comparire nel nome, in qualsiasi ordine; ad esempio 'Tanaka Mayumi' trova 'Mayumi Tanaka'. Con ordinamento relevance vengono prima nome esatto e frase nell'ordine scritto, poi le corrispondenze per soli token.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Pagina di persone corrispondenti", content = @Content(mediaType = "application/json", schema = @Schema(implementation = Page.class, description = "Pagina Spring Data: content con gli elementi, totalElements, totalPages, number, size, first, last"))),
             @ApiResponse(responseCode = "400", description = "Parametro non valido, es. id o pagina non numerici o parametro obbligatorio assente", content = @Content(mediaType = "application/json", schema = @Schema(type = "object", description = "Corpo di errore predefinito di Spring: timestamp, status, error, path"))),
             @ApiResponse(responseCode = "500", description = "Errore interno del server o del database", content = @Content(mediaType = "application/json", schema = @Schema(type = "object", description = "Corpo di errore predefinito di Spring: timestamp, status, error, path")))
     })
     public ResponseEntity<Page<PersonDTO>> searchPeople(
-            @Parameter(description = "Parola chiave di ricerca") @RequestParam String q,
+            @Parameter(description = "Testo di ricerca: parole separate da spazio o virgola, tutte richieste nel nome, in qualsiasi ordine") @RequestParam String q,
             @Parameter(description = "Numero della pagina") @RequestParam(defaultValue = "0") int page,
             @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "24") int size,
             @Parameter(description = "Ordinamento: relevance (predefinito), name-asc, name-desc, favorites-desc") @RequestParam(defaultValue = "relevance") String sort) {

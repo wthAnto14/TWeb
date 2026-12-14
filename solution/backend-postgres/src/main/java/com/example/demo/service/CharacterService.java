@@ -8,7 +8,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,19 +35,21 @@ public class CharacterService {
     }
 
     /**
-     * Restituisce una pagina di personaggi con l'apparizione principale per le schede in lista.
-     * @param pageable parametro pageable
-     * @return il risultato dell'operazione
+     * Restituisce una pagina di personaggi con l'apparizione principale per
+     * le schede in lista, con l'ordinamento dichiarato scelto.
+     * Negli ordinamenti per nome i nomi nulli, vuoti, sconosciuti o con
+     * alfabeti non latini stanno in fondo sia in A-Z sia in Z-A
+     * (ordinamento nella query nativa del repository).
+     * @param page numero di pagina, a partire da 0
+     * @param size elementi per pagina
+     * @param sort ordinamento richiesto: {@code name-asc} (predefinito),
+     *             {@code name-desc} oppure {@code favorites-desc}
+     * @return pagina di schede personaggio
      */
     @Transactional(readOnly = true)
-
-    public Page<CharacterDTO> getAllCharacters(Pageable pageable) {
-        /**
-         * Converte una pagina di entita in DTO aggiungendo le informazioni per le schede in lista con una sola query.
-         * @param pageable) parametro pageable)
-         * @return il risultato dell'operazione
-         */
-        return toDTOPage(characterRepository.findByNameNotContainingIgnoreCase("- MyAnimeList.net", pageable));
+    public Page<CharacterDTO> getAllCharacters(int page, int size, String sort) {
+        return toDTOPage(characterRepository.findAllSorted(
+                normalizeSort(sort, "name-asc"), PageRequest.of(page, size)));
     }
 
     /**
@@ -76,7 +77,7 @@ public class CharacterService {
      *
      * <p>L'ordinamento viene passato alla query nativa del repository e il
      * {@link Pageable} porta solo pagina e dimensione: se il Pageable
-     * contenesse un {@link Sort} con i nomi delle proprieta' dell'entita'
+     * contenesse un {@code Sort} con i nomi delle proprieta' dell'entita'
      * (es. {@code characterMalId}), Spring Data lo appenderebbe alla query
      * nativa cosi' com'e' e PostgreSQL cercherebbe una colonna inesistente
      * (quella reale e' {@code character_mal_id}), rispondendo con un errore.
@@ -113,32 +114,6 @@ public class CharacterService {
             case "relevance", "name-asc", "name-desc", "favorites-desc" -> sort;
             default -> defaultSort;
         };
-    }
-
-    /**
-     * Pageable con l'ordinamento scelto per la lista completa dei personaggi.
-     *
-     * <p>Va usato solo con query derivate o JPQL (come
-     * {@code findByNameNotContainingIgnoreCase}), dove Spring Data traduce i
-     * nomi delle proprieta' dell'entita' nelle colonne del database. Con le
-     * query native (ricerca testuale e indice alfabetico) l'ordinamento deve
-     * stare nella query con i nomi reali delle colonne, altrimenti la
-     * proprieta' {@code characterMalId} finirebbe nell'SQL come colonna
-     * inesistente.
-     *
-     * @param page numero di pagina, a partire da 0
-     * @param size elementi per pagina
-     * @param sort ordinamento richiesto: {@code name-asc} (predefinito),
-     *             {@code name-desc} oppure {@code favorites-desc}
-     * @return pageable con pagina, dimensione e ordinamento
-     */
-    public static Pageable pageableFor(int page, int size, String sort) {
-        Sort ordering = switch (normalizeSort(sort, "name-asc")) {
-            case "name-desc" -> Sort.by(Sort.Order.desc("name"), Sort.Order.asc("characterMalId"));
-            case "favorites-desc" -> Sort.by(Sort.Order.desc("favorites").nullsLast(), Sort.Order.asc("name"));
-            default -> Sort.by(Sort.Order.asc("name"), Sort.Order.asc("characterMalId"));
-        };
-        return PageRequest.of(page, size, ordering);
     }
 
     /**

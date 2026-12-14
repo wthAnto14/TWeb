@@ -49,12 +49,12 @@
     </div>
 </div>
 
-<!-- Ordinamento dichiarato e cambiabile (predefinito: nome A-Z, con ricerca: rilevanza) -->
+<!-- Ordinamento dichiarato e cambiabile (predefinito: nome A-Z; rilevanza solo con ricerca, altrimenti disabilitata) -->
 <div class="d-flex justify-content-end mb-4">
     <div class="d-flex align-items-center gap-2">
         <label for="sortSelect" class="fw-bold text-body-secondary">Ordine:</label>
         <select id="sortSelect" class="form-select shadow-sm" aria-label="Ordinamento">
-            <option value="relevance">Rilevanza</option>
+            <option value="relevance" disabled>Rilevanza</option>
             <option value="name-asc" selected>Nome A–Z</option>
             <option value="name-desc">Nome Z–A</option>
             <option value="favorites-desc">Popolarità</option>
@@ -63,7 +63,7 @@
 </div>
 <!-- Filtri attivi rimovibili singolarmente e conteggio risultati -->
 <div id="activeFiltersChips" class="d-flex flex-wrap gap-2 mb-2" aria-label="Filtri attivi"></div>
-<p id="resultsSummary" class="text-body-secondary small mb-3" aria-live="polite"></p>
+<p id="resultsSummary" class="text-body-secondary small mb-3" aria-live="polite">Caricamento in corso…</p>
 <!-- Griglia Personaggi Dinamica -->
 <div id="charactersContainer" class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3 g-md-4 mb-4"></div>
 
@@ -73,9 +73,10 @@
         <i aria-hidden="true" class="bi bi-arrow-left me-2"></i>Precedente
     </button>
     <span class="fw-bold text-body-secondary bg-white px-3 py-2 rounded shadow-sm border indicatore-pagina" id="pageIndicator">
-        Pagina <span id="currentPageNum">1</span> di <span id="totalPagesNum">1</span>
+        <span id="pageIndicatorLoading">Caricamento…</span>
+        <span id="pageIndicatorText" class="d-none">Pagina <span id="currentPageNum">–</span> di <span id="totalPagesNum">–</span></span>
     </span>
-    <button class="btn btn-outline-primary px-4 shadow-sm" id="nextPageBtn" aria-disabled="false">
+    <button class="btn btn-outline-secondary px-4 shadow-sm" id="nextPageBtn" disabled aria-disabled="true">
         Successivo<i aria-hidden="true" class="bi bi-arrow-right ms-2"></i>
     </button>
 </div>
@@ -98,9 +99,12 @@
     const searchBtn = document.getElementById('searchBtn');
     const letterButtons = document.querySelectorAll('.letter-btn');
     const sortSelect = document.getElementById('sortSelect');
+    const relevanceOption = sortSelect.querySelector('option[value="relevance"]');
     const activeFiltersChips = document.getElementById('activeFiltersChips');
     const resultsSummary = document.getElementById('resultsSummary');
     const totalPagesNum = document.getElementById('totalPagesNum');
+    const pageIndicatorLoading = document.getElementById('pageIndicatorLoading');
+    const pageIndicatorText = document.getElementById('pageIndicatorText');
 
     // GESTIONE RICHIESTE CONCORRENTI: vale solo l'ultima richiesta avviata.
     // Prima di ogni nuova richiesta annulliamo quella ancora in corso, cosi'
@@ -132,17 +136,62 @@
         };
     }
 
+    /**
+     * Stato disabilitato coerente dei pulsanti di paginazione: un
+     * pulsante disabilitato non resta blu (outline-primary) e
+     * aria-disabled riflette sempre lo stato reale.
+     * @param {boolean} isFirst - True se non esiste una pagina precedente.
+     * @param {boolean} isLast - True se non esiste una pagina successiva.
+     * @returns {void}
+     */
+    function setPaginationDisabled(isFirst, isLast) {
+        prevPageBtn.disabled = isFirst;
+        prevPageBtn.setAttribute('aria-disabled', String(isFirst));
+        nextPageBtn.disabled = isLast;
+        nextPageBtn.setAttribute('aria-disabled', String(isLast));
+        nextPageBtn.classList.toggle('btn-outline-primary', !isLast);
+        nextPageBtn.classList.toggle('btn-outline-secondary', isLast);
+    }
+
+    /**
+     * Stato neutro della paginazione mentre una richiesta e' in corso:
+     * conteggio e indicatore di pagina precedenti non devono restare
+     * visibili come se fossero quelli della nuova vista (cambio pagina,
+     * ordinamento, ricerca o filtri), quindi si mostra "Caricamento…"
+     * e si disabilitano entrambi i pulsanti finche' non arriva la
+     * risposta con i nuovi totali.
+     * @returns {void}
+     */
+    function setPaginationLoading() {
+        paginationContainer.classList.remove('d-none');
+        setPaginationDisabled(true, true);
+        pageIndicatorLoading.textContent = 'Caricamento…';
+        pageIndicatorLoading.classList.remove('d-none');
+        pageIndicatorText.classList.add('d-none');
+        resultsSummary.textContent = 'Caricamento in corso…';
+    }
+
+    /**
+     * Stato neutro senza pagina da dichiarare (nessun risultato o
+     * errore): indicatore senza numeri inventati e pulsanti disabilitati.
+     * @returns {void}
+     */
+    function setPaginationNeutral() {
+        setPaginationDisabled(true, true);
+        pageIndicatorLoading.textContent = '—';
+        pageIndicatorLoading.classList.remove('d-none');
+        pageIndicatorText.classList.add('d-none');
+    }
+
     async function loadCharactersData(page) {
         const request = startRequest();
         // Skeleton al posto dei risultati precedenti (come in Anime):
         // l'altezza della griglia resta, cosi' anche lo scroll alla
         // griglia al cambio pagina atterra nel punto giusto.
         renderSkeletonCards();
-        // Niente conteggi della vista precedente durante il caricamento
-        resultsSummary.textContent = 'Caricamento in corso…';
-        paginationContainer.classList.remove('d-none');
-        prevPageBtn.disabled = true;
-        nextPageBtn.disabled = true;
+        // Niente conteggi ne' indicatore di pagina della vista
+        // precedente durante il caricamento
+        setPaginationLoading();
 
         try {
             // Indirizzo di default (lista base)
@@ -173,9 +222,15 @@
                 renderCharacterCards(data.content);
                 updatePaginationControls(data);
             } else {
-                resultsSummary.textContent = '0 risultati';
                 showEmptyState("Nessun personaggio trovato.");
-                updatePaginationControls({ first: true, last: true });
+                // Pagina oltre l'ultima (totale > 0 ma nessun contenuto):
+                // i totali reali restano; con 0 risultati niente pagina
+                // inventata, solo conteggio e indicatore neutro.
+                if (Number(data.totalElements) > 0) updatePaginationControls(data);
+                else {
+                    resultsSummary.textContent = '0 risultati';
+                    setPaginationNeutral();
+                }
             }
         } catch (error) {
             request.finish();
@@ -184,10 +239,7 @@
             // In errore niente conteggi obsoleti e paginazione disattivata:
             // "Successivo" non deve restare attivo su una pagina inesistente
             resultsSummary.textContent = '';
-            prevPageBtn.disabled = true;
-            prevPageBtn.setAttribute('aria-disabled', 'true');
-            nextPageBtn.disabled = true;
-            nextPageBtn.setAttribute('aria-disabled', 'true');
+            setPaginationNeutral();
             paginationContainer.classList.add('d-none');
             showErrorState(request.isTimeout()
                 ? "La ricerca sta impiegando troppo tempo. Riprova tra qualche istante."
@@ -279,18 +331,27 @@
         });
     }
 
+    /**
+     * Aggiorna conteggio, indicatore di pagina e pulsanti con i totali
+     * della risposta appena arrivata: solo ora i numeri tornano
+     * visibili, sostituendo lo stato neutro di caricamento.
+     * @param {object} pageMetaData - Metadati di paginazione del backend.
+     * @returns {void}
+     */
     function updatePaginationControls(pageMetaData) {
         const totalElements = Number(pageMetaData.totalElements ?? (pageMetaData.content ? pageMetaData.content.length : 0)) || 0;
+        if (totalElements === 0) {
+            resultsSummary.textContent = '0 risultati';
+            setPaginationNeutral();
+            return;
+        }
         const totalPages = Math.max(pageMetaData.totalPages ?? 1, 1);
         currentPageNum.innerText = currentPage + 1;
         totalPagesNum.innerText = totalPages;
+        pageIndicatorLoading.classList.add('d-none');
+        pageIndicatorText.classList.remove('d-none');
         resultsSummary.textContent = `${totalElements} ${totalElements === 1 ? 'risultato' : 'risultati'} — Pagina ${currentPage + 1} di ${totalPages}`;
-        const isFirst = pageMetaData.first !== false;
-        const isLast = pageMetaData.last !== false;
-        prevPageBtn.disabled = isFirst;
-        prevPageBtn.setAttribute('aria-disabled', String(isFirst));
-        nextPageBtn.disabled = isLast;
-        nextPageBtn.setAttribute('aria-disabled', String(isLast));
+        setPaginationDisabled(pageMetaData.first !== false, pageMetaData.last !== false);
     }
 
     // Al cambio pagina si torna all'inizio della griglia, come nelle altre sezioni.
@@ -301,6 +362,8 @@
     // Stato della vista nell'URL, come in Anime e Persone: ricerca, lettera e
     // pagina restano nell'indirizzo e si conservano in paginazione.
     function syncUrl() {
+        // Come in Persone: rilevanza disabilitata senza ricerca attiva
+        relevanceOption.disabled = !currentQuery;
         const params = new URLSearchParams();
         if (currentQuery) params.set('q', currentQuery);
         else if (currentLetter !== 'ALL') params.set('letter', currentLetter);
@@ -324,13 +387,33 @@
         return { q, letter, page, sort };
     }
 
+    /**
+     * Normalizza l'URL se dichiara la rilevanza senza ricerca: la
+     * rilevanza ha senso solo con un testo cercato, quindi il
+     * parametro sort viene tolto e resta il predefinito nome A-Z
+     * gia' applicato a selettore e risultati. replaceState corregge
+     * la voce corrente senza aggiungerne una nuova: Indietro/Avanti
+     * conservano la loro pila, ma nessuna voce resta incoerente.
+     * @param {object} view - Vista letta dall'URL.
+     */
+    function normalizeRelevanceUrl(view) {
+        const params = new URLSearchParams(window.location.search);
+        if (!view.q && params.get('sort') === 'relevance') {
+            params.delete('sort');
+            const query = params.toString();
+            window.history.replaceState({}, '', window.location.pathname + (query ? `?${query}` : ''));
+        }
+    }
+
     function renderView() {
         const view = readViewFromUrl();
+        normalizeRelevanceUrl(view);
         currentQuery = view.q;
         currentLetter = view.letter;
         currentPage = view.page;
         currentSort = view.sort;
         sortSelect.value = currentSort;
+        relevanceOption.disabled = !view.q;
         searchInput.value = view.q;
         setActiveLetterButton(view.q ? null : view.letter);
         renderActiveFilterChips();
@@ -436,9 +519,15 @@
         loadCharactersData(currentPage);
     }
 
+    // Cambio ordinamento: la rilevanza e' disabilitata senza
+    // ricerca; se arrivasse comunque, si ripristina l'ordinamento
+    // precedente senza toccare URL, cronologia e risultati.
     sortSelect.addEventListener('change', () => {
+        if (sortSelect.value === 'relevance' && !currentQuery) {
+            sortSelect.value = currentSort;
+            return;
+        }
         currentSort = sortSelect.value;
-        if (currentSort === 'relevance' && !currentQuery) { currentSort = 'name-asc'; sortSelect.value = currentSort; }
         currentPage = 0;
         syncUrl();
         loadCharactersData(currentPage);

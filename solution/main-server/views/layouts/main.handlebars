@@ -89,10 +89,12 @@
         (function () {
             const path = window.location.pathname;
             let section = null;
-            if (path === '/' || path.startsWith('/anime')) section = 'anime';
-            else if (path.startsWith('/characters')) section = 'characters';
-            else if (path.startsWith('/people')) section = 'people';
-            else if (path.startsWith('/caseproduttrici')) section = 'caseproduttrici';
+            // Anche le schede dettaglio (/anime/:id, /characters/:id,
+            // /people/:id) appartengono alla loro sezione.
+            if (path === '/' || /^\/anime(\/|$)/.test(path)) section = 'anime';
+            else if (/^\/characters?(\/|$)/.test(path)) section = 'characters';
+            else if (/^\/(people|person)(\/|$)/.test(path)) section = 'people';
+            else if (/^\/caseproduttrici(\/|$)/.test(path)) section = 'caseproduttrici';
             if (!section) return;
             document.querySelectorAll('.nav-link[data-section="' + section + '"]').forEach(function (link) {
                 link.classList.add('active');

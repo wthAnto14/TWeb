@@ -150,6 +150,15 @@ router.get('/', async (req, res) => {
  *         schema:
  *           type: string
  *         example: A
+ *       - in: query
+ *         name: adult
+ *         required: false
+ *         description: 'hide per escludere i contenuti per adulti (rating R, R+, Rx) in query sul backend: conteggio, paginazione e schede per pagina li escludono gia'
+ *         schema:
+ *           type: string
+ *           default: ''
+ *           enum: ['', hide]
+ *         example: hide
  *     responses:
  *       '200':
  *         description: 'Pagina HTML con gli anime dell''iniziale richiesta'
@@ -172,7 +181,7 @@ router.get('/anime/letter/:letter', async (req, res) => {
     let letter = req.params.letter;
     const apiParam = (letter === '#' || letter === '%23') ? 'symbol' : letter;
     try {
-        const response = await axios.get(`http://127.0.0.1:8080/api/anime/initial/${apiParam}`);
+        const response = await axios.get(`http://127.0.0.1:8080/api/anime/initial/${apiParam}`, { params: { adult: adultParam(req) } });
         res.render('anime', { title: `Anime con iniziale ${letter === 'symbol' ? '#' : letter}`, animeList: response.data, activeLetter: letter === 'symbol' ? '#' : letter, allGenres: [], allLanguages: [] });
     } catch (error) {
         sendErrorPage(res, 500, 'Errore del server', 'Impossibile filtrare gli anime per iniziale.');
@@ -299,6 +308,20 @@ function proxyError(res, error, message) {
     return res.status(500).json({ error: message });
 }
 
+// Filtro contenuti per adulti: solo il valore esplicito adult=hide attiva
+// l'esclusione lato backend (Spring la applica in query sul campo rating,
+// classificazione per eta': R, R+, Rx), cosi' conteggio totale, numero di
+// pagine e schede per pagina restano coerenti. Qualsiasi altro valore
+// viene normalizzato a stringa vuota: mostra tutto, come prima.
+/**
+ * Normalizza il parametro adult della richiesta: solo 'hide' attiva l'esclusione dei contenuti per adulti.
+ * @param {import('express').Request} req - Richiesta Express.
+ * @returns {string} 'hide' oppure stringa vuota.
+ */
+function adultParam(req) {
+    return req.query.adult === 'hide' ? 'hide' : '';
+}
+
 /**
  * @swagger
  * /api/anime:
@@ -332,6 +355,15 @@ function proxyError(res, error, message) {
  *           default: title-asc
  *           enum: [title-asc, title-desc, year-desc, year-asc]
  *         example: title-asc
+ *       - in: query
+ *         name: adult
+ *         required: false
+ *         description: 'hide per escludere i contenuti per adulti (rating R, R+, Rx) in query sul backend: conteggio, paginazione e schede per pagina li escludono gia'
+ *         schema:
+ *           type: string
+ *           default: ''
+ *           enum: ['', hide]
+ *         example: hide
  *     responses:
  *       '200':
  *         description: 'Pagina di anime'
@@ -366,7 +398,7 @@ router.get('/api/anime', async (req, res) => {
         const page = req.query.page || 0;
         const size = req.query.size || 20;
         const sort = req.query.sort || 'title-asc';
-        const response = await axios.get('http://127.0.0.1:8080/api/anime', { params: { page, size, sort }, timeout: BACKEND_TIMEOUT_MS });
+        const response = await axios.get('http://127.0.0.1:8080/api/anime', { params: { page, size, sort, adult: adultParam(req) }, timeout: BACKEND_TIMEOUT_MS });
         res.json(response.data);
     } catch (error) {
         proxyError(res, error, "Impossibile recuperare i dati dal backend Java");
@@ -397,6 +429,15 @@ router.get('/api/anime', async (req, res) => {
  *           default: relevance
  *           enum: [relevance, title-asc, title-desc, year-desc, year-asc]
  *         example: relevance
+ *       - in: query
+ *         name: adult
+ *         required: false
+ *         description: 'hide per escludere i contenuti per adulti (rating R, R+, Rx) in query sul backend: conteggio, paginazione e schede per pagina li escludono gia'
+ *         schema:
+ *           type: string
+ *           default: ''
+ *           enum: ['', hide]
+ *         example: hide
  *     responses:
  *       '200':
  *         description: 'Lista di anime corrispondenti, vuota se q manca o non ci sono risultati'
@@ -422,7 +463,7 @@ router.get('/api/anime/search', async (req, res) => {
     try {
         const searchQuery = req.query.q;
         if (!searchQuery) return res.json([]);
-        const response = await axios.get(`http://127.0.0.1:8080/api/anime/search`, { params: { query: searchQuery, sort: req.query.sort || 'relevance' } });
+        const response = await axios.get(`http://127.0.0.1:8080/api/anime/search`, { params: { query: searchQuery, sort: req.query.sort || 'relevance', adult: adultParam(req) } });
         res.json(response.data);
     } catch (error) {
         res.status(500).json({ error: "Errore durante la ricerca nel backend Java" });
@@ -444,6 +485,15 @@ router.get('/api/anime/search', async (req, res) => {
  *         schema:
  *           type: string
  *         example: A
+ *       - in: query
+ *         name: adult
+ *         required: false
+ *         description: 'hide per escludere i contenuti per adulti (rating R, R+, Rx) in query sul backend: conteggio, paginazione e schede per pagina li escludono gia'
+ *         schema:
+ *           type: string
+ *           default: ''
+ *           enum: ['', hide]
+ *         example: hide
  *     responses:
  *       '200':
  *         description: 'Lista di anime con l''iniziale richiesta'
@@ -469,7 +519,7 @@ router.get('/api/anime/letter/:letter', async (req, res) => {
     try {
         let letter = req.params.letter;
         const apiParam = (letter === '#' || letter === '%23') ? 'symbol' : letter;
-        const response = await axios.get(`http://127.0.0.1:8080/api/anime/initial/${apiParam}`);
+        const response = await axios.get(`http://127.0.0.1:8080/api/anime/initial/${apiParam}`, { params: { adult: adultParam(req) } });
         res.json(response.data);
     } catch (error) {
         res.status(500).json({ error: "Impossibile filtrare gli anime per iniziale." });
@@ -482,7 +532,7 @@ router.get('/api/anime/letter/:letter', async (req, res) => {
  *   get:
  *     tags: [API Anime]
  *     summary: 'Filtro avanzato anime'
- *     description: 'Proxy verso Spring Boot GET /api/anime/filter: generi, lingua, iniziale e testo si sommano e sono tutti opzionali. Nessun 400 o 404; timeout del backend uguale 504.'
+ *     description: 'Proxy verso Spring Boot GET /api/anime/filter: generi, lingua, iniziale, testo e adult=hide (esclusione contenuti per adulti in query, anche nel conteggio) si sommano e sono tutti opzionali. Nessun 400 o 404; timeout del backend uguale 504.'
  *     parameters:
  *       - in: query
  *         name: page
@@ -540,6 +590,15 @@ router.get('/api/anime/letter/:letter', async (req, res) => {
  *           type: string
  *           enum: [relevance, title-asc, title-desc, year-desc, year-asc]
  *         example: title-asc
+ *       - in: query
+ *         name: adult
+ *         required: false
+ *         description: 'hide per escludere i contenuti per adulti (rating R, R+, Rx) in query sul backend: conteggio, paginazione e schede per pagina li escludono gia'
+ *         schema:
+ *           type: string
+ *           default: ''
+ *           enum: ['', hide]
+ *         example: hide
  *     responses:
  *       '200':
  *         description: 'Pagina di anime filtrati'
@@ -573,7 +632,7 @@ router.get('/api/anime/filter', async (req, res) => {
     try {
         const { page = 0, size = 20, genres = '', lang = '', letter = '', q = '', sort = '' } = req.query;
         const response = await axios.get('http://127.0.0.1:8080/api/anime/filter', {
-            params: { page, size, genres, lang, letter, q, sort },
+            params: { page, size, genres, lang, letter, q, sort, adult: adultParam(req) },
             timeout: BACKEND_TIMEOUT_MS
         });
         res.json(response.data);
@@ -1153,7 +1212,7 @@ router.get('/people/:id', async (req, res) => {
  *               '<!DOCTYPE html><html lang="it">...</html>'
  */
 router.get('/caseproduttrici', (req, res) => {
-    res.render('caseproduttrici', { title: 'Case Produttrici - Anime Hub Gateway' });
+    res.render('caseproduttrici', { title: 'Case Produttrici' });
 });
 
 module.exports = router;

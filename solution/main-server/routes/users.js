@@ -183,7 +183,7 @@ router.get('/api/stats/:username', async (req, res) => {
  *   get:
  *     tags: [Pagine]
  *     summary: 'Scheda profilo utente'
- *     description: 'Aggrega il profilo statico da PostgreSQL via Spring Boot con preferiti e statistiche da MongoDB, arricchendo i preferiti dai dati Spring Boot. Profilo inesistente o backend Spring Boot irraggiungibile danno la stessa pagina 404; se manca solo MongoDB la scheda si renderizza senza preferiti e statistiche. Questa rotta non restituisce mai 400 o 500.'
+ *     description: 'Aggrega il profilo statico da PostgreSQL via Spring Boot con preferiti, statistiche e raccomandazioni da MongoDB, arricchendo preferiti e raccomandazioni dai dati Spring Boot. Se il profilo statico manca in PostgreSQL ma MongoDB ha preferiti, statistiche o raccomandazioni per lo username, la scheda si apre in modalita ridotta con avviso (dati statici da importare dal CSV Profiles). Profilo assente da entrambi i backend: pagina 404 con layout e menu. Backend Spring Boot irraggiungibile o in errore: pagina 500 con layout e menu, distinta dal non trovato. Se manca solo MongoDB la scheda si renderizza senza preferiti, statistiche e raccomandazioni, con avviso.'
  *     parameters:
  *       - in: path
  *         name: username
@@ -194,7 +194,7 @@ router.get('/api/stats/:username', async (req, res) => {
  *         example: utente_esempio
  *     responses:
  *       '200':
- *         description: 'Pagina HTML del profilo'
+ *         description: 'Pagina HTML del profilo, anche in modalita ridotta se manca un backend secondario o il solo profilo statico'
  *         content:
  *           text/html:
  *             schema:
@@ -202,7 +202,15 @@ router.get('/api/stats/:username', async (req, res) => {
  *             example:
  *               '<!DOCTYPE html><html lang="it">...</html>'
  *       '404':
- *         description: 'Pagina HTML profilo non trovato'
+ *         description: 'Pagina HTML profilo non trovato, con layout e menu'
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *             example:
+ *               '<!DOCTYPE html><html lang="it">...</html>'
+ *       '500':
+ *         description: 'Pagina HTML di errore del backend, con layout e menu'
  *         content:
  *           text/html:
  *             schema:
@@ -211,65 +219,174 @@ router.get('/api/stats/:username', async (req, res) => {
  *               '<!DOCTYPE html><html lang="it">...</html>'
  */
 router.get('/profile/:username', async (req, res) => {
-    try {
-        const username = req.params.username;
-        const encodedUsername = encodeURIComponent(username);
-        const [profileResponse, userData] = await Promise.all([
-            axios.get(`http://127.0.0.1:8080/api/profiles/${encodedUsername}`),
-            axios.get(`http://127.0.0.1:3001/api/users/${encodedUsername}`)
-                .then(response => response.data)
-                .catch(() => ({ favorites: { anime: [], characters: [], people: [], companies: [] }, statistics: [] }))
-        ]);
-        const profile = profileResponse.data || {};
-        const favorites = userData.favorites || { anime: [], characters: [], people: [], companies: [] };
+    const username = req.params.username;
+    const encodedUsername = encodeURIComponent(username);
+    const favoritesVuoti = { anime: [], characters: [], people: [], companies: [] };
+    const avvisi = [];
 
-        /**
-         * Arricchisce una lista di preferiti con titolo e immagine,
-         * provando in ordine gli endpoint Spring Boot indicati.
-         * @param {Array<{id: number}>} list - Preferiti con solo id.
-         * @param {string[]} endpoints - Segmenti API da provare, in ordine.
-         * @returns {Promise<Array<{id: number, title: string, image: string|null}>>} Preferiti arricchiti; titolo segnaposto se nessun endpoint risponde.
-         */
-        const enrichFavorites = async (list, endpoints) => {
-            return await Promise.all((list || []).map(async (item) => {
-                for (const endpoint of endpoints) {
-                    try {
-                        const res = await axios.get(`http://127.0.0.1:8080/api/${endpoint}/${item.id}`);
-                        const data = res.data;
-                        const name = data.name || data.characterName || data.personName || data.full_name || data.title || data.mainTitle;
-                        const image = data.imageUrl || data.image || data.image_url || null;
-
-                        if (name) {
-                            return { id: item.id, title: name, image: image };
-                        }
-                    } catch (err) {}
+    // Dati dinamici MongoDB: preferiti/statistiche, statistiche dedicate e
+    // raccomandazioni sono sezioni in sola lettura della scheda. Un loro
+    // 404 significa "nessun dato per questo utente" (sezione vuota), un
+    // altro errore degrada la sezione con avviso: nessuno dei due deve
+    // trasformare un profilo esistente in un "Profilo non trovato".
+    const [userData, statisticheMongo, raccomandazioniGrezze] = await Promise.all([
+        axios.get(`http://127.0.0.1:3001/api/users/${encodedUsername}`)
+            .then(response => response.data || {})
+            .catch(error => {
+                if (!error.response || error.response.status !== 404) {
+                    console.error("Errore MongoDB (preferiti profilo):", error.message);
+                    avvisi.push('Preferiti temporaneamente non disponibili: il server dei dati dinamici non ha risposto.');
                 }
-                return { id: item.id, title: `Dato Mancante (ID: ${item.id})`, image: null };
-            }));
-        };
+                return {};
+            }),
+        axios.get(`http://127.0.0.1:3001/api/stats/${encodedUsername}`)
+            .then(response => response.data)
+            .catch(error => {
+                if (!error.response || error.response.status !== 404) {
+                    console.error("Errore MongoDB (statistiche profilo):", error.message);
+                }
+                return null;
+            }),
+        axios.get('http://127.0.0.1:3001/api/recommendations', { params: { username: username, limit: 12 } })
+            .then(response => Array.isArray(response.data) ? response.data : [])
+            .catch(error => {
+                if (!error.response || error.response.status !== 404) {
+                    console.error("Errore MongoDB (raccomandazioni profilo):", error.message);
+                    avvisi.push('Raccomandazioni temporaneamente non disponibili: il server dei dati dinamici non ha risposto.');
+                }
+                return [];
+            })
+    ]);
 
-        const enrichedAnime = await enrichFavorites(favorites.anime, ['anime']);
-        const enrichedCharacters = await enrichFavorites(favorites.characters, ['characters', 'character', 'personaggi']);
-        const enrichedPeople = await enrichFavorites(favorites.people, ['people', 'person', 'persons', 'persone']);
-        const enrichedCompanies = await enrichFavorites(favorites.companies, ['companies', 'company']);
+    const favorites = userData.favorites || favoritesVuoti;
+    const statisticheGrezze = statisticheMongo || userData.statistics || [];
+    const haDatiDinamici = ['anime', 'characters', 'people', 'companies']
+        .some(categoria => Array.isArray(favorites[categoria]) && favorites[categoria].length > 0)
+        || (Array.isArray(statisticheGrezze) ? statisticheGrezze.length > 0 : Boolean(statisticheGrezze))
+        || raccomandazioniGrezze.length > 0;
 
-        res.render('profile', {
-            title: `Profilo di ${username}`,
-            profile: {
-                ...profile,
-                joinedLabel: formatDateIt(profile.joined),
-                birthdayLabel: formatDateIt(profile.birthday),
-                genderLabel: genderIt(profile.gender),
-                daysWatchedLabel: formatNumberIt(profile.days_watched, { maximumFractionDigits: 1 }),
-                meanScoreLabel: formatNumberIt(profile.mean_score, { minimumFractionDigits: 1, maximumFractionDigits: 2 })
-            },
-            favorites: { anime: enrichedAnime, characters: enrichedCharacters, people: enrichedPeople, companies: enrichedCompanies },
-            statistics: userData.statistics || []
-        });
+    // Profilo statico PostgreSQL via Spring Boot: e' lui a decidere
+    // l'esistenza della scheda, ma solo un suo 404 e' un "non trovato".
+    // Backend irraggiungibile o 5xx e' un errore del server (500), non
+    // un profilo inesistente.
+    let profile = null;
+    try {
+        const profileResponse = await axios.get(`http://127.0.0.1:8080/api/profiles/${encodedUsername}`);
+        profile = profileResponse.data || {};
     } catch (error) {
-        console.error("Errore nel caricamento del profilo:", error.message);
-        sendErrorPage(res, 404, 'Profilo non trovato', 'Il profilo richiesto non esiste nel dataset.');
+        if (error.response && error.response.status === 404) {
+            if (!haDatiDinamici) {
+                return sendErrorPage(res, 404, 'Profilo non trovato',
+                    'Il profilo richiesto non esiste nel dataset. Controlla il nome utente oppure torna al catalogo.');
+            }
+            // Lo username esiste nei dati dinamici (recensioni, preferiti,
+            // statistiche o raccomandazioni) ma il profilo statico non e'
+            // in PostgreSQL: tipicamente Profiles.csv non ancora importato
+            // dopo lo spostamento dei profili da MongoDB a PostgreSQL.
+            // La scheda si apre in sola lettura con i dati disponibili.
+            console.error(`Profilo statico assente in PostgreSQL per "${username}": scheda ridotta dai dati MongoDB. Verificare l'import di Profiles.csv.`);
+            avvisi.push('Dati statici del profilo non ancora disponibili nel database: sono mostrati preferiti, statistiche e raccomandazioni presenti nel dataset.');
+            profile = { username: username };
+        } else {
+            console.error("Errore nel caricamento del profilo statico:", error.message);
+            return sendErrorPage(res, 500, 'Errore del server',
+                'Impossibile caricare questo profilo in questo momento: il server dei dati statici non ha risposto. Riprova tra poco.');
+        }
     }
+
+    /**
+     * Arricchisce una lista di preferiti con titolo e immagine,
+     * provando in ordine gli endpoint Spring Boot indicati.
+     * @param {Array<{id: number}>} list - Preferiti con solo id.
+     * @param {string[]} endpoints - Segmenti API da provare, in ordine.
+     * @returns {Promise<Array<{id: number, title: string, image: string|null}>>} Preferiti arricchiti; titolo segnaposto se nessun endpoint risponde.
+     */
+    const enrichFavorites = async (list, endpoints) => {
+        return await Promise.all((list || []).map(async (item) => {
+            for (const endpoint of endpoints) {
+                try {
+                    const res = await axios.get(`http://127.0.0.1:8080/api/${endpoint}/${item.id}`);
+                    const data = res.data;
+                    const name = data.name || data.characterName || data.personName || data.full_name || data.title || data.mainTitle;
+                    const image = data.imageUrl || data.image || data.image_url || null;
+
+                    if (name) {
+                        return { id: item.id, title: name, image: image };
+                    }
+                } catch (err) {}
+            }
+            return { id: item.id, title: `Dato Mancante (ID: ${item.id})`, image: null };
+        }));
+    };
+
+    const enrichedAnime = await enrichFavorites(favorites.anime, ['anime']);
+    const enrichedCharacters = await enrichFavorites(favorites.characters, ['characters', 'character', 'personaggi']);
+    const enrichedPeople = await enrichFavorites(favorites.people, ['people', 'person', 'persons', 'persone']);
+    const enrichedCompanies = await enrichFavorites(favorites.companies, ['companies', 'company']);
+
+    // Raccomandazioni in sola lettura: titolo e immagine dell'anime
+    // raccomandato da Spring Boot, come per i preferiti. I nomi dei
+    // campi grezzi del CSV possono variare: si accettano le varianti
+    // note senza correggere i dati.
+    const raccomandazioni = await Promise.all(raccomandazioniGrezze.map(async (item) => {
+        const animeId = item.recommended_anime_id || item.recommended_id || item.anime_id || item.id || null;
+        const titoloGrezzo = item.recommended_title || item.title || item.name || null;
+        if (animeId && !titoloGrezzo) {
+            const arricchita = await enrichFavorites([{ id: animeId }], ['anime']);
+            return { id: animeId, title: arricchita[0].title, image: arricchita[0].image };
+        }
+        return { id: animeId, title: titoloGrezzo || 'Raccomandazione senza titolo', image: item.imageUrl || item.image || item.image_url || null };
+    }));
+
+    // Statistiche in sola lettura: coppie etichetta/valore formattate in
+    // italiano, escludendo chiavi tecniche. Nessuna correzione dei dati.
+    const primoRecordStatistiche = Array.isArray(statisticheGrezze) ? (statisticheGrezze[0] || {}) : statisticheGrezze;
+    const etichetteStatistiche = {
+        days_watched: 'Giorni visti',
+        mean_score: 'Voto medio',
+        watching: 'In visione',
+        completed: 'Completati',
+        on_hold: 'In pausa',
+        dropped: 'Abbandonati',
+        plan_to_watch: 'Da vedere',
+        total_entries: 'Voci totali',
+        episodes_watched: 'Episodi visti',
+        rewatched: 'Rivisti'
+    };
+    const statistiche = Object.entries(primoRecordStatistiche || {})
+        .filter(([chiave, valore]) => !['_id', '__v', 'username'].includes(chiave) && valore !== null && valore !== undefined && valore !== '')
+        .map(([chiave, valore]) => ({
+            etichetta: etichetteStatistiche[chiave] || chiave.replace(/_/g, ' ').replace(/^./, lettera => lettera.toUpperCase()),
+            valore: typeof valore === 'number' ? formatNumberIt(valore, { maximumFractionDigits: 2 }) : String(valore)
+        }));
+
+    // Nomi campo del profilo statico: si accettano snake_case (CSV) e
+    // camelCase (entita JPA serializzata) senza correggere i dati.
+    const joined = profile.joined || profile.joinDate || profile.joinedDate || null;
+    const birthday = profile.birthday || profile.birthDate || null;
+    const daysWatched = profile.days_watched !== undefined ? profile.days_watched : profile.daysWatched;
+    const meanScore = profile.mean_score !== undefined ? profile.mean_score : profile.meanScore;
+
+    res.render('profile', {
+        title: `Profilo di ${profile.username || username}`,
+        profile: {
+            ...profile,
+            username: profile.username || username,
+            joined: joined,
+            location: profile.location || null,
+            gender: profile.gender || null,
+            birthday: birthday,
+            joinedLabel: formatDateIt(joined),
+            birthdayLabel: formatDateIt(birthday),
+            genderLabel: genderIt(profile.gender),
+            daysWatchedLabel: formatNumberIt(daysWatched, { maximumFractionDigits: 1 }),
+            meanScoreLabel: formatNumberIt(meanScore, { minimumFractionDigits: 1, maximumFractionDigits: 2 })
+        },
+        favorites: { anime: enrichedAnime, characters: enrichedCharacters, people: enrichedPeople, companies: enrichedCompanies },
+        statistiche: statistiche,
+        raccomandazioni: raccomandazioni,
+        avvisi: avvisi
+    });
 });
 
 module.exports = router;

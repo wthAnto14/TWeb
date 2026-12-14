@@ -59,7 +59,7 @@ public class CharacterController {
             @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "20") int size,
             @Parameter(description = "Ordinamento: name-asc (A-Z), name-desc (Z-A), favorites-desc (popolarita')") @RequestParam(defaultValue = "name-asc") String sort) {
 
-        return characterService.getAllCharacters(CharacterService.pageableFor(page, size, sort));
+        return characterService.getAllCharacters(page, size, sort);
     }
 
     /**
@@ -99,14 +99,14 @@ public class CharacterController {
      * @return il risultato dell'operazione
      */
     @GetMapping("/search")
-    @Operation(summary = "Ricerca testuale", description = "Cerca i personaggi tramite una parola chiave presente nel loro nome.")
+    @Operation(summary = "Ricerca testuale", description = "Cerca i personaggi per nome: tutte le parole cercate (separate da spazio o virgola) devono comparire nel nome, in qualsiasi ordine, quindi anche cognome prima del nome. Con ordinamento relevance vengono prima nome esatto e frase nell'ordine scritto, poi le corrispondenze per soli token.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Pagina di personaggi corrispondenti", content = @Content(mediaType = "application/json", schema = @Schema(implementation = Page.class, description = "Pagina Spring Data: content con gli elementi, totalElements, totalPages, number, size, first, last"))),
             @ApiResponse(responseCode = "400", description = "Parametro non valido, es. id o pagina non numerici o parametro obbligatorio assente", content = @Content(mediaType = "application/json", schema = @Schema(type = "object", description = "Corpo di errore predefinito di Spring: timestamp, status, error, path"))),
             @ApiResponse(responseCode = "500", description = "Errore interno del server o del database", content = @Content(mediaType = "application/json", schema = @Schema(type = "object", description = "Corpo di errore predefinito di Spring: timestamp, status, error, path")))
     })
     public ResponseEntity<Page<CharacterDTO>> searchCharacters(
-            @Parameter(description = "Parola chiave di ricerca") @RequestParam("q") String query,
+            @Parameter(description = "Testo di ricerca: parole separate da spazio o virgola, tutte richieste nel nome, in qualsiasi ordine") @RequestParam("q") String query,
             @Parameter(description = "Numero della pagina") @RequestParam(defaultValue = "0") int page,
             @Parameter(description = "Numero di elementi per pagina") @RequestParam(defaultValue = "20") int size,
             @Parameter(description = "Ordinamento: relevance (predefinito), name-asc, name-desc, favorites-desc") @RequestParam(defaultValue = "relevance") String sort) {

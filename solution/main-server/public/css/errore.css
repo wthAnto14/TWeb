@@ -1,0 +1,21 @@
+/*
+ * Stili della pagina di errore minima (utils/format-it.js, sendErrorPage).
+ * File esterno come da regole del corso: niente blocchi inline.
+ */
+
+body.pagina-errore {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    margin: 0;
+    background: #f8f9fa;
+    color: #212529;
+}
+main.contenuto-errore {
+    max-width: 40rem;
+    margin: 4rem auto;
+    padding: 0 1rem;
+    text-align: center;
+}
+nav.navigazione-errore a {
+    margin: 0 0.5rem;
+    color: #0d6efd;
+}
