@@ -1,6 +1,6 @@
 <!-- Stili specifici di questa pagina: file esterno, caricato dopo comune.css del layout -->
 <link rel="stylesheet" href="/css/persone.css">
-<div class="row mb-4 mt-4">
+<header class="row mb-4 mt-4">
     <div class="col-md-8 mx-auto text-center">
         <h1 class="display-4 fw-normal text-dark mb-3">Tutte le Persone</h1>
         <p class="text-body-secondary mb-4">Esplora l'archivio completo di doppiatori e staff. Cerca per iniziale tramite l'indice alfabetico.</p>
@@ -24,7 +24,7 @@
             </select>
         </div>
     </div>
-</div>
+</header>
 
 <div class="barra-indice mb-4 w-100">
     <div class="indice-alfabetico" role="navigation" aria-label="Indice alfabetico delle persone">
@@ -66,26 +66,7 @@
 <!-- Griglia Persone Dinamica (scheletro Handlebars, schede da JSON via Axios) -->
 <div id="peopleContainer" class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3 g-md-4 mb-4"></div>
 
-<!-- Paginazione -->
-<div id="paginationContainer" class="paginazione d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 pt-4 border-top">
-    <button type="button" class="btn btn-outline-secondary px-3 shadow-sm" id="firstPageBtn" disabled aria-disabled="true" aria-label="Vai alla prima pagina">
-        <i aria-hidden="true" class="bi bi-chevron-double-left me-1"></i>Prima
-    </button>
-    <button type="button" class="btn btn-outline-secondary px-4 shadow-sm" id="prevPageBtn" disabled aria-disabled="true">
-        <i aria-hidden="true" class="bi bi-arrow-left me-2"></i>Precedente
-    </button>
-    <span class="fw-bold text-body-secondary bg-white px-3 py-2 rounded shadow-sm border indicatore-pagina" id="pageIndicator">
-        <span id="pageIndicatorLoading">Caricamento…</span>
-        <span id="pageIndicatorText" class="d-none">Pagina <span id="currentPageNum">–</span> di <span id="totalPagesNum">–</span></span>
-    </span>
-    <button type="button" class="btn btn-outline-secondary px-4 shadow-sm" id="nextPageBtn" disabled aria-disabled="true">
-        Successivo<i aria-hidden="true" class="bi bi-arrow-right ms-2"></i>
-    </button>
-    <button type="button" class="btn btn-outline-secondary px-3 shadow-sm" id="lastPageBtn" disabled aria-disabled="true" aria-label="Vai all'ultima pagina">
-        Ultima<i aria-hidden="true" class="bi bi-chevron-double-right ms-1"></i>
-    </button>
-    <nav class="d-flex flex-wrap justify-content-center gap-1 w-100" id="pageNumbers" aria-label="Pagine"></nav>
-</div>
+{{> paginazione}}
 
 <script>
     let currentPage = 0;

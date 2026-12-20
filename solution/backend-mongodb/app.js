@@ -5,13 +5,18 @@ const swaggerUi = require('swagger-ui-express');
 const swaggerJsdoc = require('swagger-jsdoc');
 const apiRoutes = require('./routes/index');
 
+const CORS_ORIGINS = (process.env.CORS_ORIGINS || 'http://localhost:3000,http://127.0.0.1:3000')
+    .split(',').map((origin) => origin.trim()).filter(Boolean);
+
 const app = express();
 
 // La connessione a MongoDB avviene in bin/www con await connectDB()
 // prima di server.listen: qui non si apre nessuna connessione,
 // cosi' importare app (es. nei test) non ha effetti collaterali.
 
-app.use(cors());
+// CORS ristretto alle origini locali del Main Server, configurabili
+// con la variabile CORS_ORIGINS separata da virgole.
+app.use(cors({ origin: CORS_ORIGINS }));
 app.use(express.json());
 
 // Documento OpenAPI 3.0 generato dai commenti @swagger nelle rotte.

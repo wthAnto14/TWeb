@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const axios = require('axios');
+const { POSTGRES_API_URL, MONGO_API_URL } = require('../config');
 const { formatNumberIt, formatDateIt, genderIt, sendErrorPage } = require('../utils/format-it');
 
 /**
@@ -33,7 +34,7 @@ const { formatNumberIt, formatDateIt, genderIt, sendErrorPage } = require('../ut
  */
 router.get('/api/profiles', async (req, res) => {
     try {
-        const response = await axios.get('http://127.0.0.1:8080/api/profiles');
+        const response = await axios.get(`${POSTGRES_API_URL}/api/profiles`);
         res.json(response.data);
     } catch (error) {
         console.error("Errore di comunicazione con il server Spring Boot (Profiles):", error.message);
@@ -107,7 +108,7 @@ router.get('/api/profiles', async (req, res) => {
  */
 router.get('/api/recommendations', async (req, res) => {
     try {
-        const response = await axios.get('http://127.0.0.1:3001/api/recommendations', { params: req.query });
+        const response = await axios.get(`${MONGO_API_URL}/api/recommendations`, { params: req.query });
         res.json(response.data);
     } catch (error) {
         if (error.response && error.response.status === 400) {
@@ -166,7 +167,7 @@ router.get('/api/recommendations', async (req, res) => {
  */
 router.get('/api/stats/:username', async (req, res) => {
     try {
-        const response = await axios.get(`http://127.0.0.1:3001/api/stats/${encodeURIComponent(req.params.username)}`);
+        const response = await axios.get(`${MONGO_API_URL}/api/stats/${encodeURIComponent(req.params.username)}`);
         res.json(response.data);
     } catch (error) {
         if (error.response && error.response.status === 404) {
@@ -235,7 +236,7 @@ router.get('/api/stats/:username', async (req, res) => {
 router.get('/api/profile/:username/reviews', async (req, res) => {
     try {
         const response = await axios.get(
-            `http://127.0.0.1:3001/api/users/${encodeURIComponent(req.params.username)}/ratings`,
+            `${MONGO_API_URL}/api/users/${encodeURIComponent(req.params.username)}/ratings`,
             { params: req.query }
         );
         const data = response.data || {};
@@ -244,7 +245,7 @@ router.get('/api/profile/:username/reviews', async (req, res) => {
             let image = null;
             if (item.anime_id) {
                 try {
-                    const animeResponse = await axios.get(`http://127.0.0.1:8080/api/anime/${item.anime_id}`);
+                    const animeResponse = await axios.get(`${POSTGRES_API_URL}/api/anime/${item.anime_id}`);
                     title = animeResponse.data.title || animeResponse.data.name || null;
                     image = animeResponse.data.image_url || animeResponse.data.imageUrl || null;
                 } catch (err) {}
@@ -326,7 +327,7 @@ router.get('/profile/:username', async (req, res) => {
     // altro errore degrada la sezione con avviso: nessuno dei due deve
     // trasformare un profilo esistente in un "Profilo non trovato".
     const [userData, statisticheMongo, raccomandazioniGrezze] = await Promise.all([
-        axios.get(`http://127.0.0.1:3001/api/users/${encodedUsername}`)
+        axios.get(`${MONGO_API_URL}/api/users/${encodedUsername}`)
             .then(response => response.data || {})
             .catch(error => {
                 if (!error.response || error.response.status !== 404) {
@@ -335,7 +336,7 @@ router.get('/profile/:username', async (req, res) => {
                 }
                 return {};
             }),
-        axios.get(`http://127.0.0.1:3001/api/stats/${encodedUsername}`)
+        axios.get(`${MONGO_API_URL}/api/stats/${encodedUsername}`)
             .then(response => response.data)
             .catch(error => {
                 if (!error.response || error.response.status !== 404) {
@@ -343,7 +344,7 @@ router.get('/profile/:username', async (req, res) => {
                 }
                 return null;
             }),
-        axios.get('http://127.0.0.1:3001/api/recommendations', { params: { username: username, limit: 12 } })
+        axios.get(`${MONGO_API_URL}/api/recommendations`, { params: { username: username, limit: 12 } })
             .then(response => Array.isArray(response.data) ? response.data : [])
             .catch(error => {
                 if (!error.response || error.response.status !== 404) {
@@ -376,7 +377,7 @@ router.get('/profile/:username', async (req, res) => {
     // un profilo inesistente.
     let profile = null;
     try {
-        const profileResponse = await axios.get(`http://127.0.0.1:8080/api/profiles/${encodedUsername}`);
+        const profileResponse = await axios.get(`${POSTGRES_API_URL}/api/profiles/${encodedUsername}`);
         profile = profileResponse.data || {};
     } catch (error) {
         if (error.response && error.response.status === 404) {
@@ -410,7 +411,7 @@ router.get('/profile/:username', async (req, res) => {
         return await Promise.all((list || []).map(async (item) => {
             for (const endpoint of endpoints) {
                 try {
-                    const res = await axios.get(`http://127.0.0.1:8080/api/${endpoint}/${item.id}`);
+                    const res = await axios.get(`${POSTGRES_API_URL}/api/${endpoint}/${item.id}`);
                     const data = res.data;
                     const name = data.name || data.characterName || data.personName || data.full_name || data.title || data.mainTitle;
                     const image = data.imageUrl || data.image || data.image_url || null;

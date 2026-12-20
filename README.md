@@ -53,6 +53,10 @@ Nessuna libreria globale da installare: le dipendenze sono gestite da `npm` (`pa
 
 ---
 
+### Variabili d'ambiente facoltative
+
+Senza impostare nulla, il sistema usa gli indirizzi locali predefiniti. Per porte o origini diverse si possono impostare, nella sessione da cui si avvia il Main Server: `POSTGRES_API_URL` (predefinito `http://127.0.0.1:8080`), `MONGO_API_URL` (predefinito `http://127.0.0.1:3001`) e `CORS_ORIGINS` (origini ammesse separate da virgole, predefinito `http://localhost:3000,http://127.0.0.1:3000`). La stessa `CORS_ORIGINS` va impostata anche per il server MongoDB se l'origine del Main Server cambia. L'unica variabile obbligatoria resta `POSTGRES_PASSWORD`, descritta sotto.
+
 ## 🗄️ Popolamento dei database dai CSV
 
 Il popolamento è riproducibile con due script in `solution/scripts`. Entrambi leggono i CSV in streaming da una cartella locale indicata come argomento (oppure con la variabile d'ambiente `TWEB_CSV_DIR`), ignorano le colonne CSV in più rispetto a quelle usate dall'applicazione e si fermano con un errore chiaro **prima** di modificare il database se manca un file o una colonna obbligatoria.
@@ -153,7 +157,7 @@ Gli schemi non sono inventati: tabelle e colonne PostgreSQL derivano dalle entit
 * **Intestazioni:** confronto senza maiuscole/minuscole e spazi. Per le chiavi sono accettati alias comuni: `mal_id` / `anime_mal_id` / `anime_id` per gli anime, `character_mal_id` / `character_id` per i personaggi, `person_mal_id` / `person_id` per le persone; `image` in alternativa a `image_url` e viceversa dove il codice usa l'altro nome. Le colonne CSV non usate dall'applicazione vengono ignorate in PostgreSQL e conservate con nome normalizzato (con avviso) in MongoDB; quelle mancanti non obbligatorie diventano `NULL` (PostgreSQL) o restano assenti (MongoDB). Valori vuoti e segnaposto `null`/`nan` diventano `NULL`/`null`.
 * **`Person_anime_works.csv`:** le regole elencano un solo CSV, ma il codice usa due tabelle: `person_anime_works` (staff, colonna `position`) e `person_voice_works` (doppiaggio: `character_mal_id`, `role`, `language`). Lo script popola ciascuna tabella solo se il CSV contiene le colonne corrispondenti e avvisa se una delle due resta vuota; se mancano entrambe, si ferma con errore.
 * **`Profiles.csv`:** dataset statico, quindi sta in PostgreSQL (tabella `profiles`, entità JPA `UserProfile`, chiave primaria `username`, `days_watched` e `mean_score` come `DOUBLE PRECISION`). Il Main Server aggrega il profilo da Spring Boot con preferiti, statistiche, raccomandazioni e recensioni da MongoDB; un utente presente solo in `Ratings.csv` apre comunque la scheda, con le sezioni vuote dichiarate.
-* **`Recommendations.csv` e `Stats.csv`:** dataset dinamici in MongoDB, con modelli Mongoose `Recommendation` e `Stats` (campi noti dichiarati, schema `strict: false` per conservare tutte le colonne del CSV) e route dedicate sul server MongoDB, esposte anche dal Main Server.
+* **`Recommendations.csv` e `Stats.csv`:** dataset dinamici in MongoDB, con modelli Mongoose `Recommendation` e `Stats` (campi dichiarati con validatori, colonne extra del CSV scartate dallo schema) e route dedicate sul server MongoDB, esposte anche dal Main Server.
 * **Tipi:** in PostgreSQL le chiavi numeriche sono `BIGINT`, `favorites` è `INTEGER`, `days_watched` e `mean_score` sono `DOUBLE PRECISION`, tutto il resto `TEXT` (come i tipi `Long`/`Integer`/`Double`/`String` delle entità); nessuna chiave esterna, perché il dataset contiene riferimenti non risolti e le query sono scritte per tollerarli (`LEFT JOIN`).
 
 ### Verifica rapida del popolamento

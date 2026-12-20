@@ -1,7 +1,7 @@
 /**
  * Modello Mongoose del documento recensione, collezione ratings.
  * I campi usati dai controller sono dichiarati esplicitamente; lo schema
- * resta strict: false cosi' eventuali colonne extra del CSV sono conservate.
+ * le colonne extra del CSV non dichiarate vengono scartate dallo schema strict predefinito.
  */
 const mongoose = require('mongoose');
 
@@ -12,11 +12,11 @@ const ratingSchema = new mongoose.Schema({
     anime_id: { type: Number, index: true },
     anime_uid: { type: Number, index: true },
     anime_mal_id: { type: Number, index: true },
-    rating: { type: Number },
-    score: { type: Number },
+    rating: { type: Number, min: 0, max: 10 },
+    score: { type: Number, min: 0, max: 10 },
     reviewText: { type: String },
     text: { type: String },
     comment: { type: String }
-}, { strict: false });
+});
 
 module.exports = mongoose.model('Rating', ratingSchema, 'ratings');
