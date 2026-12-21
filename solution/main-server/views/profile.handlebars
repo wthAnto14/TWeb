@@ -103,15 +103,16 @@
                                 <div class="col">
                                     <a href="/anime/{{this.id}}" class="text-decoration-none">
                                         <div class="card h-100 border text-center p-3 hover-shadow bg-white rounded">
-                                            {{#if this.image}}<img src="{{this.image}}" alt="Locandina di {{this.title}}" class="rounded mb-2 d-block mx-auto foto-anime-profilo" data-img-icon="bi-tv"><p class="small text-body-secondary text-center mt-3 mb-0">Mostrati <span id="favoriteShown-anime">{{favoritePagination.anime.shown}}</span> di {{favoriteTotals.anime}}.</p>
-                        {{#if favoritePagination.anime.hasMore}}<div class="text-center mt-2"><button type="button" class="btn btn-outline-primary rounded-pill favorite-more-btn" data-category="anime" data-username="{{username}}" data-total="{{favoriteTotals.anime}}" data-next-cursor="{{favoritePagination.anime.nextCursor}}">Mostra altri</button><p class="small text-danger mt-2 mb-0 d-none favorite-more-error" role="alert">Impossibile caricare altri preferiti, riprova.</p></div>{{/if}}
-                    {{else}}<div class="img-placeholder rounded mb-2 mx-auto segnaposto-anime-profilo" role="img" aria-label="Nessuna immagine disponibile"><i aria-hidden="true" class="bi bi-tv" aria-hidden="true"></i></div>{{/if}}
+                                            {{#if this.image}}<img src="{{this.image}}" alt="Locandina di {{this.title}}" class="rounded mb-2 d-block mx-auto foto-anime-profilo" data-img-icon="bi-tv">{{else}}<div class="img-placeholder rounded mb-2 mx-auto segnaposto-anime-profilo" role="img" aria-label="Nessuna immagine disponibile"><i aria-hidden="true" class="bi bi-tv" aria-hidden="true"></i></div>{{/if}}
                                             <h6 class="text-dark fw-bold mb-0 text-break" title="{{this.title}}">{{this.title}}</h6>
                                         </div>
                                     </a>
                                 </div>
                             {{/each}}
                         </div>
+                        <p class="small text-body-secondary text-center mt-3 mb-0">Mostrati <span id="favoriteShown-anime">{{favoritePagination.anime.shown}}</span> di {{favoriteTotals.anime}}.</p>
+                        {{#if favoritePagination.anime.hasMore}}<div class="text-center mt-2"><button type="button" class="btn btn-outline-primary rounded-pill favorite-more-btn" data-category="anime" data-username="{{username}}" data-total="{{favoriteTotals.anime}}" data-next-cursor="{{favoritePagination.anime.nextCursor}}">Mostra altri</button><p class="small text-danger mt-2 mb-0 d-none favorite-more-error" role="alert">Impossibile caricare altri preferiti, riprova.</p></div>{{/if}}
+
                     {{else}}
                         <p class="text-body-secondary text-center py-4 mb-0">Nessun anime preferito.</p>
                     {{/if}}
@@ -124,15 +125,16 @@
                                                 <div class="col">
                                                     <a href="/characters/{{this.id}}" class="text-decoration-none">
                                                         <div class="card h-100 border text-center p-3 bg-white rounded hover-shadow transition-all">
-                                                            {{#if this.image}}<img src="{{this.image}}" alt="Immagine di {{this.title}}" class="rounded-circle mx-auto mb-2 d-block foto-tonda-65" data-img-icon="bi-person"><p class="small text-body-secondary text-center mt-3 mb-0">Mostrati <span id="favoriteShown-characters">{{favoritePagination.characters.shown}}</span> di {{favoriteTotals.characters}}.</p>
-                        {{#if favoritePagination.characters.hasMore}}<div class="text-center mt-2"><button type="button" class="btn btn-outline-primary rounded-pill favorite-more-btn" data-category="characters" data-username="{{username}}" data-total="{{favoriteTotals.characters}}" data-next-cursor="{{favoritePagination.characters.nextCursor}}">Mostra altri</button><p class="small text-danger mt-2 mb-0 d-none favorite-more-error" role="alert">Impossibile caricare altri preferiti, riprova.</p></div>{{/if}}
-                    {{else}}<div class="img-placeholder rounded-circle mx-auto mb-2 segnaposto-tondo-65" role="img" aria-label="Nessuna immagine disponibile"><i aria-hidden="true" class="bi bi-person" aria-hidden="true"></i></div>{{/if}}
+                                                            {{#if this.image}}<img src="{{this.image}}" alt="Immagine di {{this.title}}" class="rounded-circle mx-auto mb-2 d-block foto-tonda-65" data-img-icon="bi-person">{{else}}<div class="img-placeholder rounded-circle mx-auto mb-2 segnaposto-tondo-65" role="img" aria-label="Nessuna immagine disponibile"><i aria-hidden="true" class="bi bi-person" aria-hidden="true"></i></div>{{/if}}
                                                             <h6 class="text-dark fw-bold mb-0 text-break" title="{{this.title}}">{{this.title}}</h6>
                                                         </div>
                                                     </a>
                                                 </div>
                                             {{/each}}
                                         </div>
+                        <p class="small text-body-secondary text-center mt-3 mb-0">Mostrati <span id="favoriteShown-characters">{{favoritePagination.characters.shown}}</span> di {{favoriteTotals.characters}}.</p>
+                        {{#if favoritePagination.characters.hasMore}}<div class="text-center mt-2"><button type="button" class="btn btn-outline-primary rounded-pill favorite-more-btn" data-category="characters" data-username="{{username}}" data-total="{{favoriteTotals.characters}}" data-next-cursor="{{favoritePagination.characters.nextCursor}}">Mostra altri</button><p class="small text-danger mt-2 mb-0 d-none favorite-more-error" role="alert">Impossibile caricare altri preferiti, riprova.</p></div>{{/if}}
+
                                     {{else}}
                                         <p class="text-body-secondary text-center py-4 mb-0">Nessun personaggio salvato.</p>
                                     {{/if}}
@@ -147,15 +149,16 @@
                                                     <a href="/people/{{this.id}}" class="text-decoration-none">
                                                         <!-- Aggiunte le classi hover-shadow e transition-all per coerenza grafica -->
                                                         <div class="card h-100 border text-center p-3 bg-white rounded hover-shadow transition-all">
-                                                            {{#if this.image}}<img src="{{this.image}}" alt="Immagine di {{this.title}}" class="rounded-circle mx-auto mb-2 d-block foto-tonda-65" data-img-icon="bi-mic"><p class="small text-body-secondary text-center mt-3 mb-0">Mostrati <span id="favoriteShown-people">{{favoritePagination.people.shown}}</span> di {{favoriteTotals.people}}.</p>
-                        {{#if favoritePagination.people.hasMore}}<div class="text-center mt-2"><button type="button" class="btn btn-outline-primary rounded-pill favorite-more-btn" data-category="people" data-username="{{username}}" data-total="{{favoriteTotals.people}}" data-next-cursor="{{favoritePagination.people.nextCursor}}">Mostra altri</button><p class="small text-danger mt-2 mb-0 d-none favorite-more-error" role="alert">Impossibile caricare altri preferiti, riprova.</p></div>{{/if}}
-                    {{else}}<div class="img-placeholder rounded-circle mx-auto mb-2 segnaposto-tondo-65" role="img" aria-label="Nessuna immagine disponibile"><i aria-hidden="true" class="bi bi-mic" aria-hidden="true"></i></div>{{/if}}
+                                                            {{#if this.image}}<img src="{{this.image}}" alt="Immagine di {{this.title}}" class="rounded-circle mx-auto mb-2 d-block foto-tonda-65" data-img-icon="bi-mic">{{else}}<div class="img-placeholder rounded-circle mx-auto mb-2 segnaposto-tondo-65" role="img" aria-label="Nessuna immagine disponibile"><i aria-hidden="true" class="bi bi-mic" aria-hidden="true"></i></div>{{/if}}
                                                             <h6 class="text-dark fw-bold mb-0 text-break" title="{{this.title}}">{{this.title}}</h6>
                                                         </div>
                                                     </a>
                                                 </div>
                                             {{/each}}
                                         </div>
+                        <p class="small text-body-secondary text-center mt-3 mb-0">Mostrati <span id="favoriteShown-people">{{favoritePagination.people.shown}}</span> di {{favoriteTotals.people}}.</p>
+                        {{#if favoritePagination.people.hasMore}}<div class="text-center mt-2"><button type="button" class="btn btn-outline-primary rounded-pill favorite-more-btn" data-category="people" data-username="{{username}}" data-total="{{favoriteTotals.people}}" data-next-cursor="{{favoritePagination.people.nextCursor}}">Mostra altri</button><p class="small text-danger mt-2 mb-0 d-none favorite-more-error" role="alert">Impossibile caricare altri preferiti, riprova.</p></div>{{/if}}
+
                                     {{else}}
                                         <p class="text-body-secondary text-center py-4 mb-0">Nessun membro dello staff o doppiatore salvato.</p>
                                     {{/if}}

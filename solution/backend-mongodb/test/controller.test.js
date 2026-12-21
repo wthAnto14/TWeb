@@ -129,14 +129,15 @@ test('esistenza profilo: categoria sconosciuta, solo lista, assente', async () =
     assert.equal(absent.exists, false);
 });
 
-test('preferiti paginati a cursore oltre 50 senza duplicati o salti', async () => {
+test('preferiti paginati a cursore oltre 50 senza duplicati o salti in tutte le categorie', async () => {
     const originalFind = Fav.find;
-    const docs = Array.from({ length: 65 }, (_, index) => ({
-        _id: new mongoose.Types.ObjectId(String(index + 1).padStart(24, '0')),
+    const types = ['anime', 'character', 'people', 'company'];
+    const docs = types.flatMap((type, typeIndex) => Array.from({ length: 65 }, (_, index) => ({
+        _id: new mongoose.Types.ObjectId(String(typeIndex * 1000 + index + 1).padStart(24, '0')),
         username: 'prova',
-        fav_type: 'anime',
+        fav_type: type,
         id: index + 1
-    }));
+    })));
     Fav.find = (filter) => {
         let rows = docs.filter(doc =>
             doc.username === filter.username
@@ -149,18 +150,21 @@ test('preferiti paginati a cursore oltre 50 senza duplicati o salti', async () =
         };
     };
     try {
-        const seen = [];
-        let afterId = null;
-        let hasMore = true;
-        while (hasMore) {
-            const page = await controller._test.favoritePage('prova', 'anime', 12, afterId);
-            seen.push(...page.items.map(item => item.entryId));
-            hasMore = page.hasMore;
-            afterId = page.nextCursor ? new mongoose.Types.ObjectId(page.nextCursor) : null;
+        for (const type of types) {
+            const expected = docs.filter(doc => doc.fav_type === type);
+            const seen = [];
+            let afterId = null;
+            let hasMore = true;
+            while (hasMore) {
+                const page = await controller._test.favoritePage('prova', type, 12, afterId);
+                seen.push(...page.items.map(item => item.entryId));
+                hasMore = page.hasMore;
+                afterId = page.nextCursor ? new mongoose.Types.ObjectId(page.nextCursor) : null;
+            }
+            assert.equal(seen.length, 65, type);
+            assert.equal(new Set(seen).size, 65, type);
+            assert.deepEqual(seen, expected.map(doc => String(doc._id)), type);
         }
-        assert.equal(seen.length, 65);
-        assert.equal(new Set(seen).size, 65);
-        assert.deepEqual(seen, docs.map(doc => String(doc._id)));
 
         const invalid = fakeResponse();
         await controller.getUserFavorites(
