@@ -1,10 +1,13 @@
 -- Migrazione della tabella profiles allo schema di Profiles.csv.
 --
 -- Quando serve:
---   solo se nel database esiste gia' una tabella profiles creata con lo
+--   solo in uno scenario diverso da un'installazione gia' popolata dai
+--   CSV: se nel database esiste una tabella profiles creata con lo
 --   schema precedente (con days_watched/mean_score e senza i conteggi
---   anime per stato). Su un database nuovo non serve: import-postgres.js
---   crea direttamente la tabella completa.
+--   anime per stato). Se profiles corrisponde gia' a Profiles.csv, con
+--   watching/completed/on_hold/dropped/plan_to_watch, non eseguire
+--   questo script e non fare operazioni strutturali. Su un database
+--   nuovo non serve: import-postgres.js crea la tabella completa.
 --
 -- Perche' serve:
 --   l'importer usa CREATE TABLE IF NOT EXISTS, che non altera una tabella

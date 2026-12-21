@@ -67,7 +67,11 @@ Il popolamento è riproducibile con due script in `solution/scripts`. Entrambi l
 
 > ⚠️ **Riesecuzione:** senza opzioni, ogni script **svuota e ricarica** le tabelle/collezioni elencate sotto: rieseguirlo con gli stessi CSV produce lo stesso contenuto (idempotente), ma cancella i dati già presenti in quelle tabelle/collezioni. Con `--append` invece aggiunge senza svuotare: cosa succede ai duplicati dipende dal dataset (per MongoDB vedi la sezione seguente; in PostgreSQL le tabelle con chiave primaria ignorano le chiavi già presenti, quelle senza chiave accumulano duplicati). Con `--dry-run` legge e valida i CSV senza scrivere nulla: consigliato come prima prova. Con `--only=nome1,nome2` importa solo alcuni dataset.
 
-### Database già popolati con lo schema precedente: ordine da seguire
+### Installazione già popolata dai CSV: nessuna operazione strutturale
+
+Se PostgreSQL e MongoDB sono già stati popolati dai CSV con le strutture corrispondenti alle loro intestazioni — `Profiles.csv` con anagrafica e conteggi `watching`, `completed`, `on_hold`, `dropped`, `plan_to_watch`; `Ratings.csv`, `Recommendations.csv` e `Stats.csv` con i contratti descritti sotto — **non servono migrazioni, modifiche di colonne/campi/collection/indici né nuovi import per usare il progetto**. La procedura seguente riguarda soltanto uno scenario diverso: una vecchia tabella `profiles` priva dei cinque conteggi.
+
+### Solo schema precedente diverso dai CSV: ordine da seguire
 
 Se PostgreSQL contiene già una tabella `profiles` creata con lo schema precedente (colonne `days_watched`/`mean_score`, senza i conteggi `watching`, `completed`, `on_hold`, `dropped`, `plan_to_watch`), **non rieseguire gli import alla cieca**: `CREATE TABLE IF NOT EXISTS` non altera una tabella esistente, quindi l'import dei profili e l'entità JPA `UserProfile` fallirebbero sulle colonne mancanti. Seguire invece quest'ordine: **backup → migrazione → dry-run → verifica → import**.
 
@@ -216,7 +220,7 @@ Gli schemi non sono inventati: tabelle e colonne PostgreSQL derivano dalle entit
 * **`Profiles.csv`:** dataset statico in PostgreSQL (tabella `profiles`, entità JPA `UserProfile`, chiave `username`) con anagrafica e conteggi `watching`, `completed`, `on_hold`, `dropped`, `plan_to_watch`. Non contiene giorni visti né voto medio: il voto medio in pagina è calcolato dai voti assegnati (`score>0`) nella lista personale MongoDB e dichiarato come tale. Un utente presente solo in `Ratings.csv` o `Favs.csv` apre comunque la scheda ridotta.
 * **`Recommendations.csv` e `Stats.csv`:** dataset MongoDB con semantica per anime, modelli `AnimeRecommendation` e `AnimeStats`, mostrati nella scheda anime e non nel profilo.
 * **Tipi:** in PostgreSQL le chiavi numeriche sono `BIGINT`, conteggi e `favorites` sono `INTEGER`, il resto `TEXT`; nessuna chiave esterna, perché il dataset contiene riferimenti non risolti e le query sono scritte per tollerarli (`LEFT JOIN`).
-* **Database già popolati con schema precedente:** seguire l'ordine backup → migrazione → dry-run → verifica → import descritto sopra in «Database già popolati con lo schema precedente»: la migrazione idempotente `solution/backend-postgres/db/migrate-profiles-counts.sql` aggiunge i conteggi a una `profiles` esistente senza cancellare righe né le colonne `days_watched`/`mean_score`. Per MongoDB l'import normale usa staging e sostituzione atomica (la creazione di nuovi indici su `ratings` può essere lunga) e `--append` si comporta diversamente per `recommendations`/`stats` e per `ratings`/`favs`, come spiegato nella stessa sezione.
+* **Solo database con schema precedente diverso dai CSV:** seguire l'ordine backup → migrazione → dry-run → verifica → import descritto sopra in «Solo schema precedente diverso dai CSV»; per un'installazione già popolata dai CSV non è richiesta alcuna operazione strutturale: la migrazione idempotente `solution/backend-postgres/db/migrate-profiles-counts.sql` aggiunge i conteggi a una `profiles` esistente senza cancellare righe né le colonne `days_watched`/`mean_score`. Per MongoDB l'import normale usa staging e sostituzione atomica (la creazione di nuovi indici su `ratings` può essere lunga) e `--append` si comporta diversamente per `recommendations`/`stats` e per `ratings`/`favs`, come spiegato nella stessa sezione.
 
 ### Verifica rapida del popolamento
 

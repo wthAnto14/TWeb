@@ -26,7 +26,9 @@ const controller = require('../controllers/controller');
  *         ratedEntries: { type: integer, description: 'Voti assegnati, score maggiore di 0', example: 90 }
  *         averageScore: { type: number, nullable: true, description: 'Media solo sui voti assegnati; null se nessuno', example: 8.4 }
  *         statusCounts: { type: object, additionalProperties: { type: integer }, example: { completed: 80, watching: 20 } }
- *       required: [entries, totalEntries, ratedEntries, averageScore, statusCounts]
+ *         nextCursor: { type: string, nullable: true, pattern: '^[a-fA-F0-9]{24}$', description: 'Ultimo id della pagina, da passare come afterId; null se pagina vuota', example: 507f1f77bcf86cd799439011 }
+ *         hasMore: { type: boolean, description: 'Vero se esistono altre voci dopo questa pagina', example: true }
+ *       required: [entries, totalEntries, ratedEntries, averageScore, statusCounts, nextCursor, hasMore]
  *     RaccomandazioniAnime:
  *       type: object
  *       description: 'Relazione anime-anime da Recommendations.csv, non personalizzata'
@@ -73,6 +75,9 @@ const controller = require('../controllers/controller');
  *         unknownFavoriteTypes: { type: array, items: { type: string }, example: [] }
  *         listEntries: { type: array, items: { $ref: '#/components/schemas/VoceListaPersonale' } }
  *         listSummary: { type: object, additionalProperties: true }
+ *         listNextCursor: { type: string, nullable: true, pattern: '^[a-fA-F0-9]{24}$', description: 'Cursore della prima pagina lista personale, da passare come afterId', example: 507f1f77bcf86cd799439011 }
+ *         listHasMore: { type: boolean, description: 'Vero se la lista personale ha altre voci dopo la prima pagina', example: true }
+ *       required: [username, exists, favorites, favoriteTotals, unknownFavoriteTypes, listEntries, listSummary, listNextCursor, listHasMore]
  *     Errore:
  *       type: object
  *       properties:

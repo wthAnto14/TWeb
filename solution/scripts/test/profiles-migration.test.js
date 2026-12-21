@@ -146,7 +146,8 @@ test('coerenza colonne profiles tra DDL, importer e JPA UserProfile', () => {
 
 test('README documenta ordine backup, migrazione, dry-run, verifica, import', () => {
     const readme = readRepoFile('README.md');
-    const sectionStart = readme.indexOf('Database già popolati con lo schema precedente');
+    assert.match(readme, /Installazione già popolata dai CSV: nessuna operazione strutturale/);
+    const sectionStart = readme.indexOf('Solo schema precedente diverso dai CSV');
     assert.notEqual(sectionStart, -1, 'sezione migrazione assente nel README');
     const section = readme.slice(sectionStart);
     const steps = [
