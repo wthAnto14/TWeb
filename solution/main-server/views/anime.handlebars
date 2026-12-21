@@ -348,7 +348,7 @@
         function emptyMessage(view) {
             const base = view.q ? `Nessun anime trovato contenente "${escapeHtml(view.q)}"` : 'Nessun anime trovato';
             const otherFilters = view.letter || view.genres || view.lang || view.adult;
-            return base + (otherFilters ? ' con i filtri selezionati (contenuti per adulti esclusi, se l\'interruttore e attivo).' : '.');
+            return base + (otherFilters ? ' con i filtri selezionati.' : '.');
         }
 
         function parseGenres(genresData) {
@@ -402,9 +402,7 @@
             // Nessun nascondimento lato client: con adult=hide il server ha
             // gia' escluso i contenuti per adulti da risultati, conteggio e
             // paginazione, quindi qui arrivano solo schede da mostrare.
-            adultHiddenNote.textContent = hideAdult
-                ? 'Contenuti per adulti esclusi dal server: conteggio e pagine li escludono gia\'.'
-                : '';
+            adultHiddenNote.textContent = '';
             animeList.forEach(anime => {
                 const displayTitle = anime.title || anime.name || 'Titolo non specificato';
                 const animeId = anime.malId || 'N/D';
@@ -528,8 +526,7 @@
             totalPagesNum.innerText = totalPages;
             pageIndicatorLoading.classList.add('d-none');
             pageIndicatorText.classList.remove('d-none');
-            const adultSuffix = readViewFromUrl().adult === 'hide' ? ' (contenuti per adulti esclusi)' : '';
-            resultsSummary.textContent = `${totalElements} ${totalElements === 1 ? 'risultato' : 'risultati'}${adultSuffix} — Pagina ${currentPage + 1} di ${totalPages}`;
+            resultsSummary.textContent = `${totalElements} ${totalElements === 1 ? 'risultato' : 'risultati'} — Pagina ${currentPage + 1} di ${totalPages}`;
             totalPagesState = totalPages;
         renderPageNumbers(totalPages);
         setPaginationDisabled(pageMetaData.first !== false, pageMetaData.last !== false);
