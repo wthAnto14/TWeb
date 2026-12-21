@@ -4,6 +4,13 @@ const axios = require('axios');
 const { POSTGRES_API_URL, MONGO_API_URL } = require('../config');
 const { formatNumberIt, formatDateIt, genderIt, sendErrorPage } = require('../utils/format-it');
 
+const FAVORITE_ENDPOINTS = {
+    anime: ['anime'],
+    characters: ['characters', 'character', 'personaggi'],
+    people: ['people', 'person', 'persons', 'persone'],
+    companies: ['companies', 'company']
+};
+
 const STATUS_LABELS = {
     watching: 'In visione',
     completed: 'Completato',
@@ -44,12 +51,33 @@ async function enrichListEntries(entries) {
 }
 
 /**
+ * Arricchisce preferiti con titolo e immagine.
+ * @param {Array<{entryId:string,id:number}>} list Preferiti da MongoDB.
+ * @param {string[]} endpoints Endpoint da provare.
+ * @returns {Promise<object[]>} Preferiti pronti per la vista.
+ */
+async function enrichFavorites(list, endpoints) {
+    return Promise.all((list || []).map(async (item) => {
+        for (const endpoint of endpoints) {
+            try {
+                const response = await axios.get(`${POSTGRES_API_URL}/api/${endpoint}/${item.id}`);
+                const data = response.data;
+                const name = data.name || data.characterName || data.personName || data.full_name || data.title || data.mainTitle;
+                const image = data.imageUrl || data.image || data.image_url || null;
+                if (name) return { entryId: item.entryId || null, id: item.id, title: name, image };
+            } catch (error) {}
+        }
+        return { entryId: item.entryId || null, id: item.id, title: `Dato Mancante (ID: ${item.id})`, image: null };
+    }));
+}
+
+/**
  * @swagger
  * /api/profiles:
  *   get:
  *     tags: [API Profili]
  *     summary: 'Lista dei profili utente'
- *     description: 'Proxy verso Spring Boot GET /api/profiles. Profiles.csv contiene anagrafica e conteggi anime per stato, non giorni visti ne voto medio.'
+ *     description: 'Proxy verso Spring Boot GET /api/profiles, con anagrafica e conteggi anime per stato.'
  *     responses:
  *       '200':
  *         description: 'Lista di profili'
@@ -77,7 +105,7 @@ router.get('/api/profiles', async (req, res) => {
  *   get:
  *     tags: [API Profili]
  *     summary: 'Altre voci della lista personale di un utente'
- *     description: 'Proxy paginazione a cursore afterId/nextCursor con hasMore verso MongoDB, titolo e immagine arricchiti da Spring Boot. Ratings.csv non contiene recensioni testuali; score 0 significa voto non assegnato.'
+ *     description: 'Proxy paginazione a cursore afterId/nextCursor con hasMore verso MongoDB, titolo e immagine arricchiti da Spring Boot.'
  *     parameters:
  *       - { in: path, name: username, required: true, schema: { type: string }, example: utente_esempio }
  *       - { in: query, name: limit, required: false, schema: { type: integer, minimum: 1, maximum: 20, default: 5 }, example: 5 }
@@ -131,6 +159,65 @@ router.get('/api/profile/:username/list-entries', async (req, res) => {
 
 /**
  * @swagger
+ * /api/profile/{username}/favorites:
+ *   get:
+ *     tags: [API Profili]
+ *     summary: 'Altri preferiti di una categoria'
+ *     description: 'Proxy paginazione a cursore afterId/nextCursor con hasMore verso MongoDB, titolo e immagine arricchiti da Spring Boot. Nessun limite complessivo per categoria.'
+ *     parameters:
+ *       - { in: path, name: username, required: true, schema: { type: string }, example: utente_esempio }
+ *       - { in: query, name: category, required: true, schema: { type: string, enum: [anime, characters, people, companies] }, example: anime }
+ *       - { in: query, name: limit, required: false, schema: { type: integer, minimum: 1, maximum: 20, default: 12 }, example: 12 }
+ *       - { in: query, name: afterId, required: false, schema: { type: string, pattern: '^[a-fA-F0-9]{24}$' }, description: 'Cursore: ultimo id restituito (nextCursor)' }
+ *     responses:
+ *       '200':
+ *         description: 'Preferiti arricchiti e cursore per la pagina successiva'
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 category: { type: string, example: anime }
+ *                 items: { type: array, items: { type: object, additionalProperties: true } }
+ *                 nextCursor: { type: string, nullable: true }
+ *                 hasMore: { type: boolean }
+ *       '400':
+ *         description: 'Parametro category, limit o afterId non valido'
+ *         content: { application/json: { schema: { $ref: '#/components/schemas/Errore' } } }
+ *       '500':
+ *         description: 'Backend MongoDB irraggiungibile o in errore'
+ *         content: { application/json: { schema: { $ref: '#/components/schemas/Errore' } } }
+ */
+router.get('/api/profile/:username/favorites', async (req, res) => {
+    const category = String(req.query.category || '');
+    if (!FAVORITE_ENDPOINTS[category]) {
+        return res.status(400).json({
+            error: 'Parametro category non valido: anime, characters, people o companies.'
+        });
+    }
+    try {
+        const response = await axios.get(
+            `${MONGO_API_URL}/api/users/${encodeURIComponent(req.params.username)}/favorites`,
+            { params: req.query }
+        );
+        const data = response.data || {};
+        res.json({
+            category,
+            items: await enrichFavorites(data.items, FAVORITE_ENDPOINTS[category]),
+            nextCursor: data.nextCursor || null,
+            hasMore: data.hasMore === true
+        });
+    } catch (error) {
+        if (error.response && error.response.status === 400) {
+            return res.status(400).json(error.response.data);
+        }
+        console.error('Errore di comunicazione con il server MongoDB (Preferiti profilo):', error.message);
+        res.status(500).json({ error: 'Errore interno del server MongoDB' });
+    }
+});
+
+/**
+ * @swagger
  * /profile/{username}:
  *   get:
  *     tags: [Pagine]
@@ -176,10 +263,10 @@ router.get('/profile/:username', async (req, res) => {
         if (error.response && error.response.status === 404) {
             if (!haDatiDinamici) {
                 return sendErrorPage(res, 404, 'Profilo non trovato',
-                    'Il profilo richiesto non esiste nel dataset. Controlla il nome utente oppure torna al catalogo.');
+                    'Il profilo richiesto non esiste. Controlla il nome utente oppure torna al catalogo.');
             }
             console.error(`Profilo statico assente in PostgreSQL per "${username}": scheda ridotta dai dati MongoDB.`);
-            avvisi.push('Dati statici del profilo non ancora disponibili nel database: sono mostrati preferiti e lista personale presenti nel dataset.');
+            avvisi.push('Alcune informazioni di questo profilo non sono disponibili in questo momento.');
             profile = { username };
         } else {
             console.error('Errore nel caricamento del profilo statico:', error.message);
@@ -188,30 +275,11 @@ router.get('/profile/:username', async (req, res) => {
         }
     }
 
-    /**
-     * Arricchisce preferiti con titolo e immagine Spring Boot.
-     * @param {Array<{id:number}>} list Preferiti con solo id.
-     * @param {string[]} endpoints Endpoint da provare.
-     * @returns {Promise<object[]>} Preferiti arricchiti.
-     */
-    const enrichFavorites = async (list, endpoints) => Promise.all((list || []).map(async (item) => {
-        for (const endpoint of endpoints) {
-            try {
-                const response = await axios.get(`${POSTGRES_API_URL}/api/${endpoint}/${item.id}`);
-                const data = response.data;
-                const name = data.name || data.characterName || data.personName || data.full_name || data.title || data.mainTitle;
-                const image = data.imageUrl || data.image || data.image_url || null;
-                if (name) return { id: item.id, title: name, image };
-            } catch (error) {}
-        }
-        return { id: item.id, title: `Dato Mancante (ID: ${item.id})`, image: null };
-    }));
-
     const [enrichedAnime, enrichedCharacters, enrichedPeople, enrichedCompanies, listEntries] = await Promise.all([
-        enrichFavorites(favorites.anime, ['anime']),
-        enrichFavorites(favorites.characters, ['characters', 'character', 'personaggi']),
-        enrichFavorites(favorites.people, ['people', 'person', 'persons', 'persone']),
-        enrichFavorites(favorites.companies, ['companies', 'company']),
+        enrichFavorites(favorites.anime, FAVORITE_ENDPOINTS.anime),
+        enrichFavorites(favorites.characters, FAVORITE_ENDPOINTS.characters),
+        enrichFavorites(favorites.people, FAVORITE_ENDPOINTS.people),
+        enrichFavorites(favorites.companies, FAVORITE_ENDPOINTS.companies),
         enrichListEntries(userData.listEntries)
     ]);
 
@@ -258,7 +326,12 @@ router.get('/profile/:username', async (req, res) => {
             people: Number(favoriteTotals.people) || enrichedPeople.length,
             companies: Number(favoriteTotals.companies) || enrichedCompanies.length
         },
-        unknownFavoriteTypes: userData.unknownFavoriteTypes || [],
+        favoritePagination: userData.favoritePagination || {
+            anime: { nextCursor: '', hasMore: false, shown: enrichedAnime.length },
+            characters: { nextCursor: '', hasMore: false, shown: enrichedCharacters.length },
+            people: { nextCursor: '', hasMore: false, shown: enrichedPeople.length },
+            companies: { nextCursor: '', hasMore: false, shown: enrichedCompanies.length }
+        },
         listEntries,
         listTotalEntries: totalEntries,
         listRatedEntries: ratedEntries,

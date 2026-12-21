@@ -128,3 +128,46 @@ test('esistenza profilo: categoria sconosciuta, solo lista, assente', async () =
     });
     assert.equal(absent.exists, false);
 });
+
+test('preferiti paginati a cursore oltre 50 senza duplicati o salti', async () => {
+    const originalFind = Fav.find;
+    const docs = Array.from({ length: 65 }, (_, index) => ({
+        _id: new mongoose.Types.ObjectId(String(index + 1).padStart(24, '0')),
+        username: 'prova',
+        fav_type: 'anime',
+        id: index + 1
+    }));
+    Fav.find = (filter) => {
+        let rows = docs.filter(doc =>
+            doc.username === filter.username
+            && doc.fav_type === filter.fav_type
+            && (!filter._id || doc._id > filter._id.$gt));
+        return {
+            sort() { return this; },
+            limit(limit) { rows = rows.slice(0, limit); return this; },
+            lean: async () => rows
+        };
+    };
+    try {
+        const seen = [];
+        let afterId = null;
+        let hasMore = true;
+        while (hasMore) {
+            const page = await controller._test.favoritePage('prova', 'anime', 12, afterId);
+            seen.push(...page.items.map(item => item.entryId));
+            hasMore = page.hasMore;
+            afterId = page.nextCursor ? new mongoose.Types.ObjectId(page.nextCursor) : null;
+        }
+        assert.equal(seen.length, 65);
+        assert.equal(new Set(seen).size, 65);
+        assert.deepEqual(seen, docs.map(doc => String(doc._id)));
+
+        const invalid = fakeResponse();
+        await controller.getUserFavorites(
+            { params: { username: 'prova' }, query: { category: 'sconosciuta' } }, invalid
+        );
+        assert.equal(invalid.statusCode, 400);
+    } finally {
+        Fav.find = originalFind;
+    }
+});

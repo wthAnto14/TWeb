@@ -108,7 +108,7 @@
             <div class="col-md-5">
                 <div class="card bg-dark text-light border-0 shadow-sm p-4 mt-4 rounded-4 align-self-start">
                     <h5 class="fw-bold text-primary mb-3"><i aria-hidden="true" class="bi bi-people me-2"></i>Cosa ne pensi?</h5>
-                    <p class="small text-light text-opacity-75 mb-4">Su Anime Hub Gateway non c'è registrazione né accesso: i profili, i preferiti e le liste personali che vedi provengono dal dataset del progetto e sono in sola lettura. Ratings.csv non contiene recensioni testuali, quindi non è possibile pubblicarne una.</p>
+                    <p class="small text-light text-opacity-75 mb-4">Scopri chi ha questo anime in lista, con stato, episodi visti e voto.</p>
                     <button class="btn btn-primary w-100 mb-2 py-2 fw-bold" type="button" disabled aria-disabled="true" title="Non disponibile: non esiste un account utente"><i aria-hidden="true" class="bi bi-heart me-2"></i>Preferiti non disponibili senza account</button>
                     <button class="btn btn-outline-light w-100 py-2" onclick="document.getElementById('listSection').scrollIntoView({behavior: 'smooth'})">
                         <i aria-hidden="true" class="bi bi-list-check me-2"></i>Vedi lista personale e statistiche
@@ -310,7 +310,7 @@
 <div id="listSection" class="card shadow-sm border-0 mt-4">
     <div class="card-body p-4">
         <h3 class="fw-bold mb-2 text-dark border-bottom pb-2"><i aria-hidden="true" class="bi bi-list-check me-2"></i>Lista personale e valutazioni</h3>
-        <p class="text-body-secondary">Ratings.csv contiene stato, episodi visti e voto eventuale, ma nessuna recensione testuale. Uno score pari a 0 significa voto non assegnato e non entra nella media.</p>
+        <p class="text-body-secondary">Stato, episodi visti e voto degli utenti che hanno questo anime nella propria lista.</p>
         <p class="text-body-secondary">{{listRatedEntries}} voti assegnati su {{listTotalEntries}} voci in lista.{{#if listTotalEntries}} Mostrate <span id="listShownCount">{{listShown}}</span> di {{listTotalEntries}}.{{/if}}</p>
         <div id="listEntriesContainer" class="d-flex flex-column gap-3">
             {{#if listEntries.length}}
@@ -357,7 +357,7 @@
                 {{/each}}
             </div>
         {{else}}
-            <p class="text-body-secondary">Nessun anime raccomandato nel dataset.</p>
+            <p class="text-body-secondary">Nessun anime raccomandato.</p>
         {{/if}}
     </div>
 </div>

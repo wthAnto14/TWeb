@@ -7,10 +7,6 @@
 </div>
 
 <div class="container py-4">
-    <div class="alert alert-info d-flex align-items-start gap-2" role="note">
-        <i aria-hidden="true" class="bi bi-info-circle-fill mt-1"></i>
-        <span>Questo profilo, i suoi preferiti e la sua lista personale provengono dal dataset del progetto e sono in sola lettura: su Anime Hub Gateway non c'è registrazione né accesso, quindi non è possibile crearne uno proprio né modificare i preferiti.</span>
-    </div>
     {{#each avvisi}}
     <div class="alert alert-warning d-flex align-items-start gap-2" role="note">
         <i aria-hidden="true" class="bi bi-exclamation-triangle-fill mt-1"></i>
@@ -26,7 +22,7 @@
         <div class="col-12 col-sm text-center text-sm-start">
             <h1 class="display-6 fw-bold text-dark mb-1">{{profile.username}}</h1>
             <p class="text-body-secondary mb-0">
-                <i aria-hidden="true" class="bi bi-calendar3 me-2"></i>Nel dataset dal: {{#if profile.joinedLabel}}{{profile.joinedLabel}}{{else if profile.joined}}{{profile.joined}}{{else}}Non indicato{{/if}}
+                <i aria-hidden="true" class="bi bi-calendar3 me-2"></i>Iscritto dal: {{#if profile.joinedLabel}}{{profile.joinedLabel}}{{else if profile.joined}}{{profile.joined}}{{else}}Non indicato{{/if}}
                 <span class="mx-2">|</span>
                 <i aria-hidden="true" class="bi bi-geo-alt me-2"></i>{{#if profile.location}}{{profile.location}}{{else}}Non specificata{{/if}}
             </p>
@@ -55,7 +51,7 @@
 
             <div class="card shadow-sm border-0 bg-primary text-white">
                 <div class="card-body p-4">
-                    <h5 class="fw-bold mb-3 text-center"><i aria-hidden="true" class="bi bi-bar-chart-fill me-2"></i>Conteggi in Profiles.csv</h5>
+                    <h5 class="fw-bold mb-3 text-center"><i aria-hidden="true" class="bi bi-bar-chart-fill me-2"></i>Statistiche profilo</h5>
                     <ul class="list-group list-group-flush">
                         {{#each profileCounts}}
                         <li class="list-group-item bg-transparent text-white border-white-50 d-flex justify-content-between gap-3 px-0">
@@ -63,8 +59,7 @@
                         </li>
                         {{/each}}
                     </ul>
-                    <p class="text-center mt-3 mb-0">Voto medio calcolato dai voti assegnati nella lista personale: <strong>{{profile.averageScoreLabel}}</strong></p>
-                    <p class="small text-white-50 text-center mb-0">Profiles.csv non contiene giorni visti né voto medio; score 0 in Ratings.csv significa voto non assegnato.</p>
+                    <p class="text-center mt-3 mb-0">Voto medio: <strong>{{profile.averageScoreLabel}}</strong></p>
                 </div>
             </div>
         </div>
@@ -72,8 +67,8 @@
         <div class="col-lg-8">
             <div class="card shadow-sm border-0 h-100">
                 <div class="card-header bg-white border-bottom pt-3 pb-0">
-                    <h5 class="fw-bold text-dark mb-3"><i aria-hidden="true" class="bi bi-star-fill text-warning me-2"></i>Preferiti nel dataset</h5>
-                    <p class="small text-body-secondary">Totali reali: {{favoriteTotals.anime}} anime, {{favoriteTotals.characters}} personaggi, {{favoriteTotals.people}} persone, {{favoriteTotals.companies}} case produttrici. Per categoria sono mostrati al massimo 50 elementi.{{#if unknownFavoriteTypes.length}} Categorie non riconosciute nel dataset: {{#each unknownFavoriteTypes}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}.{{/if}}</p>
+                    <h5 class="fw-bold text-dark mb-3"><i aria-hidden="true" class="bi bi-star-fill text-warning me-2"></i>Preferiti</h5>
+                    <p class="small text-body-secondary">{{favoriteTotals.anime}} anime · {{favoriteTotals.characters}} personaggi · {{favoriteTotals.people}} persone · {{favoriteTotals.companies}} case produttrici</p>
                     <ul class="nav nav-tabs border-bottom-0" id="favTabs" role="tablist">
                         <li class="nav-item" role="presentation">
                             <button class="nav-link active fw-bold text-danger pb-2" data-bs-toggle="tab" data-bs-target="#fav-anime" type="button" role="tab">
@@ -103,12 +98,14 @@
 
                 <div class="tab-pane fade show active" id="fav-anime" role="tabpanel">
                     {{#if favorites.anime.length}}
-                        <div class="row row-cols-2 row-cols-md-3 g-3">
+                        <div class="row row-cols-2 row-cols-md-3 g-3" id="favoriteGrid-anime">
                             {{#each favorites.anime}}
                                 <div class="col">
                                     <a href="/anime/{{this.id}}" class="text-decoration-none">
                                         <div class="card h-100 border text-center p-3 hover-shadow bg-white rounded">
-                                            {{#if this.image}}<img src="{{this.image}}" alt="Locandina di {{this.title}}" class="rounded mb-2 d-block mx-auto foto-anime-profilo" data-img-icon="bi-tv">{{else}}<div class="img-placeholder rounded mb-2 mx-auto segnaposto-anime-profilo" role="img" aria-label="Nessuna immagine disponibile"><i aria-hidden="true" class="bi bi-tv" aria-hidden="true"></i></div>{{/if}}
+                                            {{#if this.image}}<img src="{{this.image}}" alt="Locandina di {{this.title}}" class="rounded mb-2 d-block mx-auto foto-anime-profilo" data-img-icon="bi-tv"><p class="small text-body-secondary text-center mt-3 mb-0">Mostrati <span id="favoriteShown-anime">{{favoritePagination.anime.shown}}</span> di {{favoriteTotals.anime}}.</p>
+                        {{#if favoritePagination.anime.hasMore}}<div class="text-center mt-2"><button type="button" class="btn btn-outline-primary rounded-pill favorite-more-btn" data-category="anime" data-username="{{username}}" data-total="{{favoriteTotals.anime}}" data-next-cursor="{{favoritePagination.anime.nextCursor}}">Mostra altri</button><p class="small text-danger mt-2 mb-0 d-none favorite-more-error" role="alert">Impossibile caricare altri preferiti, riprova.</p></div>{{/if}}
+                    {{else}}<div class="img-placeholder rounded mb-2 mx-auto segnaposto-anime-profilo" role="img" aria-label="Nessuna immagine disponibile"><i aria-hidden="true" class="bi bi-tv" aria-hidden="true"></i></div>{{/if}}
                                             <h6 class="text-dark fw-bold mb-0 text-break" title="{{this.title}}">{{this.title}}</h6>
                                         </div>
                                     </a>
@@ -122,12 +119,14 @@
 
                 <div class="tab-pane fade" id="fav-chars" role="tabpanel">
                                     {{#if favorites.characters.length}}
-                                        <div class="row row-cols-2 row-cols-md-3 g-3">
+                                        <div class="row row-cols-2 row-cols-md-3 g-3" id="favoriteGrid-characters">
                                             {{#each favorites.characters}}
                                                 <div class="col">
                                                     <a href="/characters/{{this.id}}" class="text-decoration-none">
                                                         <div class="card h-100 border text-center p-3 bg-white rounded hover-shadow transition-all">
-                                                            {{#if this.image}}<img src="{{this.image}}" alt="Immagine di {{this.title}}" class="rounded-circle mx-auto mb-2 d-block foto-tonda-65" data-img-icon="bi-person">{{else}}<div class="img-placeholder rounded-circle mx-auto mb-2 segnaposto-tondo-65" role="img" aria-label="Nessuna immagine disponibile"><i aria-hidden="true" class="bi bi-person" aria-hidden="true"></i></div>{{/if}}
+                                                            {{#if this.image}}<img src="{{this.image}}" alt="Immagine di {{this.title}}" class="rounded-circle mx-auto mb-2 d-block foto-tonda-65" data-img-icon="bi-person"><p class="small text-body-secondary text-center mt-3 mb-0">Mostrati <span id="favoriteShown-characters">{{favoritePagination.characters.shown}}</span> di {{favoriteTotals.characters}}.</p>
+                        {{#if favoritePagination.characters.hasMore}}<div class="text-center mt-2"><button type="button" class="btn btn-outline-primary rounded-pill favorite-more-btn" data-category="characters" data-username="{{username}}" data-total="{{favoriteTotals.characters}}" data-next-cursor="{{favoritePagination.characters.nextCursor}}">Mostra altri</button><p class="small text-danger mt-2 mb-0 d-none favorite-more-error" role="alert">Impossibile caricare altri preferiti, riprova.</p></div>{{/if}}
+                    {{else}}<div class="img-placeholder rounded-circle mx-auto mb-2 segnaposto-tondo-65" role="img" aria-label="Nessuna immagine disponibile"><i aria-hidden="true" class="bi bi-person" aria-hidden="true"></i></div>{{/if}}
                                                             <h6 class="text-dark fw-bold mb-0 text-break" title="{{this.title}}">{{this.title}}</h6>
                                                         </div>
                                                     </a>
@@ -141,14 +140,16 @@
 
                 <div class="tab-pane fade" id="fav-people" role="tabpanel">
                                     {{#if favorites.people.length}}
-                                        <div class="row row-cols-2 row-cols-md-3 g-3">
+                                        <div class="row row-cols-2 row-cols-md-3 g-3" id="favoriteGrid-people">
                                             {{#each favorites.people}}
                                                 <div class="col">
                                                     <!-- Aggiunto il tag <a> con il link corretto alla rotta /people/:id -->
                                                     <a href="/people/{{this.id}}" class="text-decoration-none">
                                                         <!-- Aggiunte le classi hover-shadow e transition-all per coerenza grafica -->
                                                         <div class="card h-100 border text-center p-3 bg-white rounded hover-shadow transition-all">
-                                                            {{#if this.image}}<img src="{{this.image}}" alt="Immagine di {{this.title}}" class="rounded-circle mx-auto mb-2 d-block foto-tonda-65" data-img-icon="bi-mic">{{else}}<div class="img-placeholder rounded-circle mx-auto mb-2 segnaposto-tondo-65" role="img" aria-label="Nessuna immagine disponibile"><i aria-hidden="true" class="bi bi-mic" aria-hidden="true"></i></div>{{/if}}
+                                                            {{#if this.image}}<img src="{{this.image}}" alt="Immagine di {{this.title}}" class="rounded-circle mx-auto mb-2 d-block foto-tonda-65" data-img-icon="bi-mic"><p class="small text-body-secondary text-center mt-3 mb-0">Mostrati <span id="favoriteShown-people">{{favoritePagination.people.shown}}</span> di {{favoriteTotals.people}}.</p>
+                        {{#if favoritePagination.people.hasMore}}<div class="text-center mt-2"><button type="button" class="btn btn-outline-primary rounded-pill favorite-more-btn" data-category="people" data-username="{{username}}" data-total="{{favoriteTotals.people}}" data-next-cursor="{{favoritePagination.people.nextCursor}}">Mostra altri</button><p class="small text-danger mt-2 mb-0 d-none favorite-more-error" role="alert">Impossibile caricare altri preferiti, riprova.</p></div>{{/if}}
+                    {{else}}<div class="img-placeholder rounded-circle mx-auto mb-2 segnaposto-tondo-65" role="img" aria-label="Nessuna immagine disponibile"><i aria-hidden="true" class="bi bi-mic" aria-hidden="true"></i></div>{{/if}}
                                                             <h6 class="text-dark fw-bold mb-0 text-break" title="{{this.title}}">{{this.title}}</h6>
                                                         </div>
                                                     </a>
@@ -162,7 +163,7 @@
 
                 <div class="tab-pane fade" id="fav-companies" role="tabpanel">
                     {{#if favorites.companies.length}}
-                        <div class="row row-cols-2 row-cols-md-3 g-3">
+                        <div class="row row-cols-2 row-cols-md-3 g-3" id="favoriteGrid-companies">
                             {{#each favorites.companies}}
                                 <div class="col">
                                     <div class="card h-100 border text-center p-3 bg-white rounded">
@@ -172,6 +173,8 @@
                                 </div>
                             {{/each}}
                         </div>
+                    <p class="small text-body-secondary text-center mt-3 mb-0">Mostrati <span id="favoriteShown-companies">{{favoritePagination.companies.shown}}</span> di {{favoriteTotals.companies}}.</p>
+                        {{#if favoritePagination.companies.hasMore}}<div class="text-center mt-2"><button type="button" class="btn btn-outline-primary rounded-pill favorite-more-btn" data-category="companies" data-username="{{username}}" data-total="{{favoriteTotals.companies}}" data-next-cursor="{{favoritePagination.companies.nextCursor}}">Mostra altri</button><p class="small text-danger mt-2 mb-0 d-none favorite-more-error" role="alert">Impossibile caricare altri preferiti, riprova.</p></div>{{/if}}
                     {{else}}
                         <p class="text-body-secondary text-center py-4 mb-0">Nessuna casa produttrice salvata.</p>
                     {{/if}}
@@ -187,12 +190,11 @@
 <div class="container pb-5">
     <div class="card shadow-sm border-0">
         <div class="card-header bg-white border-bottom pt-3 pb-2">
-            <h5 class="fw-bold text-dark mb-0"><i aria-hidden="true" class="bi bi-list-check text-success me-2"></i>Lista personale nel dataset</h5>
+            <h5 class="fw-bold text-dark mb-0"><i aria-hidden="true" class="bi bi-list-check text-success me-2"></i>Lista personale</h5>
         </div>
         <div class="card-body">
             <p class="text-body-secondary">
                 {{listRatedEntries}} voti assegnati su {{listTotalEntries}} voci in lista.
-                Ratings.csv non contiene recensioni testuali; score 0 significa voto non assegnato.
                 {{#if listTotalEntries}}Mostrate <span id="listShownCount">{{listShown}}</span> di {{listTotalEntries}}.{{/if}}
             </p>
             {{#if listEntries.length}}
@@ -222,6 +224,84 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', () => {
+        const favoriteLinks = {
+            anime: id => '/anime/' + encodeURIComponent(id),
+            characters: id => '/characters/' + encodeURIComponent(id),
+            people: id => '/people/' + encodeURIComponent(id),
+            companies: null
+        };
+        const favoriteIcons = { anime: 'bi-tv', characters: 'bi-person', people: 'bi-mic', companies: 'bi-building' };
+        function favoriteCard(category, item) {
+            const col = document.createElement('div');
+            col.className = 'col';
+            const linkFactory = favoriteLinks[category];
+            const wrapper = document.createElement(linkFactory ? 'a' : 'div');
+            if (linkFactory) {
+                wrapper.href = linkFactory(item.id);
+                wrapper.className = 'text-decoration-none';
+            }
+            const card = document.createElement('div');
+            card.className = 'card h-100 border text-center p-3 hover-shadow bg-white rounded';
+            if (item.image) {
+                const image = document.createElement('img');
+                image.src = item.image;
+                image.alt = 'Immagine di ' + item.title;
+                image.className = category === 'anime'
+                    ? 'rounded mb-2 d-block mx-auto foto-anime-profilo'
+                    : 'rounded-circle mx-auto mb-2 d-block foto-tonda-65';
+                image.dataset.imgIcon = favoriteIcons[category];
+                card.appendChild(image);
+            } else {
+                const placeholder = document.createElement('div');
+                placeholder.className = category === 'anime'
+                    ? 'img-placeholder rounded mb-2 mx-auto segnaposto-anime-profilo'
+                    : 'img-placeholder rounded-circle mx-auto mb-2 segnaposto-tondo-65';
+                placeholder.setAttribute('role', 'img');
+                placeholder.setAttribute('aria-label', 'Nessuna immagine disponibile');
+                const icon = document.createElement('i');
+                icon.className = 'bi ' + favoriteIcons[category];
+                icon.setAttribute('aria-hidden', 'true');
+                placeholder.appendChild(icon);
+                card.appendChild(placeholder);
+            }
+            const title = document.createElement('h6');
+            title.className = 'text-dark fw-bold mb-0 text-break';
+            title.title = item.title;
+            title.textContent = item.title;
+            card.appendChild(title);
+            wrapper.appendChild(card);
+            col.appendChild(wrapper);
+            return col;
+        }
+        document.querySelectorAll('.favorite-more-btn').forEach(button => {
+            const category = button.dataset.category;
+            const grid = document.getElementById('favoriteGrid-' + category);
+            const shownCount = document.getElementById('favoriteShown-' + category);
+            const errorMsg = button.parentElement.querySelector('.favorite-more-error');
+            let nextCursor = button.dataset.nextCursor || '';
+            let shown = Number(shownCount ? shownCount.textContent : 0) || 0;
+            button.addEventListener('click', async () => {
+                button.disabled = true;
+                errorMsg.classList.add('d-none');
+                try {
+                    const response = await axios.get(
+                        '/api/profile/' + encodeURIComponent(button.dataset.username) + '/favorites',
+                        { params: { category, limit: 12, afterId: nextCursor || undefined } }
+                    );
+                    const items = Array.isArray(response.data.items) ? response.data.items : [];
+                    items.forEach(item => grid.appendChild(favoriteCard(category, item)));
+                    shown += items.length;
+                    nextCursor = response.data.nextCursor || '';
+                    if (shownCount) shownCount.textContent = shown;
+                    if (items.length === 0 || response.data.hasMore !== true) button.classList.add('d-none');
+                } catch (error) {
+                    errorMsg.classList.remove('d-none');
+                } finally {
+                    button.disabled = false;
+                }
+            });
+        });
+
         const moreBtn = document.getElementById('moreListEntriesBtn');
         if (!moreBtn) return;
         const list = document.getElementById('listEntriesList');

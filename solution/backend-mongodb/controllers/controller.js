@@ -10,6 +10,10 @@ const FAVORITE_CATEGORIES = {
     people: 'people',
     company: 'companies'
 };
+const FAVORITE_TYPES_BY_KEY = Object.fromEntries(
+    Object.entries(FAVORITE_CATEGORIES).map(([type, key]) => [key, type])
+);
+const FAVORITE_PAGE_SIZE = 12;
 
 /**
  * Valida limit e cursore afterId per le liste personali.
@@ -19,8 +23,8 @@ const FAVORITE_CATEGORIES = {
  * @param {import('express').Response} res Risposta Express.
  * @returns {{limit:number, afterId:import('mongoose').Types.ObjectId|null}|null} Parametri validi o null dopo 400.
  */
-function paginationParameters(req, res) {
-    const limit = req.query.limit === undefined ? 5 : Number(req.query.limit);
+function paginationParameters(req, res, defaultLimit = 5) {
+    const limit = req.query.limit === undefined ? defaultLimit : Number(req.query.limit);
     if (!Number.isInteger(limit) || limit < 1 || limit > 20) {
         res.status(400).json({ error: 'Parametro limit non valido: intero tra 1 e 20.' });
         return null;
@@ -168,9 +172,59 @@ exports.getUserListEntries = async (req, res) => {
 };
 
 /**
+ * Recupera una pagina di preferiti in ordine stabile per _id crescente.
+ * La paginazione a cursore consente di raggiungere tutti gli elementi
+ * senza duplicati e senza un limite complessivo per categoria.
+ * @param {string} username Nome utente.
+ * @param {string} type Tipo preferito memorizzato.
+ * @param {number} limit Numero massimo da restituire.
+ * @param {import('mongoose').Types.ObjectId|null} afterId Cursore esclusivo.
+ * @returns {Promise<object>} Elementi, cursore e presenza di altre pagine.
+ */
+async function favoritePage(username, type, limit, afterId) {
+    const filter = { username, fav_type: type };
+    if (afterId) filter._id = { $gt: afterId };
+    const rows = await Fav.find(filter).sort({ _id: 1 }).limit(limit + 1).lean();
+    const hasMore = rows.length > limit;
+    const page = hasMore ? rows.slice(0, limit) : rows;
+    return {
+        items: page.map(item => ({ entryId: String(item._id), id: item.id })),
+        nextCursor: page.length > 0 ? String(page[page.length - 1]._id) : null,
+        hasMore
+    };
+}
+
+/**
+ * Restituisce una pagina di preferiti di una categoria.
+ * @param {import('express').Request} req Richiesta con username e categoria.
+ * @param {import('express').Response} res Risposta Express.
+ * @returns {Promise<void>} Scrive la risposta.
+ */
+exports.getUserFavorites = async (req, res) => {
+    try {
+        const category = String(req.query.category || '');
+        const type = FAVORITE_TYPES_BY_KEY[category];
+        if (!type) {
+            return res.status(400).json({
+                error: 'Parametro category non valido: anime, characters, people o companies.'
+            });
+        }
+        const parameters = paginationParameters(req, res, FAVORITE_PAGE_SIZE);
+        if (!parameters) return;
+        const page = await favoritePage(
+            req.params.username, type, parameters.limit, parameters.afterId
+        );
+        res.json({ category, ...page });
+    } catch (error) {
+        console.error('Errore nel recupero dei preferiti:', error.message);
+        res.status(500).json({ error: 'Errore interno del server MongoDB' });
+    }
+};
+
+/**
  * Restituisce preferiti con totali per categoria e riepilogo lista.
- * Ogni categoria espone al massimo 50 elementi, ma il totale reale è
- * sempre dichiarato; categorie sconosciute non vengono scartate in silenzio.
+ * Ogni categoria contiene la prima pagina e il cursore per continuare;
+ * categorie sconosciute non vengono scartate in silenzio.
  * @param {import('express').Request} req Richiesta con username.
  * @param {import('express').Response} res Risposta Express.
  * @returns {Promise<void>} Scrive la risposta.
@@ -179,11 +233,11 @@ exports.getUserProfile = async (req, res) => {
     try {
         const username = req.params.username;
         const categoryQueries = Object.entries(FAVORITE_CATEGORIES).map(async ([type, key]) => {
-            const [items, total] = await Promise.all([
-                Fav.find({ username, fav_type: type }).sort({ id: 1 }).limit(50).lean(),
+            const [page, total] = await Promise.all([
+                favoritePage(username, type, FAVORITE_PAGE_SIZE, null),
                 Fav.countDocuments({ username, fav_type: type })
             ]);
-            return [key, { items: items.map(item => ({ id: item.id })), total }];
+            return [key, { ...page, total }];
         });
         const [categoryResults, unknownTypes, hasFavorite, summary, page] = await Promise.all([
             Promise.all(categoryQueries),
@@ -194,9 +248,15 @@ exports.getUserProfile = async (req, res) => {
         ]);
         const favorites = {};
         const favoriteTotals = {};
+        const favoritePagination = {};
         categoryResults.forEach(([key, value]) => {
             favorites[key] = value.items;
             favoriteTotals[key] = value.total;
+            favoritePagination[key] = {
+                nextCursor: value.nextCursor,
+                hasMore: value.hasMore,
+                shown: value.items.length
+            };
         });
         const unknownFavoriteTypes = unknownTypes.filter(type => !FAVORITE_CATEGORIES[type]);
         res.json({
@@ -205,6 +265,7 @@ exports.getUserProfile = async (req, res) => {
             exists: Boolean(hasFavorite) || summary.totalEntries > 0,
             favorites,
             favoriteTotals,
+            favoritePagination,
             unknownFavoriteTypes,
             listEntries: page.entries,
             listNextCursor: page.nextCursor,
@@ -290,4 +351,4 @@ exports.getAnimeStats = async (req, res) => {
     }
 };
 
-module.exports._test = { paginationParameters, listEntries };
+module.exports._test = { paginationParameters, listEntries, favoritePage };
