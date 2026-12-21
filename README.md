@@ -1,6 +1,6 @@
 # 🎬 Anime Hub Gateway — Progetto TWEB 2025/2026
 
-Progetto per l'esame di Tecnologie Web (TWEB) presso UniTO: piattaforma web per esplorare un catalogo di anime, personaggi, doppiatori/staff, profili utente, preferiti e recensioni, con architettura a tre server e due database.
+Progetto per l'esame di Tecnologie Web (TWEB) presso UniTO: piattaforma web per esplorare un catalogo di anime, personaggi, doppiatori/staff, profili utente, preferiti, liste personali, statistiche aggregate e raccomandazioni anime-anime, con architettura a tre server e due database.
 
 ## 👥 Gruppo di lavoro
 
@@ -59,7 +59,7 @@ Senza impostare nulla, il sistema usa gli indirizzi locali predefiniti. Per port
 
 ## 🗄️ Popolamento dei database dai CSV
 
-Il popolamento è riproducibile con due script in `solution/scripts`. Entrambi leggono i CSV in streaming da una cartella locale indicata come argomento (oppure con la variabile d'ambiente `TWEB_CSV_DIR`), ignorano le colonne CSV in più rispetto a quelle usate dall'applicazione e si fermano con un errore chiaro **prima** di modificare il database se manca un file o una colonna obbligatoria.
+Il popolamento è riproducibile con due script in `solution/scripts`. Entrambi leggono i CSV in streaming da una cartella locale indicata come argomento (oppure con la variabile d'ambiente `TWEB_CSV_DIR`), si fermano con un errore chiaro **prima** di modificare il database se manca un file o una colonna obbligatoria.
 
 > ⚠️ **Riesecuzione:** senza opzioni, ogni script **svuota e ricarica** le tabelle/collezioni elencate sotto: rieseguirlo con gli stessi CSV produce lo stesso contenuto (idempotente), ma cancella i dati già presenti in quelle tabelle/collezioni. Con `--append` invece aggiunge senza svuotare (i duplicati si accumulano). Con `--dry-run` legge e valida i CSV senza scrivere nulla: consigliato come prima prova. Con `--only=nome1,nome2` importa solo alcuni dataset.
 
@@ -141,24 +141,25 @@ I nomi dei file sono cercati senza distinguere maiuscole/minuscole (es. `Details
 | `Person_alternate_names.csv` | `person_alternate_names` | colonne `person_mal_id`, `alt_name` |
 | `Profiles.csv` | `profiles` | chiave `username`, entità JPA `UserProfile`; vedi assunzioni sotto |
 
-**MongoDB** (`import-mongodb.js`): i nomi campo vengono normalizzati con una mappa esplicita (es. `USERNAME` → `username`, `Anime_ID` → `anime_id`, `ReviewText` resta `reviewText`), così le query dei controller trovano i campi anche con intestazioni in maiuscolo o con spazi/trattini diversi; le colonne non note vengono conservate con nome normalizzato e segnalate con un avviso. Solo i campi numerici letti dai controller (es. `anime_id`, `rating`, `recommended_anime_id`) vengono convertiti in numeri. Senza `--append` ogni collezione viene caricata in una collezione temporanea di staging (`<collezione>__staging_import`), validata nel conteggio e sostituita a quella vera con rinomina atomica: se l'import fallisce a metà, la collezione precedente resta intatta.
+**MongoDB** (`import-mongodb.js`): ogni CSV ha un contratto esplicito di intestazioni e tipi. Colonne mancanti, sconosciute o duplicate bloccano import e `--dry-run`; non vengono creati alias per campi assenti. `Ratings.csv` è una lista personale (`username, anime_id, status, score, is_rewatching, num_watched_episodes`) senza recensioni testuali e con `score=0` come voto non assegnato. `Recommendations.csv` è solo `mal_id,recommendation_mal_id`. `Stats.csv` contiene aggregati per anime e distribuzione voti 1-10. Senza `--append` ogni collezione viene caricata in una collezione temporanea di staging (`<collezione>__staging_import`), validata nel conteggio e sostituita a quella vera con rinomina atomica: se l'import fallisce a metà, la collezione precedente resta intatta.
 
 | File CSV | Collezione | Note |
 |---|---|---|
-| `Ratings.csv` | `ratings` | modello `models/Rating.js` |
+| `Ratings.csv` | `ratings` | modello `UserAnimeListEntry`, lista personale e voti |
 | `Favs.csv` | `favs` | modello `models/Fav.js` |
-| `Recommendations.csv` | `recommendations` | modello `Recommendation`, route `GET /api/recommendations` sul server MongoDB (proxy anche sul Main Server) |
-| `Stats.csv` | `stats` | modello `Stats`, route `GET /api/stats/{username}` sul server MongoDB (proxy anche sul Main Server); incluse anche in `GET /api/users/{username}` |
+| `Recommendations.csv` | `recommendations` | modello `AnimeRecommendation`, route `GET /api/anime/{malId}/recommendations` |
+| `Stats.csv` | `stats` | modello `AnimeStats`, route `GET /api/anime/{malId}/stats` |
 
 ### Assunzioni su nomi e intestazioni dei CSV
 
-Gli schemi non sono inventati: tabelle e colonne PostgreSQL derivano dalle entità JPA (`AnimeDetails`, `AnimeCharacter`, `Person`, `UserProfile`) e dalle query native dei repository; le collezioni MongoDB dai modelli Mongoose esistenti (`Fav`, `Rating`, `Recommendation`, `Stats`). Restano queste assunzioni sui file, gestite dagli script in modo tollerante:
+Gli schemi non sono inventati: tabelle e colonne PostgreSQL derivano dalle entità JPA (`AnimeDetails`, `AnimeCharacter`, `Person`, `UserProfile`) e dalle query native dei repository; le collezioni MongoDB dai modelli Mongoose (`Fav`, `UserAnimeListEntry`, `AnimeRecommendation`, `AnimeStats`). Restano queste assunzioni sui file, gestite dagli script in modo tollerante:
 
-* **Intestazioni:** confronto senza maiuscole/minuscole e spazi. Per le chiavi sono accettati alias comuni: `mal_id` / `anime_mal_id` / `anime_id` per gli anime, `character_mal_id` / `character_id` per i personaggi, `person_mal_id` / `person_id` per le persone; `image` in alternativa a `image_url` e viceversa dove il codice usa l'altro nome. Le colonne CSV non usate dall'applicazione vengono ignorate in PostgreSQL e conservate con nome normalizzato (con avviso) in MongoDB; quelle mancanti non obbligatorie diventano `NULL` (PostgreSQL) o restano assenti (MongoDB). Valori vuoti e segnaposto `null`/`nan` diventano `NULL`/`null`.
+* **Intestazioni:** confronto senza maiuscole/minuscole e spazi. Per le chiavi sono accettati alias comuni: `mal_id` / `anime_mal_id` / `anime_id` per gli anime, `character_mal_id` / `character_id` per i personaggi, `person_mal_id` / `person_id` per le persone; `image` in alternativa a `image_url` e viceversa dove il codice usa l'altro nome. In MongoDB intestazioni fuori contratto bloccano l'import; in PostgreSQL le colonne non usate vengono ignorate e quelle opzionali mancanti diventano `NULL`. Valori vuoti e segnaposto `null`/`nan` diventano `NULL`/`null`.
 * **`Person_anime_works.csv`:** le regole elencano un solo CSV, ma il codice usa due tabelle: `person_anime_works` (staff, colonna `position`) e `person_voice_works` (doppiaggio: `character_mal_id`, `role`, `language`). Lo script popola ciascuna tabella solo se il CSV contiene le colonne corrispondenti e avvisa se una delle due resta vuota; se mancano entrambe, si ferma con errore.
-* **`Profiles.csv`:** dataset statico, quindi sta in PostgreSQL (tabella `profiles`, entità JPA `UserProfile`, chiave primaria `username`, `days_watched` e `mean_score` come `DOUBLE PRECISION`). Il Main Server aggrega il profilo da Spring Boot con preferiti, statistiche, raccomandazioni e recensioni da MongoDB; un utente presente solo in `Ratings.csv` apre comunque la scheda, con le sezioni vuote dichiarate.
-* **`Recommendations.csv` e `Stats.csv`:** dataset dinamici in MongoDB, con modelli Mongoose `Recommendation` e `Stats` (campi dichiarati con validatori, colonne extra del CSV scartate dallo schema) e route dedicate sul server MongoDB, esposte anche dal Main Server.
-* **Tipi:** in PostgreSQL le chiavi numeriche sono `BIGINT`, `favorites` è `INTEGER`, `days_watched` e `mean_score` sono `DOUBLE PRECISION`, tutto il resto `TEXT` (come i tipi `Long`/`Integer`/`Double`/`String` delle entità); nessuna chiave esterna, perché il dataset contiene riferimenti non risolti e le query sono scritte per tollerarli (`LEFT JOIN`).
+* **`Profiles.csv`:** dataset statico in PostgreSQL (tabella `profiles`, entità JPA `UserProfile`, chiave `username`) con anagrafica e conteggi `watching`, `completed`, `on_hold`, `dropped`, `plan_to_watch`. Non contiene giorni visti né voto medio: il voto medio in pagina è calcolato dai voti assegnati (`score>0`) nella lista personale MongoDB e dichiarato come tale. Un utente presente solo in `Ratings.csv` o `Favs.csv` apre comunque la scheda ridotta.
+* **`Recommendations.csv` e `Stats.csv`:** dataset MongoDB con semantica per anime, modelli `AnimeRecommendation` e `AnimeStats`, mostrati nella scheda anime e non nel profilo.
+* **Tipi:** in PostgreSQL le chiavi numeriche sono `BIGINT`, conteggi e `favorites` sono `INTEGER`, il resto `TEXT`; nessuna chiave esterna, perché il dataset contiene riferimenti non risolti e le query sono scritte per tollerarli (`LEFT JOIN`).
+* **Database già popolati con schema precedente:** non rieseguire import alla cieca. Per MongoDB usare prima `--dry-run`, poi staging e sostituzione atomica; la creazione di nuovi indici su `ratings` può essere lunga. Per PostgreSQL una tabella `profiles` esistente con `days_watched`/`mean_score` va migrata o ricreata prima del nuovo import, perché `CREATE TABLE IF NOT EXISTS` non la altera.
 
 ### Verifica rapida del popolamento
 

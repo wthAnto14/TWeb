@@ -34,7 +34,7 @@
             <div class="col-12 col-md-3">
                 <div class="bg-warning-subtle border border-warning text-warning-emphasis p-3 rounded shadow-sm text-center d-flex flex-column justify-content-center align-items-center voto-community">
                     <i aria-hidden="true" class="bi bi-star-fill text-warning display-6 mb-1"></i>
-                    <span class="fw-bold fs-5">{{averageRating}}</span>
+                    <span class="fw-bold fs-5">{{averageScoreLabel}}</span>
                     <small class="text-body-secondary text-uppercase small-font">Voto della community</small>
                 </div>
             </div>
@@ -108,10 +108,10 @@
             <div class="col-md-5">
                 <div class="card bg-dark text-light border-0 shadow-sm p-4 mt-4 rounded-4 align-self-start">
                     <h5 class="fw-bold text-primary mb-3"><i aria-hidden="true" class="bi bi-people me-2"></i>Cosa ne pensi?</h5>
-                    <p class="small text-light text-opacity-75 mb-4">Su Anime Hub Gateway non c'è registrazione né accesso: i profili, i preferiti e le recensioni che vedi provengono dal dataset del progetto e sono in sola lettura. Non è quindi possibile salvare questo anime tra i preferiti né pubblicare una recensione; più sotto puoi solo provarne un'anteprima locale, visibile in questa pagina e non salvata.</p>
+                    <p class="small text-light text-opacity-75 mb-4">Su Anime Hub Gateway non c'è registrazione né accesso: i profili, i preferiti e le liste personali che vedi provengono dal dataset del progetto e sono in sola lettura. Ratings.csv non contiene recensioni testuali, quindi non è possibile pubblicarne una.</p>
                     <button class="btn btn-primary w-100 mb-2 py-2 fw-bold" type="button" disabled aria-disabled="true" title="Non disponibile: non esiste un account utente"><i aria-hidden="true" class="bi bi-heart me-2"></i>Preferiti non disponibili senza account</button>
-                    <button class="btn btn-outline-light w-100 py-2" onclick="document.getElementById('reviewsSection').scrollIntoView({behavior: 'smooth'})">
-                        <i aria-hidden="true" class="bi bi-chat-left-text me-2"></i>Prova l'anteprima di una recensione
+                    <button class="btn btn-outline-light w-100 py-2" onclick="document.getElementById('listSection').scrollIntoView({behavior: 'smooth'})">
+                        <i aria-hidden="true" class="bi bi-list-check me-2"></i>Vedi lista personale e statistiche
                     </button>
                 </div>
             </div>
@@ -307,82 +307,57 @@
     </div>
 </div>
 
-<div id="reviewsSection" class="card shadow-sm border-0 mt-4">
+<div id="listSection" class="card shadow-sm border-0 mt-4">
     <div class="card-body p-4">
-        <h3 class="fw-bold mb-2 text-dark border-bottom pb-2"><i aria-hidden="true" class="bi bi-chat-square-quote me-2"></i>Recensioni degli Utenti</h3>
-        <p class="text-body-secondary mb-4">Le recensioni qui sotto provengono dal dataset del progetto e sono in sola lettura: senza un account non è possibile pubblicarne di nuove. Il modulo seguente serve solo a provare un'anteprima locale, che resta in questa pagina e non viene salvata né pubblicata.</p>
-
-        <!-- BOX: Lascia la tua recensione -->
-        <div class="card mb-5 border-primary shadow-sm bg-white">
-            <div class="card-body p-4">
-                <h5 class="card-title fw-bold text-primary mb-3">Prova a scrivere una recensione (anteprima locale)</h5>
-
-                <div class="mb-3 d-flex flex-wrap align-items-center row-gap-2">
-                    <span class="me-3 fw-bold text-secondary-emphasis">Valutazione:</span>
-                    <!-- Sistema a 10 stelle -->
-                    <div id="starRating" class="text-warning fs-5 d-flex gap-1 stelle-valutazione">
-                        <i class="bi bi-star star-btn" data-value="1" role="button" tabindex="0" aria-label="Valuta 1 su 10"></i>
-                        <i class="bi bi-star star-btn" data-value="2" role="button" tabindex="0" aria-label="Valuta 2 su 10"></i>
-                        <i class="bi bi-star star-btn" data-value="3" role="button" tabindex="0" aria-label="Valuta 3 su 10"></i>
-                        <i class="bi bi-star star-btn" data-value="4" role="button" tabindex="0" aria-label="Valuta 4 su 10"></i>
-                        <i class="bi bi-star star-btn" data-value="5" role="button" tabindex="0" aria-label="Valuta 5 su 10"></i>
-                        <i class="bi bi-star star-btn" data-value="6" role="button" tabindex="0" aria-label="Valuta 6 su 10"></i>
-                        <i class="bi bi-star star-btn" data-value="7" role="button" tabindex="0" aria-label="Valuta 7 su 10"></i>
-                        <i class="bi bi-star star-btn" data-value="8" role="button" tabindex="0" aria-label="Valuta 8 su 10"></i>
-                        <i class="bi bi-star star-btn" data-value="9" role="button" tabindex="0" aria-label="Valuta 9 su 10"></i>
-                        <i class="bi bi-star star-btn" data-value="10" role="button" tabindex="0" aria-label="Valuta 10 su 10"></i>
-                    </div>
-                    <span id="ratingText" class="ms-3 text-body-secondary fw-bold">0 / 10</span>
-                </div>
-
-                <div class="mb-3">
-                    <textarea id="reviewText" class="form-control" rows="3" aria-label="Testo della recensione" placeholder="Scrivi qui cosa ne pensi di questo anime..."></textarea>
-                </div>
-
-                <button id="submitReviewBtn" class="btn btn-primary fw-bold px-4">
-                    <i aria-hidden="true" class="bi bi-eye me-2"></i>Mostra anteprima
-                </button>
-                <p class="small text-body-secondary mt-2 mb-0">L'anteprima è visibile solo a te, in questa pagina: ricaricandola sparisce.</p>
-            </div>
-        </div>
-
-        <!-- CONTENITORE LISTA RECENSIONI: solo commenti testuali, campione
-             iniziale di 5 e poi "Mostra altri"; chi lascia solo il voto
-             conta in totale valutazioni e media, non compare qui. -->
-        <p class="text-body-secondary" id="reviewsSummary">
-            {{reviewsTotalComments}} recensioni con commento su {{reviewsTotalRatings}} valutazioni totali.
-            La media include anche chi ha lasciato solo il voto, senza commento.
-            {{#if reviewsTotalComments}}Mostrate <span id="reviewsShownCount">{{reviewsShown}}</span> di {{reviewsTotalComments}}.{{/if}}
-        </p>
-        <div id="reviewsListContainer" class="d-flex flex-column gap-3">
-            {{#if ratings.length}}
-                {{#each ratings}}
-                    <div class="p-3 bg-light border rounded d-flex justify-content-between align-items-start shadow-sm" data-review-id="{{this.id}}">
+        <h3 class="fw-bold mb-2 text-dark border-bottom pb-2"><i aria-hidden="true" class="bi bi-list-check me-2"></i>Lista personale e valutazioni</h3>
+        <p class="text-body-secondary">Ratings.csv contiene stato, episodi visti e voto eventuale, ma nessuna recensione testuale. Uno score pari a 0 significa voto non assegnato e non entra nella media.</p>
+        <p class="text-body-secondary">{{listRatedEntries}} voti assegnati su {{listTotalEntries}} voci in lista.{{#if listTotalEntries}} Mostrate <span id="listShownCount">{{listShown}}</span> di {{listTotalEntries}}.{{/if}}</p>
+        <div id="listEntriesContainer" class="d-flex flex-column gap-3">
+            {{#if listEntries.length}}
+                {{#each listEntries}}
+                    <div class="p-3 bg-light border rounded d-flex justify-content-between align-items-start shadow-sm" data-entry-id="{{this.id}}">
                         <div class="d-flex flex-column">
-                            <a href="/profile/{{this.username}}" class="fw-bold text-primary mb-1 text-decoration-none">
-                                <i aria-hidden="true" class="bi bi-person-circle me-1"></i>{{this.username}}
-                            </a>
-                            <p class="mb-0 text-body-secondary fst-italic">"{{this.reviewText}}"</p>
+                            <a href="/profile/{{this.username}}" class="fw-bold text-primary mb-1 text-decoration-none"><i aria-hidden="true" class="bi bi-person-circle me-1"></i>{{this.username}}</a>
+                            <span class="text-body-secondary">{{this.statusLabel}} · {{this.episodesLabel}} episodi visti{{#if this.is_rewatching}} · in rewatch{{/if}}</span>
                         </div>
-                        <span class="badge bg-warning text-dark border border-warning px-3 py-2 rounded text-nowrap flex-shrink-0 ms-2">
-                            Voto: {{#if this.ratingLabel}}{{this.ratingLabel}}{{else}}{{this.rating}}{{/if}}/10
-                        </span>
+                        <span class="badge bg-warning text-dark border border-warning px-3 py-2 rounded text-nowrap flex-shrink-0 ms-2">{{this.scoreLabel}}</span>
                     </div>
                 {{/each}}
             {{else}}
-                <div id="emptyReviewsMsg" class="text-center py-4 bg-light rounded border border-dashed">
-                    <i aria-hidden="true" class="bi bi-chat-dots text-body-secondary display-6"></i>
-                    <p class="text-body-secondary mt-2 mb-0">{{#if reviewsTotalRatings}}Nessun commento testuale per questo anime: le {{reviewsTotalRatings}} valutazioni senza commento sono conteggiate nella media.{{else}}Nessuna recensione presente nel dataset per questo anime.{{/if}}</p>
-                </div>
+                <p class="text-body-secondary text-center py-4 mb-0">Nessuna voce di lista personale per questo anime.</p>
             {{/if}}
         </div>
-        {{#if hasMoreReviews}}
+        {{#if hasMoreListEntries}}
         <div class="text-center mt-3">
-            <button type="button" class="btn btn-outline-primary rounded-pill" id="moreReviewsBtn" data-anime-id="{{animeId}}" data-total-comments="{{reviewsTotalComments}}">
-                Mostra altri
-            </button>
-            <p class="small text-danger mt-2 mb-0 d-none" id="moreReviewsError" role="alert">Impossibile caricare altre recensioni, riprova.</p>
+            <button type="button" class="btn btn-outline-primary rounded-pill" id="moreListEntriesBtn" data-anime-id="{{animeId}}" data-total-entries="{{listTotalEntries}}">Mostra altri</button>
+            <p class="small text-danger mt-2 mb-0 d-none" id="moreListEntriesError" role="alert">Impossibile caricare altre voci, riprova.</p>
         </div>
+        {{/if}}
+
+        <h3 class="fw-bold mt-5 mb-3 text-dark border-bottom pb-2"><i aria-hidden="true" class="bi bi-bar-chart-fill me-2"></i>Statistiche aggregate</h3>
+        {{#if animeStats}}
+            <p class="text-body-secondary">Stats.csv contiene aggregati per anime: {{animeStats.totalLabel}} utenti totali, {{animeStats.watchingLabel}} in visione, {{animeStats.completedLabel}} completati, {{animeStats.onHoldLabel}} in pausa, {{animeStats.droppedLabel}} abbandonati e {{animeStats.planToWatchLabel}} da vedere.</p>
+            <div class="table-responsive"><table class="table table-sm align-middle">
+                <thead><tr><th scope="col">Voto</th><th scope="col">Voti</th><th scope="col">Percentuale</th></tr></thead>
+                <tbody>{{#each animeStats.scoreDistribution}}<tr><td>{{this.score}}</td><td>{{this.votesLabel}}</td><td>{{this.percentageLabel}}%</td></tr>{{/each}}</tbody>
+            </table></div>
+        {{else}}
+            <p class="text-body-secondary">Statistiche aggregate non disponibili per questo anime.</p>
+        {{/if}}
+
+        <h3 class="fw-bold mt-5 mb-3 text-dark border-bottom pb-2"><i aria-hidden="true" class="bi bi-stars me-2"></i>Anime raccomandati</h3>
+        <p class="text-body-secondary">Recommendations.csv è una relazione anime-anime, non una raccomandazione personalizzata per utente.</p>
+        {{#if recommendations.length}}
+            <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3">
+                {{#each recommendations}}
+                    <div class="col"><a href="/anime/{{this.id}}" class="text-decoration-none"><div class="card h-100 border text-center p-3 hover-shadow bg-white rounded">
+                        {{#if this.image}}<img src="{{this.image}}" alt="Locandina di {{this.title}}" class="rounded mb-2 d-block mx-auto" data-img-icon="bi-tv" data-img-label="Nessuna locandina">{{else}}<div class="img-placeholder rounded mb-2 mx-auto" role="img" aria-label="Nessuna immagine disponibile"><i aria-hidden="true" class="bi bi-tv"></i></div>{{/if}}
+                        <h6 class="text-dark fw-bold mb-0 text-break">{{this.title}}</h6>
+                    </div></a></div>
+                {{/each}}
+            </div>
+        {{else}}
+            <p class="text-body-secondary">Nessun anime raccomandato nel dataset.</p>
         {{/if}}
     </div>
 </div>
@@ -442,166 +417,50 @@
     });
 
     document.addEventListener('DOMContentLoaded', () => {
-
-        // --- GESTIONE STELLE RECENSIONE ---
-        let currentRating = 0;
-        const stars = document.querySelectorAll('.star-btn');
-        const ratingText = document.getElementById('ratingText');
-
-        // Colora le stelle al passaggio del mouse o al click
-        function updateStars(val) {
-            stars.forEach(s => {
-                const starVal = parseInt(s.getAttribute('data-value'));
-                if (starVal <= val) {
-                    s.classList.replace('bi-star', 'bi-star-fill');
-                } else {
-                    s.classList.replace('bi-star-fill', 'bi-star');
-                }
-            });
-            ratingText.innerText = val > 0 ? `${val} / 10` : '0 / 10';
-        }
-
-        stars.forEach(star => {
-            star.addEventListener('click', (e) => {
-                currentRating = parseInt(e.target.getAttribute('data-value'));
-                updateStars(currentRating);
-            });
-            star.addEventListener('mouseover', (e) => {
-                updateStars(parseInt(e.target.getAttribute('data-value')));
-            });
-            star.addEventListener('mouseout', () => {
-                updateStars(currentRating);
-            });
-            star.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    currentRating = parseInt(star.getAttribute('data-value'));
-                    updateStars(currentRating);
-                }
-            });
-        });
-
-        // --- INVIO RECENSIONE (SIMULATO) ---
-        const submitBtn = document.getElementById('submitReviewBtn');
-
-        if(submitBtn) {
-            submitBtn.addEventListener('click', () => {
-                const text = document.getElementById('reviewText').value.trim();
-
-                if (currentRating === 0) {
-                    alert('Seleziona almeno una stella per la valutazione!');
-                    return;
-                }
-
-                const container = document.getElementById('reviewsListContainer');
-
-                // Se è presente il messaggio "Nessuna recensione", lo rimuoviamo visivamente
-                const emptyMsg = document.getElementById('emptyReviewsMsg');
-                if (emptyMsg) {
-                    emptyMsg.classList.add('d-none');
-                }
-
-                // HTML della recensione (Usa direttamente currentRating senza moltiplicarlo)
-                const mockReviewHtml = `
-            <div class="mb-3 p-3 border rounded bg-light border-primary shadow-sm temp-mock-review recensione-animata">
-                <div class="d-flex justify-content-between align-items-start mb-2">
-                    <div>
-                        <i aria-hidden="true" class="bi bi-person-circle text-primary me-2 fs-5"></i>
-                        <strong class="fs-5">Tu</strong>
-                        <span class="badge bg-primary ms-2 small">Anteprima locale, non salvata</span>
-                    </div>
-                    <div class="d-flex align-items-center gap-2">
-                        <span class="badge bg-warning text-dark border border-warning fs-6 px-3 py-2 text-nowrap">Voto: ${currentRating}/10</span>
-                        <button class="btn btn-sm btn-outline-danger delete-mock-btn" title="Elimina la tua recensione" aria-label="Elimina la tua recensione">
-                            <i aria-hidden="true" class="bi bi-trash"></i>
-                        </button>
-                    </div>
-                </div>
-                <p class="mt-3 mb-0 text-dark fst-italic testo-recensione">
-                    "${text || 'Recensione rilasciata senza un commento testuale.'}"
-                </p>
-            </div>
-        `;
-
-                container.insertAdjacentHTML('afterbegin', mockReviewHtml);
-
-                const deleteBtn = container.querySelector('.delete-mock-btn');
-                deleteBtn.addEventListener('click', function() {
-                    this.closest('.temp-mock-review').remove();
-
-                    // Se non ci sono più recensioni e avevamo nascosto il messaggio vuoto, lo rimettiamo
-                    const remainingReviews = container.querySelectorAll('.shadow-sm, .temp-mock-review');
-                    if (remainingReviews.length === 0 && emptyMsg) {
-                        emptyMsg.classList.remove('d-none');
-                    }
-                });
-
-                document.getElementById('reviewText').value = '';
-                currentRating = 0;
-                updateStars(0);
-            });
-        }
-    });
-</script>
-
-<script>
-    // "Mostra altri" recensioni: chiede al Main Server (Axios) un altro
-    // campione di recensioni con commento escludendo gli id gia' mostrati,
-    // cosi' nessuna si ripete e quelle senza commento non compaiono mai.
-    document.addEventListener('DOMContentLoaded', () => {
-        const moreBtn = document.getElementById('moreReviewsBtn');
+        const moreBtn = document.getElementById('moreListEntriesBtn');
         if (!moreBtn) return;
-        const container = document.getElementById('reviewsListContainer');
-        const shownCount = document.getElementById('reviewsShownCount');
-        const errorMsg = document.getElementById('moreReviewsError');
-        const totalComments = Number(moreBtn.dataset.totalComments) || 0;
-
-        /**
-         * Scheda di una recensione costruita con textContent: il testo
-         * del dataset non viene mai interpretato come HTML.
-         * @param {object} review - Recensione dal Main Server.
-         * @returns {HTMLDivElement} Elemento da aggiungere alla lista.
-         */
-        function reviewCard(review) {
+        const container = document.getElementById('listEntriesContainer');
+        const shownCount = document.getElementById('listShownCount');
+        const errorMsg = document.getElementById('moreListEntriesError');
+        const totalEntries = Number(moreBtn.dataset.totalEntries) || 0;
+        const statusLabels = { watching: 'In visione', completed: 'Completato', on_hold: 'In pausa', dropped: 'Abbandonato', plan_to_watch: 'Da vedere' };
+        function entryCard(entry) {
             const card = document.createElement('div');
             card.className = 'p-3 bg-light border rounded d-flex justify-content-between align-items-start shadow-sm';
-            card.dataset.reviewId = review.id;
-            const left = document.createElement('div');
-            left.className = 'd-flex flex-column';
+            card.dataset.entryId = entry.id;
+            const body = document.createElement('div');
+            body.className = 'd-flex flex-column';
             const author = document.createElement('a');
             author.className = 'fw-bold text-primary mb-1 text-decoration-none';
-            author.href = '/profile/' + encodeURIComponent(review.username);
-            const icon = document.createElement('i');
-            icon.className = 'bi bi-person-circle me-1';
-            icon.setAttribute('aria-hidden', 'true');
-            author.append(icon, document.createTextNode(review.username));
-            const text = document.createElement('p');
-            text.className = 'mb-0 text-body-secondary fst-italic';
-            text.textContent = '"' + review.reviewText + '"';
-            left.append(author, text);
+            author.href = '/profile/' + encodeURIComponent(entry.username);
+            author.textContent = entry.username;
+            const detail = document.createElement('span');
+            detail.className = 'text-body-secondary';
+            detail.textContent = (statusLabels[entry.status] || entry.status || 'Stato non indicato')
+                + ' · ' + (entry.num_watched_episodes || 0) + ' episodi visti'
+                + (entry.is_rewatching ? ' · in rewatch' : '');
+            body.append(author, detail);
             const badge = document.createElement('span');
             badge.className = 'badge bg-warning text-dark border border-warning px-3 py-2 rounded text-nowrap flex-shrink-0 ms-2';
-            badge.textContent = 'Voto: ' + review.rating + '/10';
-            card.append(left, badge);
+            badge.textContent = entry.score === null || entry.score === undefined
+                ? 'Voto non assegnato' : 'Voto ' + entry.score + '/10';
+            card.append(body, badge);
             return card;
         }
-
         moreBtn.addEventListener('click', async () => {
-            const shownIds = [...container.querySelectorAll('[data-review-id]')]
-                .map(el => el.dataset.reviewId).filter(Boolean);
+            const shownIds = [...container.querySelectorAll('[data-entry-id]')]
+                .map(el => el.dataset.entryId).filter(Boolean);
             moreBtn.disabled = true;
             errorMsg.classList.add('d-none');
             try {
-                const response = await axios.get('/api/anime/' + encodeURIComponent(moreBtn.dataset.animeId) + '/reviews', {
+                const response = await axios.get('/api/anime/' + encodeURIComponent(moreBtn.dataset.animeId) + '/list-entries', {
                     params: { limit: 5, exclude: shownIds.join(',') }
                 });
-                const reviews = Array.isArray(response.data.reviews) ? response.data.reviews : [];
-                reviews.forEach(review => container.appendChild(reviewCard(review)));
-                const shown = shownIds.length + reviews.length;
+                const entries = Array.isArray(response.data.entries) ? response.data.entries : [];
+                entries.forEach(entry => container.appendChild(entryCard(entry)));
+                const shown = shownIds.length + entries.length;
                 if (shownCount) shownCount.textContent = shown;
-                if (reviews.length === 0 || shown >= totalComments) {
-                    moreBtn.classList.add('d-none');
-                }
+                if (entries.length === 0 || shown >= totalEntries) moreBtn.classList.add('d-none');
             } catch (error) {
                 errorMsg.classList.remove('d-none');
             } finally {

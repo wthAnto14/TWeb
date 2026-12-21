@@ -102,8 +102,11 @@ const PAGE_SIZE = 12;
  *         location: { type: string, nullable: true, example: Torino }
  *         gender: { type: string, nullable: true, example: Male }
  *         birthday: { type: string, nullable: true, example: '2000-05-20' }
- *         days_watched: { type: number, example: 120.5 }
- *         mean_score: { type: number, example: 7.85 }
+ *         watching: { type: integer, nullable: true, example: 12 }
+ *         completed: { type: integer, nullable: true, example: 120 }
+ *         on_hold: { type: integer, nullable: true, example: 3 }
+ *         dropped: { type: integer, nullable: true, example: 2 }
+ *         plan_to_watch: { type: integer, nullable: true, example: 40 }
  *     Errore:
  *       type: object
  *       description: 'Corpo JSON di errore restituito dalle rotte API del Main Server'
@@ -210,7 +213,7 @@ router.get('/anime/letter/:letter', async (req, res) => {
  *   get:
  *     tags: [Pagine]
  *     summary: 'Scheda dettaglio anime'
- *     description: 'Aggrega scheda anime, personaggi, doppiatori, staff e recensioni. Un id inesistente non da 404: Spring Boot risponde 404, Axios solleva un errore e la rotta renderizza la pagina di errore 500.'
+ *     description: 'Aggrega scheda anime, personaggi, doppiatori, staff, lista personale, statistiche aggregate e raccomandazioni anime-anime. Un id inesistente non da 404: Spring Boot risponde 404, Axios solleva un errore e la rotta renderizza la pagina di errore 500.'
  *     parameters:
  *       - in: path
  *         name: id
@@ -240,12 +243,14 @@ router.get('/anime/letter/:letter', async (req, res) => {
 router.get('/anime/:id', async (req, res) => {
     const animeId = req.params.id;
     try {
-        const [springBootResponse, charsResponse, peopleResponse, staffResponse, mongoDbResponse] = await Promise.all([
+        const [springBootResponse, charsResponse, peopleResponse, staffResponse, mongoDbResponse, statsResponse, recommendationsResponse] = await Promise.all([
             axios.get(`${POSTGRES_API_URL}/api/anime/${animeId}`),
             axios.get(`${POSTGRES_API_URL}/api/characters/anime/${animeId}`).catch((error) => { logBackendError('Server dati', error); return { data: [] }; }),
             axios.get(`${POSTGRES_API_URL}/api/people/anime/${animeId}`).catch((error) => { logBackendError('Server dati', error); return { data: [] }; }),
             axios.get(`${POSTGRES_API_URL}/api/people/staff/anime/${animeId}`).catch((error) => { logBackendError('Server dati', error); return { data: [] }; }),
-            axios.get(`${MONGO_API_URL}/api/ratings/anime/${animeId}`).catch((error) => { logBackendError('Server MongoDB', error); return { data: null }; })
+            axios.get(`${MONGO_API_URL}/api/anime/${animeId}/list-entries`).catch((error) => { logBackendError('Server MongoDB', error); return { data: null }; }),
+            axios.get(`${MONGO_API_URL}/api/anime/${animeId}/stats`).catch((error) => { logBackendError('Server MongoDB', error); return { data: null }; }),
+            axios.get(`${MONGO_API_URL}/api/anime/${animeId}/recommendations`, { params: { limit: 12 } }).catch((error) => { logBackendError('Server MongoDB', error); return { data: null }; })
         ]);
 
         const animeData = springBootResponse.data;
@@ -259,18 +264,57 @@ router.get('/anime/:id', async (req, res) => {
             String(actor.language || '').split(',').map(lingua => lingua.trim())
         ))].filter(Boolean).sort();
 
-        // Media e totali arrivano dal backend MongoDB su TUTTE le
-        // valutazioni: chi lascia solo il voto conta nella media ma
-        // non compare nell'elenco, che contiene solo recensioni con
-        // commento (campione iniziale di 5, poi "Mostra altri").
-        const totalRatings = Number(ratingsData.totalRatings) || 0;
-        const totalComments = Number(ratingsData.totalComments) || 0;
-        let averageRating = "Nessuna valutazione";
-        if (ratingsData.averageRating !== null && ratingsData.averageRating !== undefined) {
-            averageRating = formatNumberIt(ratingsData.averageRating, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " / 10";
+        // Ratings.csv e una lista personale senza recensioni testuali:
+        // score 0 significa voto non assegnato e non entra nella media.
+        const totalEntries = Number(ratingsData.totalEntries) || 0;
+        const ratedEntries = Number(ratingsData.ratedEntries) || 0;
+        let averageScoreLabel = "Nessuna valutazione";
+        if (ratingsData.averageScore !== null && ratingsData.averageScore !== undefined) {
+            averageScoreLabel = formatNumberIt(ratingsData.averageScore, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " / 10";
         }
-        const recensioniReali = (Array.isArray(ratingsData.reviews) ? ratingsData.reviews : [])
-            .map(r => ({ ...r, ratingLabel: formatNumberIt(r.rating, { maximumFractionDigits: 1 }) ?? r.rating }));
+        const statusLabels = {
+            watching: 'In visione', completed: 'Completato', on_hold: 'In pausa',
+            dropped: 'Abbandonato', plan_to_watch: 'Da vedere'
+        };
+        const listEntries = (Array.isArray(ratingsData.entries) ? ratingsData.entries : []).map(entry => ({
+            ...entry,
+            statusLabel: statusLabels[entry.status] || entry.status || 'Stato non indicato',
+            scoreLabel: entry.score === null || entry.score === undefined
+                ? 'Voto non assegnato'
+                : `Voto ${formatNumberIt(entry.score, { maximumFractionDigits: 1 })}/10`,
+            episodesLabel: formatNumberIt(entry.num_watched_episodes) || '0'
+        }));
+        const animeStats = statsResponse.data ? {
+            ...statsResponse.data,
+            totalLabel: formatNumberIt(statsResponse.data.total) || '0',
+            watchingLabel: formatNumberIt(statsResponse.data.watching) || '0',
+            completedLabel: formatNumberIt(statsResponse.data.completed) || '0',
+            onHoldLabel: formatNumberIt(statsResponse.data.on_hold) || '0',
+            droppedLabel: formatNumberIt(statsResponse.data.dropped) || '0',
+            planToWatchLabel: formatNumberIt(statsResponse.data.plan_to_watch) || '0',
+            scoreDistribution: (statsResponse.data.scoreDistribution || []).map(row => ({
+                ...row,
+                votesLabel: formatNumberIt(row.votes) || '0',
+                percentageLabel: formatNumberIt(row.percentage, { maximumFractionDigits: 1 }) || '0'
+            }))
+        } : null;
+        const recommendationRows = recommendationsResponse.data
+            && Array.isArray(recommendationsResponse.data.recommendations)
+            ? recommendationsResponse.data.recommendations : [];
+        const recommendations = await Promise.all(recommendationRows.map(async (row) => {
+            const recommendedId = row.recommendation_mal_id;
+            try {
+                const response = await axios.get(`${POSTGRES_API_URL}/api/anime/${recommendedId}`);
+                return {
+                    id: recommendedId,
+                    title: response.data.title || response.data.name || `Anime ${recommendedId}`,
+                    image: response.data.image_url || response.data.imageUrl || null
+                };
+            } catch (error) {
+                logBackendError('Server dati', error);
+                return { id: recommendedId, title: `Anime ${recommendedId}`, image: null };
+            }
+        }));
 
         // Solo presentazione: etichette italiane, date e numeri formattati,
         // avviso contenuti per adulti dal campo rating del dataset.
@@ -298,12 +342,13 @@ router.get('/anime/:id', async (req, res) => {
             title: animeData.title || animeData.name || 'Scheda anime',
             anime, characters: charactersData, voiceActors,
             availableLanguages: lingueDisponibili.map(lang => ({ value: lang, label: languageIt(lang) })),
-            staff, ratings: recensioniReali, averageRating: averageRating,
+            staff, listEntries, averageScoreLabel: averageScoreLabel,
+            animeStats, recommendations,
             animeId: animeId,
-            reviewsTotalRatings: totalRatings,
-            reviewsTotalComments: totalComments,
-            reviewsShown: recensioniReali.length,
-            hasMoreReviews: recensioniReali.length < totalComments
+            listTotalEntries: totalEntries,
+            listRatedEntries: ratedEntries,
+            listShown: listEntries.length,
+            hasMoreListEntries: listEntries.length < totalEntries
         });
     } catch (error) {
         sendErrorPage(res, 500, 'Errore del server', 'Impossibile caricare la scheda di questo anime.');
@@ -349,11 +394,11 @@ function adultParam(req) {
 
 /**
  * @swagger
- * /api/anime/{id}/reviews:
+ * /api/anime/{id}/list-entries:
  *   get:
  *     tags: [API Anime]
- *     summary: 'Altre recensioni con commento di un anime (Mostra altri)'
- *     description: 'Proxy verso MongoDB GET /api/ratings/anime/{id}: campione di recensioni con commento, totali e media su tutte le valutazioni (solo voto incluso in totale e media, escluso dall''elenco). Inoltra limit ed exclude; un 400 del backend MongoDB viene restituito cosi com''e, gli altri errori diventano 500.'
+ *     summary: 'Altre voci di lista personale di un anime (Mostra altri)'
+ *     description: 'Proxy verso MongoDB GET /api/anime/{id}/list-entries: campione di utenti con stato e voto eventuale, totali e media solo sui voti assegnati. Ratings.csv non contiene recensioni testuali e score 0 significa voto non assegnato.'
  *     parameters:
  *       - in: path
  *         name: id
@@ -364,27 +409,27 @@ function adultParam(req) {
  *       - in: query
  *         name: limit
  *         required: false
- *         description: 'Numero di recensioni con commento, da 1 a 20'
+ *         description: 'Numero di voci di lista, da 1 a 20'
  *         schema: { type: integer, minimum: 1, maximum: 20, default: 5 }
  *         example: 5
  *       - in: query
  *         name: exclude
  *         required: false
- *         description: 'Id delle recensioni gia mostrate, separati da virgola'
+ *         description: 'Id delle voci gia mostrate, separati da virgola'
  *         schema: { type: string }
  *         example: 507f1f77bcf86cd799439011
  *     responses:
  *       '200':
- *         description: 'Recensioni con commento, totali e media'
+ *         description: 'Voci di lista, totali e media sui voti assegnati'
  *         content:
  *           application/json:
  *             schema:
  *               type: object
  *               properties:
- *                 reviews: { type: array, items: { type: object, additionalProperties: true } }
- *                 totalRatings: { type: integer, example: 120 }
- *                 totalComments: { type: integer, example: 35 }
- *                 averageRating: { type: number, nullable: true, example: 8.4 }
+ *                 entries: { type: array, items: { type: object, additionalProperties: true } }
+ *                 totalEntries: { type: integer, example: 120 }
+ *                 ratedEntries: { type: integer, example: 90 }
+ *                 averageScore: { type: number, nullable: true, example: 8.4 }
  *       '400':
  *         description: 'Parametro id, limit o exclude non valido'
  *         content:
@@ -402,15 +447,15 @@ function adultParam(req) {
  *             example:
  *               error: Errore interno del server MongoDB
  */
-router.get('/api/anime/:id/reviews', async (req, res) => {
+router.get('/api/anime/:id/list-entries', async (req, res) => {
     try {
-        const response = await axios.get(`${MONGO_API_URL}/api/ratings/anime/${encodeURIComponent(req.params.id)}`, { params: req.query });
+        const response = await axios.get(`${MONGO_API_URL}/api/anime/${encodeURIComponent(req.params.id)}/list-entries`, { params: req.query });
         res.json(response.data);
     } catch (error) {
         if (error.response && error.response.status === 400) {
             return res.status(400).json(error.response.data);
         }
-        console.error("Errore di comunicazione con il server MongoDB (Recensioni anime):", error.message);
+        console.error("Errore di comunicazione con il server MongoDB (Lista anime):", error.message);
         res.status(500).json({ error: "Errore interno del server MongoDB" });
     }
 });

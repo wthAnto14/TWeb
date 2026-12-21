@@ -54,7 +54,7 @@ function findCsvFile(csvDir, candidateNames) {
  *
  * @param {string} filePath - Percorso del file CSV.
  * @param {boolean} [preserveCase] - True per mantenere le maiuscole originali
- *   (MongoDB: i controller cercano campi come reviewText con quella grafia).
+ *   (MongoDB: i contratti di import dichiarano i nomi campo attesi).
  * @returns {Promise<string[]>} Intestazioni, nell'ordine del file.
  */
 function readCsvHeaders(filePath, preserveCase = false) {

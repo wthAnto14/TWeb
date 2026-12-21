@@ -6,76 +6,75 @@ const controller = require('../controllers/controller');
  * @swagger
  * components:
  *   schemas:
- *     Recensione:
+ *     VoceListaPersonale:
  *       type: object
- *       description: 'Recensione formattata dal controller a partire dal documento Rating'
+ *       description: 'Voce di Ratings.csv: lista personale, senza recensione testuale. Score 0 nel CSV significa voto non assegnato ed e esposto come null.'
  *       properties:
- *         id: { type: string, description: 'Id del documento, da passare in exclude per le successive', example: 507f1f77bcf86cd799439011 }
+ *         id: { type: string, example: 507f1f77bcf86cd799439011 }
  *         username: { type: string, example: utente_esempio }
- *         anime_id: { type: integer, nullable: true, example: 1 }
- *         rating: { type: number, nullable: true, example: 9 }
- *         reviewText: { type: string, description: 'Commento testuale: le valutazioni senza commento non compaiono nell''elenco', example: 'Capolavoro, da vedere assolutamente.' }
- *       required: [id, reviewText]
- *     RecensioniConTotali:
- *       type: object
- *       description: 'Recensioni con commento piu totali: chi lascia solo il voto conta in totalRatings e averageRating ma non compare in reviews'
- *       properties:
- *         reviews:
- *           type: array
- *           items: { $ref: '#/components/schemas/Recensione' }
- *         totalRatings: { type: integer, description: 'Tutte le valutazioni, anche senza commento', example: 120 }
- *         totalComments: { type: integer, description: 'Valutazioni con commento testuale', example: 35 }
- *         averageRating: { type: number, nullable: true, description: 'Media su tutte le valutazioni numeriche, commento o no; null se nessuna', example: 8.4 }
- *       required: [reviews, totalRatings, totalComments, averageRating]
- *     Raccomandazione:
- *       type: object
- *       description: 'Documento della collezione recommendations; lo schema Mongoose dichiara i campi noti ma conserva tutte le colonne del CSV'
- *       additionalProperties: true
- *       properties:
- *         username: { type: string, example: utente_esempio }
- *         user_id: { type: integer, example: 1 }
  *         anime_id: { type: integer, example: 1 }
- *         recommended_anime_id: { type: integer, example: 5 }
- *     Statistica:
+ *         status: { type: string, nullable: true, enum: [watching, completed, on_hold, dropped, plan_to_watch], example: completed }
+ *         score: { type: number, nullable: true, minimum: 1, maximum: 10, example: 9 }
+ *         is_rewatching: { type: boolean, example: false }
+ *         num_watched_episodes: { type: integer, minimum: 0, example: 24 }
+ *       required: [id, username, anime_id, score, is_rewatching, num_watched_episodes]
+ *     ListaPersonaleConRiepilogo:
  *       type: object
- *       description: 'Documento della collezione stats; lo schema Mongoose dichiara i campi noti ma conserva tutte le colonne del CSV'
- *       additionalProperties: true
  *       properties:
- *         username: { type: string, example: utente_esempio }
- *         user_id: { type: integer, example: 1 }
- *         days_watched: { type: number, example: 120.5 }
- *         mean_score: { type: number, example: 7.85 }
+ *         entries: { type: array, items: { $ref: '#/components/schemas/VoceListaPersonale' } }
+ *         totalEntries: { type: integer, description: 'Voci totali in lista, anche senza voto', example: 120 }
+ *         ratedEntries: { type: integer, description: 'Voti assegnati, score maggiore di 0', example: 90 }
+ *         averageScore: { type: number, nullable: true, description: 'Media solo sui voti assegnati; null se nessuno', example: 8.4 }
+ *         statusCounts: { type: object, additionalProperties: { type: integer }, example: { completed: 80, watching: 20 } }
+ *       required: [entries, totalEntries, ratedEntries, averageScore, statusCounts]
+ *     RaccomandazioniAnime:
+ *       type: object
+ *       description: 'Relazione anime-anime da Recommendations.csv, non personalizzata'
+ *       properties:
+ *         mal_id: { type: integer, example: 1 }
+ *         recommendations:
+ *           type: array
+ *           items:
+ *             type: object
+ *             properties:
+ *               mal_id: { type: integer, example: 1 }
+ *               recommendation_mal_id: { type: integer, example: 5 }
+ *             required: [mal_id, recommendation_mal_id]
+ *       required: [mal_id, recommendations]
+ *     StatisticheAggregateAnime:
+ *       type: object
+ *       description: 'Statistiche aggregate per anime da Stats.csv'
+ *       properties:
+ *         mal_id: { type: integer, example: 1 }
+ *         watching: { type: integer, example: 100 }
+ *         completed: { type: integer, example: 900 }
+ *         on_hold: { type: integer, example: 20 }
+ *         dropped: { type: integer, example: 10 }
+ *         plan_to_watch: { type: integer, example: 50 }
+ *         total: { type: integer, example: 1080 }
+ *         scoreDistribution:
+ *           type: array
+ *           items:
+ *             type: object
+ *             properties:
+ *               score: { type: integer, minimum: 1, maximum: 10, example: 9 }
+ *               votes: { type: integer, example: 200 }
+ *               percentage: { type: number, example: 22.2 }
+ *             required: [score, votes, percentage]
+ *       required: [mal_id, watching, completed, on_hold, dropped, plan_to_watch, total, scoreDistribution]
  *     DatiDinamiciUtente:
  *       type: object
- *       description: 'Preferiti, statistiche e recensioni di un utente, con flag di esistenza in almeno una sorgente dinamica; il profilo statico sta in PostgreSQL e viene aggregato dal Main Server'
+ *       description: 'Preferiti con totali reali e lista personale; profilo statico in PostgreSQL'
  *       properties:
  *         username: { type: string, example: utente_esempio }
- *         exists: { type: boolean, description: 'Vero se lo username compare in preferiti, statistiche o recensioni', example: true }
- *         favorites:
- *           type: object
- *           properties:
- *             anime: { type: array, items: { type: object, properties: { id: { type: integer, example: 1 } } } }
- *             characters: { type: array, items: { type: object, properties: { id: { type: integer, example: 1 } } } }
- *             people: { type: array, items: { type: object, properties: { id: { type: integer, example: 1 } } } }
- *             companies: { type: array, items: { type: object, properties: { id: { type: integer, example: 1 } } } }
- *         statistics:
- *           type: array
- *           description: 'Documenti della collezione stats per questo utente, vuota se non ce ne sono'
- *           items: { $ref: '#/components/schemas/Statistica' }
- *         ratings:
- *           type: array
- *           description: 'Prime 5 recensioni con commento dalla collezione ratings, in ordine stabile; quelle senza commento non compaiono'
- *           items: { $ref: '#/components/schemas/Recensione' }
- *         ratingsSummary:
- *           type: object
- *           description: 'Totali delle valutazioni dell''utente, solo voto incluso'
- *           properties:
- *             totalRatings: { type: integer, example: 120 }
- *             totalComments: { type: integer, example: 35 }
- *             averageRating: { type: number, nullable: true, example: 8.4 }
+ *         exists: { type: boolean, example: true }
+ *         favorites: { type: object, additionalProperties: { type: array, items: { type: object, properties: { id: { type: integer, example: 1 } } } } }
+ *         favoriteTotals: { type: object, additionalProperties: { type: integer }, example: { anime: 12, characters: 3, people: 1, companies: 0 } }
+ *         unknownFavoriteTypes: { type: array, items: { type: string }, example: [] }
+ *         listEntries: { type: array, items: { $ref: '#/components/schemas/VoceListaPersonale' } }
+ *         listSummary: { type: object, additionalProperties: true }
  *     Errore:
  *       type: object
- *       description: 'Corpo JSON di errore del server MongoDB'
  *       properties:
  *         error: { type: string, example: Errore interno del server MongoDB }
  *       required: [error]
@@ -83,270 +82,87 @@ const controller = require('../controllers/controller');
 
 /**
  * @swagger
- * /api/ratings/anime/{id}:
+ * /api/anime/{id}/list-entries:
  *   get:
- *     tags: [Recensioni]
- *     summary: 'Recensioni con commento di un anime, a campione, con totali e media'
- *     description: 'Restituisce recensioni con commento testuale a campione casuale (predefinito 5) per l''anime indicato, cercato nei campi anime_id, anime_uid e anime_mal_id, piu totalRatings, totalComments e averageRating calcolati su tutte le valutazioni: chi lascia solo il voto conta in totale e media ma non compare nell''elenco, nemmeno nel campione iniziale. Con exclude (id gia mostrati) si ottengono le successive senza ripetizioni. Id non valido, limit fuori 1-20 o exclude malformato danno 400; anime senza valutazioni da 200 con totali a zero.'
+ *     tags: [Lista personale]
+ *     summary: 'Campione di utenti che hanno un anime in lista, con riepilogo voti'
+ *     description: 'Ratings.csv non contiene recensioni testuali. Restituisce stato e voto eventuale; score 0 e voto non assegnato, escluso da ratedEntries e averageScore. Lista vuota: 200 con totali a zero.'
  *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         description: 'ID dell''anime'
- *         schema:
- *           type: integer
- *           minimum: 1
- *         example: 1
- *       - in: query
- *         name: limit
- *         required: false
- *         description: 'Numero di recensioni con commento nel campione, da 1 a 20'
- *         schema: { type: integer, minimum: 1, maximum: 20, default: 5 }
- *         example: 5
- *       - in: query
- *         name: exclude
- *         required: false
- *         description: 'Id delle recensioni gia mostrate, separati da virgola, da escludere dal campione'
- *         schema: { type: string }
- *         example: 507f1f77bcf86cd799439011
+ *       - { in: path, name: id, required: true, schema: { type: integer, minimum: 1 }, example: 1 }
+ *       - { in: query, name: limit, required: false, schema: { type: integer, minimum: 1, maximum: 20, default: 5 }, example: 5 }
+ *       - { in: query, name: exclude, required: false, schema: { type: string }, description: 'Id gia mostrati separati da virgola' }
  *     responses:
- *       '200':
- *         description: 'Campione di recensioni con commento, totali e media'
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/RecensioniConTotali'
- *             example:
- *               reviews: [{ id: 507f1f77bcf86cd799439011, username: utente_esempio, rating: 9, reviewText: 'Capolavoro, da vedere assolutamente.' }]
- *               totalRatings: 120
- *               totalComments: 35
- *               averageRating: 8.4
- *       '400':
- *         description: 'Parametro id, limit o exclude non valido'
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Errore'
- *             example:
- *               error: 'Parametro id non valido: intero positivo.'
- *       '500':
- *         description: 'Errore interno del server MongoDB'
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Errore'
- *             example:
- *               error: Errore interno del server MongoDB
+ *       '200': { description: 'Voci campione e riepilogo', content: { application/json: { schema: { $ref: '#/components/schemas/ListaPersonaleConRiepilogo' } } } }
+ *       '400': { description: 'Parametro non valido', content: { application/json: { schema: { $ref: '#/components/schemas/Errore' } } } }
+ *       '500': { description: 'Errore interno', content: { application/json: { schema: { $ref: '#/components/schemas/Errore' } } } }
  */
-router.get('/api/ratings/anime/:id', controller.getRatingsByAnimeId);
+router.get('/api/anime/:id/list-entries', controller.getAnimeListEntries);
 
 /**
  * @swagger
  * /api/users/{username}:
  *   get:
  *     tags: [Profili]
- *     summary: 'Preferiti, statistiche e recensioni di un utente'
- *     description: 'Restituisce preferiti suddivisi per categoria (massimo 50), statistiche dalla collezione stats, prime 5 recensioni con commento dalla collezione ratings (cercate in username, profile o user_id numerico) con ratingsSummary di totali e media, solo voto incluso nei totali ma non nell''elenco e il flag exists, vero se lo username compare in almeno una sorgente dinamica, recensioni incluse. Il profilo statico sta in PostgreSQL: un utente senza dati dinamici da liste vuote ed exists falso, nessun 404.'
+ *     summary: 'Preferiti con totali e riepilogo lista personale'
+ *     description: 'Ogni categoria preferiti espone al massimo 50 elementi e il totale reale. Exists e vero se username compare in Favs o Ratings. Nessun 404 per dati dinamici assenti.'
  *     parameters:
- *       - in: path
- *         name: username
- *         required: true
- *         description: 'Nome utente'
- *         schema:
- *           type: string
- *         example: utente_esempio
+ *       - { in: path, name: username, required: true, schema: { type: string }, example: utente_esempio }
  *     responses:
- *       '200':
- *         description: 'Preferiti, statistiche, recensioni ed esistenza dell''utente'
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/DatiDinamiciUtente'
- *             example:
- *               username: utente_esempio
- *               exists: true
- *               favorites: { anime: [{ id: 1 }], characters: [], people: [], companies: [] }
- *               statistics: []
- *               ratings: [{ id: 507f1f77bcf86cd799439011, anime_id: 1, rating: 9, reviewText: Capolavoro }]
- *               ratingsSummary: { totalRatings: 120, totalComments: 35, averageRating: 8.4 }
- *       '500':
- *         description: 'Errore interno del server MongoDB'
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Errore'
- *             example:
- *               error: Errore interno del server MongoDB
+ *       '200': { description: 'Dati dinamici utente', content: { application/json: { schema: { $ref: '#/components/schemas/DatiDinamiciUtente' } } } }
+ *       '500': { description: 'Errore interno', content: { application/json: { schema: { $ref: '#/components/schemas/Errore' } } } }
  */
 router.get('/api/users/:username', controller.getUserProfile);
+
 /**
  * @swagger
- * /api/users/{username}/ratings:
+ * /api/users/{username}/list-entries:
  *   get:
- *     tags: [Recensioni]
- *     summary: 'Recensioni con commento di un utente, con totali e media'
- *     description: 'Restituisce le recensioni con commento testuale dell''utente in ordine stabile (predefinito 5), piu totalRatings, totalComments e averageRating su tutte le sue valutazioni: quelle senza commento contano in totale e media ma non compaiono nell''elenco. Con exclude (id gia mostrati) si ottengono le successive senza ripetizioni, per il Mostra altri del profilo. Limit fuori 1-20 o exclude malformato danno 400; utente senza valutazioni da 200 con totali a zero, nessun 404.'
+ *     tags: [Lista personale]
+ *     summary: 'Lista personale di un utente, con riepilogo voti'
+ *     description: 'Ordine stabile per Mostra altri. Score 0 e voto non assegnato ed e esposto come null. Utente senza voci: 200 con totali a zero.'
  *     parameters:
- *       - in: path
- *         name: username
- *         required: true
- *         description: 'Nome utente'
- *         schema: { type: string }
- *         example: utente_esempio
- *       - in: query
- *         name: limit
- *         required: false
- *         description: 'Numero di recensioni con commento, da 1 a 20'
- *         schema: { type: integer, minimum: 1, maximum: 20, default: 5 }
- *         example: 5
- *       - in: query
- *         name: exclude
- *         required: false
- *         description: 'Id delle recensioni gia mostrate, separati da virgola, da escludere'
- *         schema: { type: string }
- *         example: 507f1f77bcf86cd799439011
+ *       - { in: path, name: username, required: true, schema: { type: string }, example: utente_esempio }
+ *       - { in: query, name: limit, required: false, schema: { type: integer, minimum: 1, maximum: 20, default: 5 }, example: 5 }
+ *       - { in: query, name: exclude, required: false, schema: { type: string }, description: 'Id gia mostrati separati da virgola' }
  *     responses:
- *       '200':
- *         description: 'Recensioni con commento, totali e media dell''utente'
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/RecensioniConTotali'
- *             example:
- *               reviews: [{ id: 507f1f77bcf86cd799439011, anime_id: 1, rating: 9, reviewText: Capolavoro }]
- *               totalRatings: 120
- *               totalComments: 35
- *               averageRating: 8.4
- *       '400':
- *         description: 'Parametro limit o exclude non valido'
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Errore'
- *             example:
- *               error: 'Parametro limit non valido: intero tra 1 e 20.'
- *       '500':
- *         description: 'Errore interno del server MongoDB'
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Errore'
- *             example:
- *               error: Errore interno del server MongoDB
+ *       '200': { description: 'Voci lista e riepilogo', content: { application/json: { schema: { $ref: '#/components/schemas/ListaPersonaleConRiepilogo' } } } }
+ *       '400': { description: 'Parametro non valido', content: { application/json: { schema: { $ref: '#/components/schemas/Errore' } } } }
+ *       '500': { description: 'Errore interno', content: { application/json: { schema: { $ref: '#/components/schemas/Errore' } } } }
  */
-router.get('/api/users/:username/ratings', controller.getRatingsByUsername);
-
+router.get('/api/users/:username/list-entries', controller.getUserListEntries);
 
 /**
  * @swagger
- * /api/recommendations:
+ * /api/anime/{malId}/recommendations:
  *   get:
  *     tags: [Raccomandazioni]
- *     summary: 'Raccomandazioni, filtrate per utente e/o anime'
- *     description: 'Restituisce i documenti della collezione recommendations, filtrati opzionalmente per username e/o anime_id (cercato in anime_id, recommended_anime_id e mal_id). Senza filtri restituisce al massimo le prime 50.'
+ *     summary: 'Anime raccomandati a partire da un anime'
+ *     description: 'Relazione mal_id verso recommendation_mal_id da Recommendations.csv; nessuna personalizzazione per username. Nessuna raccomandazione: 200 con lista vuota.'
  *     parameters:
- *       - in: query
- *         name: username
- *         required: false
- *         description: 'Nome utente a cui appartengono le raccomandazioni'
- *         schema:
- *           type: string
- *         example: utente_esempio
- *       - in: query
- *         name: anime_id
- *         required: false
- *         description: 'ID anime a cui si riferiscono le raccomandazioni'
- *         schema:
- *           type: integer
- *           minimum: 1
- *         example: 1
- *       - in: query
- *         name: limit
- *         required: false
- *         description: 'Numero massimo di raccomandazioni, da 1 a 100'
- *         schema:
- *           type: integer
- *           minimum: 1
- *           maximum: 100
- *           default: 50
- *         example: 50
+ *       - { in: path, name: malId, required: true, schema: { type: integer, minimum: 1 }, example: 1 }
+ *       - { in: query, name: limit, required: false, schema: { type: integer, minimum: 1, maximum: 100, default: 12 }, example: 12 }
  *     responses:
- *       '200':
- *         description: 'Lista di raccomandazioni, vuota se non ce ne sono'
- *         content:
- *           application/json:
- *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/Raccomandazione'
- *             example:
- *               - username: utente_esempio
- *                 anime_id: 1
- *                 recommended_anime_id: 5
- *       '400':
- *         description: 'Parametro username, anime_id o limit non valido'
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Errore'
- *             example:
- *               error: 'Parametro limit non valido: intero tra 1 e 100.'
- *       '500':
- *         description: 'Errore interno del server MongoDB'
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Errore'
- *             example:
- *               error: Errore interno del server MongoDB
+ *       '200': { description: 'Raccomandazioni anime-anime', content: { application/json: { schema: { $ref: '#/components/schemas/RaccomandazioniAnime' } } } }
+ *       '400': { description: 'Parametro non valido', content: { application/json: { schema: { $ref: '#/components/schemas/Errore' } } } }
+ *       '500': { description: 'Errore interno', content: { application/json: { schema: { $ref: '#/components/schemas/Errore' } } } }
  */
-router.get('/api/recommendations', controller.getRecommendations);
+router.get('/api/anime/:malId/recommendations', controller.getAnimeRecommendations);
 
 /**
  * @swagger
- * /api/stats/{username}:
+ * /api/anime/{malId}/stats:
  *   get:
  *     tags: [Statistiche]
- *     summary: 'Statistiche di un utente'
- *     description: 'Restituisce i documenti della collezione stats per l''utente indicato, al massimo 50.'
+ *     summary: 'Statistiche aggregate di un anime'
+ *     description: 'Stats.csv contiene una riga per anime con stati e distribuzione voti, non statistiche personali.'
  *     parameters:
- *       - in: path
- *         name: username
- *         required: true
- *         description: 'Nome utente'
- *         schema:
- *           type: string
- *         example: utente_esempio
+ *       - { in: path, name: malId, required: true, schema: { type: integer, minimum: 1 }, example: 1 }
  *     responses:
- *       '200':
- *         description: 'Statistiche dell''utente'
- *         content:
- *           application/json:
- *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/Statistica'
- *             example:
- *               - username: utente_esempio
- *                 days_watched: 120.5
- *                 mean_score: 7.85
- *       '404':
- *         description: 'Nessuna statistica per questo utente'
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Errore'
- *             example:
- *               error: Statistiche non trovate per questo utente
- *       '500':
- *         description: 'Errore interno del server MongoDB'
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Errore'
- *             example:
- *               error: Errore interno del server MongoDB
+ *       '200': { description: 'Statistiche aggregate anime', content: { application/json: { schema: { $ref: '#/components/schemas/StatisticheAggregateAnime' } } } }
+ *       '400': { description: 'Parametro non valido', content: { application/json: { schema: { $ref: '#/components/schemas/Errore' } } } }
+ *       '404': { description: 'Nessuna statistica aggregata per questo anime', content: { application/json: { schema: { $ref: '#/components/schemas/Errore' } } } }
+ *       '500': { description: 'Errore interno', content: { application/json: { schema: { $ref: '#/components/schemas/Errore' } } } }
  */
-router.get('/api/stats/:username', controller.getStatsByUsername);
+router.get('/api/anime/:malId/stats', controller.getAnimeStats);
 
 module.exports = router;

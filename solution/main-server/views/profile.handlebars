@@ -9,7 +9,7 @@
 <div class="container py-4">
     <div class="alert alert-info d-flex align-items-start gap-2" role="note">
         <i aria-hidden="true" class="bi bi-info-circle-fill mt-1"></i>
-        <span>Questo profilo e i suoi preferiti provengono dal dataset del progetto e sono in sola lettura: su Anime Hub Gateway non c'è registrazione né accesso, quindi non è possibile crearne uno proprio né modificare i preferiti.</span>
+        <span>Questo profilo, i suoi preferiti e la sua lista personale provengono dal dataset del progetto e sono in sola lettura: su Anime Hub Gateway non c'è registrazione né accesso, quindi non è possibile crearne uno proprio né modificare i preferiti.</span>
     </div>
     {{#each avvisi}}
     <div class="alert alert-warning d-flex align-items-start gap-2" role="note">
@@ -54,18 +54,17 @@
             </div>
 
             <div class="card shadow-sm border-0 bg-primary text-white">
-                <div class="card-body p-4 text-center">
-                    <h5 class="fw-bold mb-3"><i aria-hidden="true" class="bi bi-bar-chart-fill me-2"></i>Statistiche Visione</h5>
-                    <div class="row">
-                        <div class="col-6 border-end border-white-50">
-                            <h3 class="mb-0 fw-bold">{{#if profile.daysWatchedLabel}}{{profile.daysWatchedLabel}}{{else}}0{{/if}}</h3>
-                            <small class="text-white fw-semibold">Giorni visti</small>
-                        </div>
-                        <div class="col-6">
-                            <h3 class="mb-0 fw-bold">{{#if profile.meanScoreLabel}}{{profile.meanScoreLabel}}{{else}}0{{/if}}</h3>
-                            <small class="text-white fw-semibold">Voto medio</small>
-                        </div>
-                    </div>
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-3 text-center"><i aria-hidden="true" class="bi bi-bar-chart-fill me-2"></i>Conteggi in Profiles.csv</h5>
+                    <ul class="list-group list-group-flush">
+                        {{#each profileCounts}}
+                        <li class="list-group-item bg-transparent text-white border-white-50 d-flex justify-content-between gap-3 px-0">
+                            <span>{{this.etichetta}}</span><strong>{{this.valore}}</strong>
+                        </li>
+                        {{/each}}
+                    </ul>
+                    <p class="text-center mt-3 mb-0">Voto medio calcolato dai voti assegnati nella lista personale: <strong>{{profile.averageScoreLabel}}</strong></p>
+                    <p class="small text-white-50 text-center mb-0">Profiles.csv non contiene giorni visti né voto medio; score 0 in Ratings.csv significa voto non assegnato.</p>
                 </div>
             </div>
         </div>
@@ -74,6 +73,7 @@
             <div class="card shadow-sm border-0 h-100">
                 <div class="card-header bg-white border-bottom pt-3 pb-0">
                     <h5 class="fw-bold text-dark mb-3"><i aria-hidden="true" class="bi bi-star-fill text-warning me-2"></i>Preferiti nel dataset</h5>
+                    <p class="small text-body-secondary">Totali reali: {{favoriteTotals.anime}} anime, {{favoriteTotals.characters}} personaggi, {{favoriteTotals.people}} persone, {{favoriteTotals.companies}} case produttrici. Per categoria sono mostrati al massimo 50 elementi.{{#if unknownFavoriteTypes.length}} Categorie non riconosciute nel dataset: {{#each unknownFavoriteTypes}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}.{{/if}}</p>
                     <ul class="nav nav-tabs border-bottom-0" id="favTabs" role="tablist">
                         <li class="nav-item" role="presentation">
                             <button class="nav-link active fw-bold text-danger pb-2" data-bs-toggle="tab" data-bs-target="#fav-anime" type="button" role="tab">
@@ -108,7 +108,7 @@
                                 <div class="col">
                                     <a href="/anime/{{this.id}}" class="text-decoration-none">
                                         <div class="card h-100 border text-center p-3 hover-shadow bg-white rounded">
-                                            {{#if this.image}}<img src="{{this.image}}" alt="" class="rounded mb-2 d-block mx-auto foto-anime-profilo" data-img-icon="bi-tv">{{else}}<div class="img-placeholder rounded mb-2 mx-auto segnaposto-anime-profilo" role="img" aria-label="Nessuna immagine disponibile"><i aria-hidden="true" class="bi bi-tv" aria-hidden="true"></i></div>{{/if}}
+                                            {{#if this.image}}<img src="{{this.image}}" alt="Locandina di {{this.title}}" class="rounded mb-2 d-block mx-auto foto-anime-profilo" data-img-icon="bi-tv">{{else}}<div class="img-placeholder rounded mb-2 mx-auto segnaposto-anime-profilo" role="img" aria-label="Nessuna immagine disponibile"><i aria-hidden="true" class="bi bi-tv" aria-hidden="true"></i></div>{{/if}}
                                             <h6 class="text-dark fw-bold mb-0 text-break" title="{{this.title}}">{{this.title}}</h6>
                                         </div>
                                     </a>
@@ -127,7 +127,7 @@
                                                 <div class="col">
                                                     <a href="/characters/{{this.id}}" class="text-decoration-none">
                                                         <div class="card h-100 border text-center p-3 bg-white rounded hover-shadow transition-all">
-                                                            {{#if this.image}}<img src="{{this.image}}" alt="" class="rounded-circle mx-auto mb-2 d-block foto-tonda-65" data-img-icon="bi-person">{{else}}<div class="img-placeholder rounded-circle mx-auto mb-2 segnaposto-tondo-65" role="img" aria-label="Nessuna immagine disponibile"><i aria-hidden="true" class="bi bi-person" aria-hidden="true"></i></div>{{/if}}
+                                                            {{#if this.image}}<img src="{{this.image}}" alt="Immagine di {{this.title}}" class="rounded-circle mx-auto mb-2 d-block foto-tonda-65" data-img-icon="bi-person">{{else}}<div class="img-placeholder rounded-circle mx-auto mb-2 segnaposto-tondo-65" role="img" aria-label="Nessuna immagine disponibile"><i aria-hidden="true" class="bi bi-person" aria-hidden="true"></i></div>{{/if}}
                                                             <h6 class="text-dark fw-bold mb-0 text-break" title="{{this.title}}">{{this.title}}</h6>
                                                         </div>
                                                     </a>
@@ -148,7 +148,7 @@
                                                     <a href="/people/{{this.id}}" class="text-decoration-none">
                                                         <!-- Aggiunte le classi hover-shadow e transition-all per coerenza grafica -->
                                                         <div class="card h-100 border text-center p-3 bg-white rounded hover-shadow transition-all">
-                                                            {{#if this.image}}<img src="{{this.image}}" alt="" class="rounded-circle mx-auto mb-2 d-block foto-tonda-65" data-img-icon="bi-mic">{{else}}<div class="img-placeholder rounded-circle mx-auto mb-2 segnaposto-tondo-65" role="img" aria-label="Nessuna immagine disponibile"><i aria-hidden="true" class="bi bi-mic" aria-hidden="true"></i></div>{{/if}}
+                                                            {{#if this.image}}<img src="{{this.image}}" alt="Immagine di {{this.title}}" class="rounded-circle mx-auto mb-2 d-block foto-tonda-65" data-img-icon="bi-mic">{{else}}<div class="img-placeholder rounded-circle mx-auto mb-2 segnaposto-tondo-65" role="img" aria-label="Nessuna immagine disponibile"><i aria-hidden="true" class="bi bi-mic" aria-hidden="true"></i></div>{{/if}}
                                                             <h6 class="text-dark fw-bold mb-0 text-break" title="{{this.title}}">{{this.title}}</h6>
                                                         </div>
                                                     </a>
@@ -184,156 +184,85 @@
 </div>
 </div>
 
-<div class="container pb-4">
-    <div class="row g-4">
-        <div class="col-lg-5">
-            <div class="card shadow-sm border-0 h-100">
-                <div class="card-header bg-white border-bottom pt-3 pb-2">
-                    <h5 class="fw-bold text-dark mb-0"><i aria-hidden="true" class="bi bi-bar-chart-fill text-primary me-2"></i>Statistiche nel dataset</h5>
-                </div>
-                <div class="card-body">
-                    {{#if statistiche.length}}
-                        <ul class="list-group list-group-flush">
-                            {{#each statistiche}}
-                                <li class="list-group-item px-0 d-flex justify-content-between gap-3">
-                                    <span class="text-body-secondary">{{this.etichetta}}:</span>
-                                    <span class="fw-bold text-break">{{this.valore}}</span>
-                                </li>
-                            {{/each}}
-                        </ul>
-                    {{else}}
-                        <p class="text-body-secondary text-center py-4 mb-0">Nessuna statistica disponibile per questo profilo.</p>
-                    {{/if}}
-                </div>
-            </div>
-        </div>
-        <div class="col-lg-7">
-            <div class="card shadow-sm border-0 h-100">
-                <div class="card-header bg-white border-bottom pt-3 pb-2">
-                    <h5 class="fw-bold text-dark mb-0"><i aria-hidden="true" class="bi bi-stars text-warning me-2"></i>Raccomandazioni nel dataset</h5>
-                </div>
-                <div class="card-body bg-light">
-                    {{#if raccomandazioni.length}}
-                        <div class="row row-cols-2 row-cols-md-3 g-3">
-                            {{#each raccomandazioni}}
-                                <div class="col">
-                                    {{#if this.id}}<a href="/anime/{{this.id}}" class="text-decoration-none">{{/if}}
-                                        <div class="card h-100 border text-center p-3 hover-shadow bg-white rounded">
-                                            {{#if this.image}}<img src="{{this.image}}" alt="{{this.title}}" class="rounded mb-2 d-block mx-auto foto-anime-profilo" data-img-icon="bi-tv">{{else}}<div class="img-placeholder rounded mb-2 mx-auto segnaposto-anime-profilo" role="img" aria-label="Nessuna immagine disponibile"><i aria-hidden="true" class="bi bi-tv"></i></div>{{/if}}
-                                            <h6 class="text-dark fw-bold mb-0 text-break" title="{{this.title}}">{{this.title}}</h6>
-                                        </div>
-                                    {{#if this.id}}</a>{{/if}}
-                                </div>
-                            {{/each}}
-                        </div>
-                    {{else}}
-                        <p class="text-body-secondary text-center py-4 mb-0">Nessuna raccomandazione disponibile per questo profilo.</p>
-                    {{/if}}
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
 <div class="container pb-5">
     <div class="card shadow-sm border-0">
         <div class="card-header bg-white border-bottom pt-3 pb-2">
-            <h5 class="fw-bold text-dark mb-0"><i aria-hidden="true" class="bi bi-chat-square-text-fill text-success me-2"></i>Recensioni nel dataset</h5>
+            <h5 class="fw-bold text-dark mb-0"><i aria-hidden="true" class="bi bi-list-check text-success me-2"></i>Lista personale nel dataset</h5>
         </div>
         <div class="card-body">
             <p class="text-body-secondary">
-                {{recensioniTotaliCommenti}} recensioni con commento su {{recensioniTotaliValutazioni}} valutazioni totali.
-                Le valutazioni senza commento non compaiono nell'elenco.
-                {{#if recensioniTotaliCommenti}}Mostrate <span id="recensioniMostrateCount">{{recensioniMostrate}}</span> di {{recensioniTotaliCommenti}}.{{/if}}
+                {{listRatedEntries}} voti assegnati su {{listTotalEntries}} voci in lista.
+                Ratings.csv non contiene recensioni testuali; score 0 significa voto non assegnato.
+                {{#if listTotalEntries}}Mostrate <span id="listShownCount">{{listShown}}</span> di {{listTotalEntries}}.{{/if}}
             </p>
-            {{#if recensioni.length}}
-                <ul class="list-group list-group-flush" id="recensioniList">
-                    {{#each recensioni}}
-                        <li class="list-group-item px-0" data-review-id="{{this.reviewId}}">
+            {{#if listEntries.length}}
+                <ul class="list-group list-group-flush" id="listEntriesList">
+                    {{#each listEntries}}
+                        <li class="list-group-item px-0" data-entry-id="{{this.entryId}}">
                             <div class="d-flex justify-content-between gap-3">
                                 <span class="fw-bold text-break">{{#if this.id}}<a href="/anime/{{this.id}}" class="text-decoration-none">{{this.title}}</a>{{else}}{{this.title}}{{/if}}</span>
-                                {{#if this.votoLabel}}<span class="badge bg-primary">Voto {{this.votoLabel}}</span>{{/if}}
+                                <span class="badge bg-primary">{{this.scoreLabel}}</span>
                             </div>
-                            {{#if this.testo}}<p class="text-body-secondary mb-0 mt-1 text-break">{{this.testo}}</p>{{/if}}
+                            <p class="text-body-secondary mb-0 mt-1">{{this.statusLabel}} · {{this.episodesLabel}} episodi visti{{#if this.isRewatching}} · in rewatch{{/if}}</p>
                         </li>
                     {{/each}}
                 </ul>
-                {{#if haAltreRecensioni}}
+                {{#if hasMoreListEntries}}
                 <div class="text-center mt-3">
-                    <button type="button" class="btn btn-outline-primary rounded-pill" id="moreRecensioniBtn" data-username="{{username}}" data-total-comments="{{recensioniTotaliCommenti}}">
-                        Mostra altri
-                    </button>
-                    <p class="small text-danger mt-2 mb-0 d-none" id="moreRecensioniError" role="alert">Impossibile caricare altre recensioni, riprova.</p>
+                    <button type="button" class="btn btn-outline-primary rounded-pill" id="moreListEntriesBtn" data-username="{{username}}" data-total-entries="{{listTotalEntries}}">Mostra altri</button>
+                    <p class="small text-danger mt-2 mb-0 d-none" id="moreListEntriesError" role="alert">Impossibile caricare altre voci, riprova.</p>
                 </div>
                 {{/if}}
             {{else}}
-                <p class="text-body-secondary text-center py-4 mb-0">{{#if recensioniTotaliValutazioni}}Nessun commento testuale: le {{recensioniTotaliValutazioni}} valutazioni di questo profilo sono senza commento.{{else}}Nessuna recensione disponibile per questo profilo.{{/if}}</p>
+                <p class="text-body-secondary text-center py-4 mb-0">Nessuna voce di lista personale disponibile per questo profilo.</p>
             {{/if}}
         </div>
     </div>
 </div>
 
 <script>
-    // "Mostra altri" recensioni del profilo: chiede al Main Server
-    // (Axios) le successive recensioni con commento escludendo gli id
-    // gia' mostrati; quelle senza commento non compaiono mai.
     document.addEventListener('DOMContentLoaded', () => {
-        const moreBtn = document.getElementById('moreRecensioniBtn');
+        const moreBtn = document.getElementById('moreListEntriesBtn');
         if (!moreBtn) return;
-        const list = document.getElementById('recensioniList');
-        const shownCount = document.getElementById('recensioniMostrateCount');
-        const errorMsg = document.getElementById('moreRecensioniError');
-        const totalComments = Number(moreBtn.dataset.totalComments) || 0;
-
-        /**
-         * Riga di una recensione costruita con textContent: il testo
-         * del dataset non viene mai interpretato come HTML.
-         * @param {object} review - Recensione dal Main Server.
-         * @returns {HTMLLIElement} Elemento da aggiungere alla lista.
-         */
-        function reviewItem(review) {
+        const list = document.getElementById('listEntriesList');
+        const shownCount = document.getElementById('listShownCount');
+        const errorMsg = document.getElementById('moreListEntriesError');
+        const totalEntries = Number(moreBtn.dataset.totalEntries) || 0;
+        function entryItem(entry) {
             const item = document.createElement('li');
             item.className = 'list-group-item px-0';
-            item.dataset.reviewId = review.reviewId;
+            item.dataset.entryId = entry.entryId;
             const header = document.createElement('div');
             header.className = 'd-flex justify-content-between gap-3';
-            const title = document.createElement(review.id ? 'a' : 'span');
-            title.className = 'fw-bold text-break' + (review.id ? ' text-decoration-none' : '');
-            if (review.id) title.href = '/anime/' + encodeURIComponent(review.id);
-            title.textContent = review.title;
-            header.appendChild(title);
-            if (review.votoLabel) {
-                const badge = document.createElement('span');
-                badge.className = 'badge bg-primary';
-                badge.textContent = 'Voto ' + review.votoLabel;
-                header.appendChild(badge);
-            }
-            item.appendChild(header);
-            if (review.testo) {
-                const text = document.createElement('p');
-                text.className = 'text-body-secondary mb-0 mt-1 text-break';
-                text.textContent = review.testo;
-                item.appendChild(text);
-            }
+            const title = document.createElement(entry.id ? 'a' : 'span');
+            title.className = 'fw-bold text-break' + (entry.id ? ' text-decoration-none' : '');
+            if (entry.id) title.href = '/anime/' + encodeURIComponent(entry.id);
+            title.textContent = entry.title;
+            const badge = document.createElement('span');
+            badge.className = 'badge bg-primary';
+            badge.textContent = entry.scoreLabel;
+            header.append(title, badge);
+            const detail = document.createElement('p');
+            detail.className = 'text-body-secondary mb-0 mt-1';
+            detail.textContent = entry.statusLabel + ' · ' + entry.episodesLabel + ' episodi visti'
+                + (entry.isRewatching ? ' · in rewatch' : '');
+            item.append(header, detail);
             return item;
         }
-
         moreBtn.addEventListener('click', async () => {
-            const shownIds = [...list.querySelectorAll('[data-review-id]')]
-                .map(el => el.dataset.reviewId).filter(Boolean);
+            const shownIds = [...list.querySelectorAll('[data-entry-id]')]
+                .map(el => el.dataset.entryId).filter(Boolean);
             moreBtn.disabled = true;
             errorMsg.classList.add('d-none');
             try {
-                const response = await axios.get('/api/profile/' + encodeURIComponent(moreBtn.dataset.username) + '/reviews', {
+                const response = await axios.get('/api/profile/' + encodeURIComponent(moreBtn.dataset.username) + '/list-entries', {
                     params: { limit: 5, exclude: shownIds.join(',') }
                 });
-                const reviews = Array.isArray(response.data.reviews) ? response.data.reviews : [];
-                reviews.forEach(review => list.appendChild(reviewItem(review)));
-                const shown = shownIds.length + reviews.length;
+                const entries = Array.isArray(response.data.entries) ? response.data.entries : [];
+                entries.forEach(entry => list.appendChild(entryItem(entry)));
+                const shown = shownIds.length + entries.length;
                 if (shownCount) shownCount.textContent = shown;
-                if (reviews.length === 0 || shown >= totalComments) {
-                    moreBtn.classList.add('d-none');
-                }
+                if (entries.length === 0 || shown >= totalEntries) moreBtn.classList.add('d-none');
             } catch (error) {
                 errorMsg.classList.remove('d-none');
             } finally {

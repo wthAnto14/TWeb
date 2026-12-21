@@ -10,15 +10,13 @@
  * Connessione: MONGODB_URI, default mongodb://127.0.0.1:27017/tweb_anime_db
  * (lo stesso usato da solution/backend-mongodb/databases/database.js).
  *
- * Collezioni dai modelli Mongoose esistenti (models/Fav.js, Rating.js,
- * Recommendation.js, Stats.js): favs, ratings, recommendations, stats.
- * I nomi campo vengono normalizzati con la mappa esplicita qui sotto
- * (es. USERNAME -> username, Anime_ID -> anime_id, ReviewText ->
- * reviewText), cosi' le query dei controller trovano i campi anche se
- * le intestazioni del CSV usano maiuscole, spazi o trattini diversi.
- * Le colonne non note vengono conservate con nome normalizzato e
- * segnalate con un avviso; solo i campi numerici noti vengono
- * convertiti in numeri, il resto resta testo.
+ * Collezioni dai modelli Mongoose esistenti (Fav, UserAnimeListEntry,
+ * AnimeRecommendation, AnimeStats): favs, ratings, recommendations, stats.
+ * Ogni CSV ha un contratto esplicito di intestazioni e tipi. Ratings e
+ * una lista personale senza recensioni testuali, Recommendations e una
+ * relazione anime-anime e Stats contiene aggregati per anime. Colonne
+ * mancanti o sconosciute bloccano l'import: non vengono inventati alias
+ * semantici per campi che la sorgente non contiene.
  *
  * Profiles.csv NON sta qui: e un dataset statico e viene importato in
  * PostgreSQL da import-postgres.js (tabella profiles, entita JPA
@@ -38,7 +36,6 @@ const {
     findCsvFile,
     readCsvHeaders,
     streamCsvRows,
-    hasAnyHeader,
     cleanText,
     toNumberOrNull,
     parseCliArgs,
@@ -51,39 +48,31 @@ const STAGING_SUFFIX = '__staging_import';
 /**
  * Mappa esplicita intestazione CSV -> nome campo usato da modelli e
  * controller. La chiave e' l'intestazione ridotta a sole lettere e
- * cifre minuscole (via spazi, trattini e underscore), cosi' USERNAME,
- * User Name e user_name cadono tutti su username, e Anime_ID su
- * anime_id. reviewText mantiene la grafia camelCase cercata dai
- * controller delle recensioni.
+ * cifre minuscole (via spazi, trattini e underscore), cosi' USERNAME e
+ * Anime_ID cadono sui nomi del contratto. Nessun alias crea campi assenti.
  */
 const FIELD_ALIASES = {
     username: 'username',
-    userid: 'user_id',
-    profile: 'profile',
     animeid: 'anime_id',
-    animeuid: 'anime_uid',
-    animemalid: 'anime_mal_id',
-    malid: 'mal_id',
-    recommendedanimeid: 'recommended_anime_id',
-    recommendedid: 'recommended_id',
-    rating: 'rating',
+    status: 'status',
     score: 'score',
-    reviewtext: 'reviewText',
-    text: 'text',
-    comment: 'comment',
+    isrewatching: 'is_rewatching',
+    numwatchedepisodes: 'num_watched_episodes',
     favtype: 'fav_type',
     id: 'id',
-    dayswatched: 'days_watched',
+    malid: 'mal_id',
+    recommendationmalid: 'recommendation_mal_id',
     watching: 'watching',
     completed: 'completed',
     onhold: 'on_hold',
     dropped: 'dropped',
     plantowatch: 'plan_to_watch',
-    totalentries: 'total_entries',
-    episodeswatched: 'episodes_watched',
-    rewatched: 'rewatched',
-    meanscore: 'mean_score'
+    total: 'total'
 };
+for (let score = 1; score <= 10; score += 1) {
+    FIELD_ALIASES[`score${score}votes`] = `score_${score}_votes`;
+    FIELD_ALIASES[`score${score}percentage`] = `score_${score}_percentage`;
+}
 
 /**
  * Normalizza il nome di una colonna CSV nel nome campo salvato in
@@ -120,15 +109,22 @@ function isKnownField(header) {
  * attesi, campi da convertire in numero (solo quelli che i controller
  * confrontano o sommano come numeri) e indici utili alle query reali.
  */
+const STATS_NUMERIC_FIELDS = ['mal_id', 'watching', 'completed', 'on_hold', 'dropped', 'plan_to_watch', 'total'];
+for (let score = 1; score <= 10; score += 1) {
+    STATS_NUMERIC_FIELDS.push(`score_${score}_votes`, `score_${score}_percentage`);
+}
+
 const DATASETS = [
     {
         key: 'ratings',
-        label: 'Ratings (voti e recensioni)',
+        label: 'Ratings (lista personale e voti)',
         files: ['Ratings.csv', 'Rating.csv'],
         collection: 'ratings',
-        numericFields: ['user_id', 'anime_id', 'anime_uid', 'anime_mal_id', 'rating', 'score'],
-        expectedHeaders: [['anime_id', 'anime_uid', 'anime_mal_id']],
-        indexes: [{ anime_id: 1 }, { anime_uid: 1 }, { anime_mal_id: 1 }]
+        numericFields: ['anime_id', 'score', 'num_watched_episodes'],
+        booleanFields: ['is_rewatching'],
+        enumFields: { status: ['watching', 'completed', 'on_hold', 'dropped', 'plan_to_watch'] },
+        requiredHeaders: ['username', 'anime_id', 'status', 'score', 'is_rewatching', 'num_watched_episodes'],
+        indexes: [{ anime_id: 1, score: -1 }, { username: 1, status: 1 }]
     },
     {
         key: 'favs',
@@ -136,26 +132,34 @@ const DATASETS = [
         files: ['Favs.csv', 'Favorites.csv', 'Favourites.csv'],
         collection: 'favs',
         numericFields: ['id'],
-        expectedHeaders: [['username'], ['fav_type']],
-        indexes: [{ username: 1 }]
+        booleanFields: [],
+        enumFields: {},
+        requiredHeaders: ['username', 'fav_type', 'id'],
+        indexes: [{ username: 1, fav_type: 1, id: 1 }]
     },
     {
         key: 'recommendations',
-        label: 'Recommendations (raccomandazioni)',
+        label: 'Recommendations (relazione anime-anime)',
         files: ['Recommendations.csv', 'Recommendation.csv'],
         collection: 'recommendations',
-        numericFields: ['user_id', 'anime_id', 'recommended_anime_id', 'mal_id'],
-        expectedHeaders: [],
-        indexes: [{ username: 1 }, { anime_id: 1 }, { recommended_anime_id: 1 }]
+        numericFields: ['mal_id', 'recommendation_mal_id'],
+        booleanFields: [],
+        enumFields: {},
+        requiredHeaders: ['mal_id', 'recommendation_mal_id'],
+        indexes: [
+            { key: { mal_id: 1, recommendation_mal_id: 1 }, options: { unique: true } }
+        ]
     },
     {
         key: 'stats',
-        label: 'Stats (statistiche utente)',
+        label: 'Stats (statistiche aggregate per anime)',
         files: ['Stats.csv', 'Statistics.csv'],
         collection: 'stats',
-        numericFields: ['user_id', 'days_watched', 'watching', 'mean_score', 'score'],
-        expectedHeaders: [],
-        indexes: [{ username: 1 }]
+        numericFields: STATS_NUMERIC_FIELDS,
+        booleanFields: [],
+        enumFields: {},
+        requiredHeaders: STATS_NUMERIC_FIELDS,
+        indexes: [{ key: { mal_id: 1 }, options: { unique: true } }]
     }
 ];
 
@@ -177,9 +181,24 @@ function rowToDocument(dataset, row) {
         if (field === '') {
             continue;
         }
-        const value = dataset.numericFields.includes(field)
-            ? toNumberOrNull(rawValue)
-            : cleanText(rawValue);
+        let value;
+        if (dataset.numericFields.includes(field)) {
+            value = toNumberOrNull(rawValue);
+            if (value === null && cleanText(rawValue) !== null) {
+                throw new Error(`${dataset.label}: valore numerico non valido in ${field}: ${rawValue}`);
+            }
+        } else if ((dataset.booleanFields || []).includes(field)) {
+            const text = String(rawValue ?? '').trim().toLowerCase();
+            if (['true', '1', 'yes'].includes(text)) value = true;
+            else if (['false', '0', 'no', ''].includes(text)) value = false;
+            else throw new Error(`${dataset.label}: valore booleano non valido in ${field}: ${rawValue}`);
+        } else {
+            value = cleanText(rawValue);
+        }
+        const allowed = (dataset.enumFields || {})[field];
+        if (allowed && value !== null && !allowed.includes(value)) {
+            throw new Error(`${dataset.label}: valore non ammesso in ${field}: ${value}`);
+        }
         if (Object.prototype.hasOwnProperty.call(document, field)
                 && document[field] !== null && document[field] !== undefined) {
             continue;
@@ -190,10 +209,9 @@ function rowToDocument(dataset, row) {
 }
 
 /**
- * Controllo preliminare di un dataset: file presente e intestazioni lette.
- * Le intestazioni attese dai controller producono solo un avviso se
- * mancano: gli schemi Mongoose dichiarano i campi usati e scartano
- * le colonne extra, quindi l'applicazione potrebbe non trovare i campi che cerca.
+ * Controllo preliminare di un dataset: file presente e intestazioni
+ * esattamente conformi al contratto dichiarato. Colonne mancanti,
+ * sconosciute o duplicate bloccano import e dry-run.
  *
  * @param {Object} dataset - Dataset da controllare.
  * @param {string} csvDir - Cartella locale dei CSV.
@@ -209,30 +227,19 @@ async function preflightDataset(dataset, csvDir) {
     }
     const headers = await readCsvHeaders(filePath, true);
     const normalizedHeaders = headers.map(normalizeFieldName);
-    const unknownHeaders = headers.filter((header) => !isKnownField(header));
-    if (unknownHeaders.length > 0) {
-        console.warn(
-            `AVVISO: ${dataset.label}: colonne non note conservate con nome normalizzato: ` +
-            unknownHeaders.map((header) => `${header} -> ${normalizeFieldName(header)}`).join(', ')
-        );
-    }
+    const unknownHeaders = normalizedHeaders.filter((field) => !dataset.requiredHeaders.includes(field));
+    const missingHeaders = dataset.requiredHeaders.filter((field) => !normalizedHeaders.includes(field));
     const duplicateFields = normalizedHeaders.filter(
         (field, index) => normalizedHeaders.indexOf(field) !== index
     );
-    if (duplicateFields.length > 0) {
-        console.warn(
-            `AVVISO: ${dataset.label}: intestazioni duplicate dopo la normalizzazione ` +
-            `(${[...new Set(duplicateFields)].join(', ')}): vince il primo valore non vuoto.`
+    if (unknownHeaders.length > 0 || missingHeaders.length > 0 || duplicateFields.length > 0) {
+        throw new Error(
+            `${dataset.label}: intestazioni non conformi al contratto. ` +
+            `Mancanti: ${missingHeaders.join(', ') || 'nessuna'}; ` +
+            `sconosciute: ${unknownHeaders.join(', ') || 'nessuna'}; ` +
+            `duplicate: ${[...new Set(duplicateFields)].join(', ') || 'nessuna'}. ` +
+            `Intestazioni trovate: ${headers.join(', ')}`
         );
-    }
-    for (const aliases of dataset.expectedHeaders) {
-        if (!hasAnyHeader(normalizedHeaders, aliases)) {
-            console.warn(
-                `AVVISO: ${dataset.label}: nel CSV manca ${aliases.join(' / ')}, ` +
-                'campo cercato dai controller: i dati verranno importati comunque, ' +
-                `ma l'applicazione potrebbe non trovarli. Intestazioni trovate: ${headers.join(', ')}`
-            );
-        }
     }
     return { dataset, filePath, headers, normalizedHeaders };
 }
@@ -292,7 +299,7 @@ async function importDataset(plan, append) {
         const collection = mongoose.connection.collection(dataset.collection);
         const { rowCount, inserted } = await loadIntoCollection(plan, collection);
         for (const index of dataset.indexes) {
-            await collection.createIndex(index);
+            await collection.createIndex(index.key || index, index.options || {});
         }
         console.log(
             `${dataset.label}: ${rowCount} righe lette da ${filePath}, ` +
@@ -310,7 +317,7 @@ async function importDataset(plan, append) {
         await db.createCollection(stagingName);
         const { rowCount, inserted } = await loadIntoCollection(plan, staging);
         for (const index of dataset.indexes) {
-            await staging.createIndex(index);
+            await staging.createIndex(index.key || index, index.options || {});
         }
         const stagedCount = await staging.countDocuments();
         if (stagedCount !== inserted) {
@@ -332,15 +339,15 @@ async function importDataset(plan, append) {
 }
 
 /**
- * Simulazione (--dry-run): legge i CSV e conta le righe senza connettersi
- * a MongoDB.
+ * Simulazione (--dry-run): valida intestazioni, tipi e domini e conta
+ * le righe senza connettersi a MongoDB.
  *
  * @param {Object} plan - Esito del controllo preliminare.
  * @returns {Promise<void>}
  */
 async function dryRunDataset(plan) {
     const { dataset, filePath, headers } = plan;
-    const { rowCount } = await streamCsvRows(filePath, async () => {}, true);
+    const { rowCount } = await streamCsvRows(filePath, async (row) => { rowToDocument(dataset, row); }, true);
     console.log(`${dataset.label}: ${rowCount} righe lette da ${filePath}`);
     console.log(`  intestazioni: ${headers.join(', ')}`);
     console.log(`  campi normalizzati: ${headers.map(normalizeFieldName).join(', ')}`);

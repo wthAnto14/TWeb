@@ -265,7 +265,7 @@ const DATASETS = [
     {
         // Profiles.csv e un dataset statico: sta in PostgreSQL, servito
         // dall'entita JPA UserProfile (tabella profiles), come previsto
-        // dalle regole del corso. Preferiti e statistiche restano in MongoDB.
+        // dalle regole del corso. Preferiti e lista personale restano in MongoDB.
         key: 'profiles',
         label: 'Profiles (profili utente statici)',
         files: ['Profiles.csv', 'Profile.csv'],
@@ -278,8 +278,11 @@ const DATASETS = [
                 location TEXT,
                 gender TEXT,
                 birthday TEXT,
-                days_watched DOUBLE PRECISION,
-                mean_score DOUBLE PRECISION
+                watching INTEGER,
+                completed INTEGER,
+                on_hold INTEGER,
+                dropped INTEGER,
+                plan_to_watch INTEGER
             )`,
             columns: [
                 { name: 'username', type: 'text', required: true, aliases: ['username'] },
@@ -287,8 +290,11 @@ const DATASETS = [
                 { name: 'location', type: 'text', aliases: ['location'] },
                 { name: 'gender', type: 'text', aliases: ['gender'] },
                 { name: 'birthday', type: 'text', aliases: ['birthday'] },
-                { name: 'days_watched', type: 'double', aliases: ['days_watched', 'watching'] },
-                { name: 'mean_score', type: 'double', aliases: ['mean_score', 'score'] }
+                { name: 'watching', type: 'integer', aliases: ['watching'] },
+                { name: 'completed', type: 'integer', aliases: ['completed'] },
+                { name: 'on_hold', type: 'integer', aliases: ['on_hold'] },
+                { name: 'dropped', type: 'integer', aliases: ['dropped'] },
+                { name: 'plan_to_watch', type: 'integer', aliases: ['plan_to_watch'] }
             ]
         }]
     }
