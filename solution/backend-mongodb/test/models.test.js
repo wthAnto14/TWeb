@@ -4,6 +4,8 @@
  */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const UserAnimeListEntry = require('../models/UserAnimeListEntry');
 const AnimeRecommendation = require('../models/AnimeRecommendation');
 const AnimeStats = require('../models/AnimeStats');
@@ -50,4 +52,9 @@ test('statistiche aggregate per anime con distribuzione voti', async () => {
 
 test('un preferito senza campi obbligatori viene rifiutato', async () => {
     await assert.rejects(new Fav({ username: 'prova' }).validate(), /fav_type|id/);
+});
+
+test('connessione Mongoose senza creazione automatica degli indici', () => {
+    const source = fs.readFileSync(path.join(__dirname, '..', 'databases', 'database.js'), 'utf8');
+    assert.match(source, /mongoose\.connect\([^)]*\{ autoIndex: false \}\)/);
 });

@@ -69,7 +69,7 @@ Il popolamento è riproducibile con due script in `solution/scripts`. Entrambi l
 
 ### Installazione già popolata dai CSV: nessuna operazione strutturale
 
-Se PostgreSQL e MongoDB sono già stati popolati dai CSV con le strutture corrispondenti alle loro intestazioni — `Profiles.csv` con anagrafica e conteggi `watching`, `completed`, `on_hold`, `dropped`, `plan_to_watch`; `Ratings.csv`, `Recommendations.csv` e `Stats.csv` con i contratti descritti sotto — **non servono migrazioni, modifiche di colonne/campi/collection/indici né nuovi import per usare il progetto**. La procedura seguente riguarda soltanto uno scenario diverso: una vecchia tabella `profiles` priva dei cinque conteggi.
+Se PostgreSQL e MongoDB sono già stati popolati dai CSV con le strutture corrispondenti alle loro intestazioni — `Profiles.csv` con anagrafica e conteggi `watching`, `completed`, `on_hold`, `dropped`, `plan_to_watch`; `Ratings.csv`, `Recommendations.csv` e `Stats.csv` con i contratti descritti sotto — **non servono migrazioni, modifiche di colonne/campi/collection/indici né nuovi import per usare il progetto**. In particolare, il server MongoDB si connette con `autoIndex: false`: gli indici già presenti restano invariati, continuano a essere usati dalle query e le dichiarazioni di indice/unicità negli schemi Mongoose non vengono create automaticamente all'avvio. La procedura seguente riguarda soltanto uno scenario diverso: una vecchia tabella `profiles` priva dei cinque conteggi.
 
 ### Solo schema precedente diverso dai CSV: ordine da seguire
 
