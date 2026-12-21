@@ -46,3 +46,52 @@ test('contratti CSV non dichiarano campi obsoleti', () => {
         assert.equal(headers.includes(obsolete), false);
     }
 });
+
+test('append con chiave univoca e idempotente e conta nuovi/aggiornati/identici', async () => {
+    const fs = require('node:fs');
+    const os = require('node:os');
+    const path = require('node:path');
+    const { loadIntoCollection } = require('../import-mongodb');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tweb-import-'));
+    const filePath = path.join(dir, 'Recommendations.csv');
+    fs.writeFileSync(filePath, 'mal_id,recommendation_mal_id\n1,5\n1,6\n');
+    const store = new Map();
+    const collection = {
+        async bulkWrite(operations) {
+            let upsertedCount = 0;
+            let modifiedCount = 0;
+            let matchedCount = 0;
+            for (const operation of operations) {
+                const document = operation.updateOne.update.$set;
+                const key = `${document.mal_id}:${document.recommendation_mal_id}`;
+                if (!store.has(key)) {
+                    store.set(key, { ...document });
+                    upsertedCount += 1;
+                } else {
+                    matchedCount += 1;
+                    if (JSON.stringify(store.get(key)) !== JSON.stringify(document)) {
+                        store.set(key, { ...document });
+                        modifiedCount += 1;
+                    }
+                }
+            }
+            return { upsertedCount, modifiedCount, matchedCount };
+        }
+    };
+    const plan = { dataset: dataset('recommendations'), filePath };
+    assert.deepEqual(await loadIntoCollection(plan, collection, true),
+        { rowCount: 2, inserted: 2, updated: 0, unchanged: 0 });
+    assert.deepEqual(await loadIntoCollection(plan, collection, true),
+        { rowCount: 2, inserted: 0, updated: 0, unchanged: 2 });
+    assert.equal(store.size, 2);
+    fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('indici ratings supportano filtro, cursore e riepilogo', () => {
+    assert.deepEqual(dataset('ratings').indexes, [
+        { username: 1, _id: 1, score: 1, status: 1 },
+        { anime_id: 1, _id: 1, score: 1, status: 1 }
+    ]);
+    assert.deepEqual(dataset('recommendations').uniqueKey, ['mal_id', 'recommendation_mal_id']);
+    assert.deepEqual(dataset('stats').uniqueKey, ['mal_id']);
+});

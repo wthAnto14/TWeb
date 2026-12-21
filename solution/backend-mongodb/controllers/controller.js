@@ -12,10 +12,12 @@ const FAVORITE_CATEGORIES = {
 };
 
 /**
- * Valida limit ed exclude per le liste personali.
+ * Valida limit e cursore afterId per le liste personali.
+ * La paginazione a cursore (keyset) usa l'ultimo ObjectId restituito:
+ * nessun accumulo di id esclusi e nessun limite artificiale sul totale.
  * @param {import('express').Request} req Richiesta Express.
  * @param {import('express').Response} res Risposta Express.
- * @returns {{limit:number, excludeIds:import('mongoose').Types.ObjectId[]}|null} Parametri validi o null dopo 400.
+ * @returns {{limit:number, afterId:import('mongoose').Types.ObjectId|null}|null} Parametri validi o null dopo 400.
  */
 function paginationParameters(req, res) {
     const limit = req.query.limit === undefined ? 5 : Number(req.query.limit);
@@ -23,16 +25,19 @@ function paginationParameters(req, res) {
         res.status(400).json({ error: 'Parametro limit non valido: intero tra 1 e 20.' });
         return null;
     }
-    const excludeIds = [];
-    if (req.query.exclude !== undefined && req.query.exclude !== '') {
-        const parts = String(req.query.exclude).split(',').map(part => part.trim()).filter(Boolean);
-        if (parts.length > 1000 || parts.some(part => !/^[a-f\d]{24}$/i.test(part))) {
-            res.status(400).json({ error: 'Parametro exclude non valido: id separati da virgola, al massimo 1000.' });
+    if (req.query.exclude !== undefined) {
+        res.status(400).json({ error: 'Parametro exclude non piu supportato: usare afterId con l ultimo id restituito.' });
+        return null;
+    }
+    let afterId = null;
+    if (req.query.afterId !== undefined && req.query.afterId !== '') {
+        if (!/^[a-f\d]{24}$/i.test(String(req.query.afterId))) {
+            res.status(400).json({ error: 'Parametro afterId non valido: ObjectId esadecimale di 24 caratteri.' });
             return null;
         }
-        parts.forEach(part => excludeIds.push(new mongoose.Types.ObjectId(part)));
+        afterId = new mongoose.Types.ObjectId(String(req.query.afterId));
     }
-    return { limit, excludeIds };
+    return { limit, afterId };
 }
 
 /**
@@ -91,25 +96,28 @@ function mapListEntry(entry) {
 }
 
 /**
- * Recupera voci di lista per un filtro, a campione o in ordine stabile.
+ * Recupera una pagina di voci in ordine stabile per _id crescente.
+ * Legge limit+1 documenti per dichiarare hasMore senza conteggi extra.
  * @param {object} match Filtro MongoDB.
- * @param {number} limit Numero massimo.
- * @param {import('mongoose').Types.ObjectId[]} excludeIds Id già mostrati.
- * @param {boolean} sample True per campione casuale.
- * @returns {Promise<object[]>} Voci API.
+ * @param {number} limit Numero massimo da restituire.
+ * @param {import('mongoose').Types.ObjectId|null} afterId Cursore esclusivo.
+ * @returns {Promise<{entries:object[], nextCursor:string|null, hasMore:boolean}>} Pagina e cursore.
  */
-async function listEntries(match, limit, excludeIds, sample) {
+async function listEntries(match, limit, afterId) {
     const filter = { ...match };
-    if (excludeIds.length > 0) filter._id = { $nin: excludeIds };
-    const pipeline = [{ $match: filter }];
-    if (sample) pipeline.push({ $sample: { size: limit } });
-    else pipeline.push({ $sort: { _id: 1 } }, { $limit: limit });
-    const entries = await UserAnimeListEntry.aggregate(pipeline);
-    return entries.map(mapListEntry);
+    if (afterId) filter._id = { $gt: afterId };
+    const rows = await UserAnimeListEntry.find(filter).sort({ _id: 1 }).limit(limit + 1).lean();
+    const hasMore = rows.length > limit;
+    const page = hasMore ? rows.slice(0, limit) : rows;
+    return {
+        entries: page.map(mapListEntry),
+        nextCursor: page.length > 0 ? String(page[page.length - 1]._id) : null,
+        hasMore
+    };
 }
 
 /**
- * Restituisce un campione di utenti che hanno un anime in lista e il
+ * Restituisce utenti che hanno un anime in lista, in ordine stabile, e il
  * riepilogo dei voti assegnati. Nessuna recensione testuale è presente
  * in Ratings.csv.
  * @param {import('express').Request} req Richiesta con id anime.
@@ -125,11 +133,11 @@ exports.getAnimeListEntries = async (req, res) => {
         const parameters = paginationParameters(req, res);
         if (!parameters) return;
         const match = { anime_id: animeId };
-        const [summary, entries] = await Promise.all([
+        const [summary, page] = await Promise.all([
             listSummary(match),
-            listEntries(match, parameters.limit, parameters.excludeIds, true)
+            listEntries(match, parameters.limit, parameters.afterId)
         ]);
-        res.json({ entries, ...summary });
+        res.json({ ...page, ...summary });
     } catch (error) {
         console.error('Errore nel recupero della lista anime:', error);
         res.status(500).json({ error: 'Errore interno del server MongoDB' });
@@ -148,11 +156,11 @@ exports.getUserListEntries = async (req, res) => {
         const parameters = paginationParameters(req, res);
         if (!parameters) return;
         const match = { username: req.params.username };
-        const [summary, entries] = await Promise.all([
+        const [summary, page] = await Promise.all([
             listSummary(match),
-            listEntries(match, parameters.limit, parameters.excludeIds, false)
+            listEntries(match, parameters.limit, parameters.afterId)
         ]);
-        res.json({ entries, ...summary });
+        res.json({ ...page, ...summary });
     } catch (error) {
         console.error('Errore nel recupero della lista utente:', error);
         res.status(500).json({ error: 'Errore interno del server MongoDB' });
@@ -177,11 +185,12 @@ exports.getUserProfile = async (req, res) => {
             ]);
             return [key, { items: items.map(item => ({ id: item.id })), total }];
         });
-        const [categoryResults, unknownTypes, summary, entries] = await Promise.all([
+        const [categoryResults, unknownTypes, hasFavorite, summary, page] = await Promise.all([
             Promise.all(categoryQueries),
             Fav.distinct('fav_type', { username }),
+            Fav.exists({ username }),
             listSummary({ username }),
-            listEntries({ username }, 5, [], false)
+            listEntries({ username }, 5, null)
         ]);
         const favorites = {};
         const favoriteTotals = {};
@@ -190,14 +199,16 @@ exports.getUserProfile = async (req, res) => {
             favoriteTotals[key] = value.total;
         });
         const unknownFavoriteTypes = unknownTypes.filter(type => !FAVORITE_CATEGORIES[type]);
-        const favoriteCount = Object.values(favoriteTotals).reduce((sum, value) => sum + value, 0);
         res.json({
             username,
-            exists: favoriteCount > 0 || summary.totalEntries > 0,
+            // Qualsiasi preferito, anche di categoria sconosciuta, prova l'esistenza.
+            exists: Boolean(hasFavorite) || summary.totalEntries > 0,
             favorites,
             favoriteTotals,
             unknownFavoriteTypes,
-            listEntries: entries,
+            listEntries: page.entries,
+            listNextCursor: page.nextCursor,
+            listHasMore: page.hasMore,
             listSummary: summary
         });
     } catch (error) {
@@ -278,3 +289,5 @@ exports.getAnimeStats = async (req, res) => {
         res.status(500).json({ error: 'Errore interno del server MongoDB' });
     }
 };
+
+module.exports._test = { paginationParameters, listEntries };

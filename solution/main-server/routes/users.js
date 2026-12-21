@@ -77,11 +77,11 @@ router.get('/api/profiles', async (req, res) => {
  *   get:
  *     tags: [API Profili]
  *     summary: 'Altre voci della lista personale di un utente'
- *     description: 'Proxy verso MongoDB GET /api/users/{username}/list-entries, con titolo e immagine arricchiti da Spring Boot. Ratings.csv non contiene recensioni testuali; score 0 significa voto non assegnato.'
+ *     description: 'Proxy paginazione a cursore afterId/nextCursor con hasMore verso MongoDB, titolo e immagine arricchiti da Spring Boot. Ratings.csv non contiene recensioni testuali; score 0 significa voto non assegnato.'
  *     parameters:
  *       - { in: path, name: username, required: true, schema: { type: string }, example: utente_esempio }
  *       - { in: query, name: limit, required: false, schema: { type: integer, minimum: 1, maximum: 20, default: 5 }, example: 5 }
- *       - { in: query, name: exclude, required: false, schema: { type: string }, description: 'Id delle voci gia mostrate, separati da virgola' }
+ *       - { in: query, name: afterId, required: false, schema: { type: string, pattern: '^[a-fA-F0-9]{24}$' }, description: 'Cursore: ultimo id restituito (nextCursor)' }
  *     responses:
  *       '200':
  *         description: 'Voci di lista arricchite, totali e media sui voti assegnati'
@@ -95,8 +95,10 @@ router.get('/api/profiles', async (req, res) => {
  *                 ratedEntries: { type: integer, example: 90 }
  *                 averageScore: { type: number, nullable: true, example: 8.4 }
  *                 statusCounts: { type: object, additionalProperties: { type: integer } }
+ *                 nextCursor: { type: string, nullable: true }
+ *                 hasMore: { type: boolean }
  *       '400':
- *         description: 'Parametro limit o exclude non valido'
+ *         description: 'Parametro limit o afterId non valido'
  *         content: { application/json: { schema: { $ref: '#/components/schemas/Errore' } } }
  *       '500':
  *         description: 'Backend MongoDB irraggiungibile o in errore'
@@ -114,7 +116,9 @@ router.get('/api/profile/:username/list-entries', async (req, res) => {
             totalEntries: Number(data.totalEntries) || 0,
             ratedEntries: Number(data.ratedEntries) || 0,
             averageScore: data.averageScore !== undefined ? data.averageScore : null,
-            statusCounts: data.statusCounts || {}
+            statusCounts: data.statusCounts || {},
+            nextCursor: data.nextCursor || null,
+            hasMore: data.hasMore === true
         });
     } catch (error) {
         if (error.response && error.response.status === 400) {
@@ -259,7 +263,8 @@ router.get('/profile/:username', async (req, res) => {
         listTotalEntries: totalEntries,
         listRatedEntries: ratedEntries,
         listShown: listEntries.length,
-        hasMoreListEntries: listEntries.length < totalEntries,
+        hasMoreListEntries: userData.listHasMore === true,
+        listNextCursor: userData.listNextCursor || '',
         username,
         avvisi
     });

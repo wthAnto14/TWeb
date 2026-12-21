@@ -27,8 +27,10 @@
  * validata nel conteggio e poi sostituita alla collezione vera con una
  * rinomina atomica (dropTarget): se l'inserimento fallisce a meta', la
  * collezione precedente resta intatta e lo staging viene ripulito.
- * Lo script resta idempotente. Con --append invece aggiunge alla
- * collezione vera e i duplicati si accumulano.
+ * Lo script resta idempotente. Con --append, Recommendations e Stats
+ * (chiave univoca dichiarata) vengono aggiornati con upsert: righe gia'
+ * presenti non duplicano e non danno errore. Ratings e Favs non hanno
+ * unicita' verificata nella sorgente, quindi --append puo' duplicarli.
  */
 
 const mongoose = require('mongoose');
@@ -124,7 +126,7 @@ const DATASETS = [
         booleanFields: ['is_rewatching'],
         enumFields: { status: ['watching', 'completed', 'on_hold', 'dropped', 'plan_to_watch'] },
         requiredHeaders: ['username', 'anime_id', 'status', 'score', 'is_rewatching', 'num_watched_episodes'],
-        indexes: [{ anime_id: 1, score: -1 }, { username: 1, status: 1 }]
+        indexes: [{ username: 1, _id: 1, score: 1, status: 1 }, { anime_id: 1, _id: 1, score: 1, status: 1 }]
     },
     {
         key: 'favs',
@@ -146,6 +148,7 @@ const DATASETS = [
         booleanFields: [],
         enumFields: {},
         requiredHeaders: ['mal_id', 'recommendation_mal_id'],
+        uniqueKey: ['mal_id', 'recommendation_mal_id'],
         indexes: [
             { key: { mal_id: 1, recommendation_mal_id: 1 }, options: { unique: true } }
         ]
@@ -159,6 +162,7 @@ const DATASETS = [
         booleanFields: [],
         enumFields: {},
         requiredHeaders: STATS_NUMERIC_FIELDS,
+        uniqueKey: ['mal_id'],
         indexes: [{ key: { mal_id: 1 }, options: { unique: true } }]
     }
 ];
@@ -245,39 +249,54 @@ async function preflightDataset(dataset, csvDir) {
 }
 
 /**
- * Inserisce tutte le righe del CSV nella collezione indicata a blocchi,
- * verificando che i documenti inseriti siano tanti quante le righe lette.
+ * Inserisce le righe CSV a blocchi. In append su dataset con chiave
+ * univoca usa upsert: inserisce le nuove, aggiorna le cambiate e conta
+ * separatamente quelle gia' presenti identiche, senza duplicati ne'
+ * errori di chiave duplicata. Negli altri casi inserisce e valida che
+ * i documenti inseriti siano tanti quante le righe lette.
  *
  * @param {Object} plan - Esito del controllo preliminare.
  * @param {import('mongodb').Collection} collection - Collezione di destinazione.
- * @returns {Promise<{rowCount: number, inserted: number}>} Conteggi validati.
+ * @param {boolean} [append] - True per append idempotente se c'e' chiave univoca.
+ * @returns {Promise<{rowCount:number, inserted:number, updated:number, unchanged:number}>} Conteggi.
  */
-async function loadIntoCollection(plan, collection) {
+async function loadIntoCollection(plan, collection, append = false) {
     const { dataset, filePath } = plan;
+    const upsert = append && Array.isArray(dataset.uniqueKey) && dataset.uniqueKey.length > 0;
     let batch = [];
     let inserted = 0;
+    let updated = 0;
+    let unchanged = 0;
     const insertBatch = async () => {
-        if (batch.length === 0) {
-            return;
+        if (batch.length === 0) return;
+        if (upsert) {
+            const operations = batch.map(document => {
+                const filter = {};
+                dataset.uniqueKey.forEach(field => { filter[field] = document[field]; });
+                return { updateOne: { filter, update: { $set: document }, upsert: true } };
+            });
+            const result = await collection.bulkWrite(operations, { ordered: false });
+            inserted += result.upsertedCount || 0;
+            updated += result.modifiedCount || 0;
+            unchanged += Math.max((result.matchedCount || 0) - (result.modifiedCount || 0), 0);
+        } else {
+            const result = await collection.insertMany(batch, { ordered: false });
+            inserted += result.insertedCount;
         }
-        const result = await collection.insertMany(batch, { ordered: false });
-        inserted += result.insertedCount;
         batch = [];
     };
     const { rowCount } = await streamCsvRows(filePath, async (row) => {
         batch.push(rowToDocument(dataset, row));
-        if (batch.length >= BATCH_SIZE) {
-            await insertBatch();
-        }
+        if (batch.length >= BATCH_SIZE) await insertBatch();
     }, true);
     await insertBatch();
-    if (inserted !== rowCount) {
+    if (inserted + updated + unchanged !== rowCount) {
         throw new Error(
-            `${dataset.label}: inseriti ${inserted} documenti su ${rowCount} righe lette: ` +
-            'import annullato, collezione precedente intatta.'
+            `${dataset.label}: elaborati ${inserted + updated + unchanged} documenti su ${rowCount} righe lette: ` +
+            'import annullato o incompleto.'
         );
     }
-    return { rowCount, inserted };
+    return { rowCount, inserted, updated, unchanged };
 }
 
 /**
@@ -297,13 +316,15 @@ async function importDataset(plan, append) {
     const db = mongoose.connection.db;
     if (append) {
         const collection = mongoose.connection.collection(dataset.collection);
-        const { rowCount, inserted } = await loadIntoCollection(plan, collection);
+        // Indici prima dell'upsert: la chiave univoca deve proteggere l'append.
         for (const index of dataset.indexes) {
             await collection.createIndex(index.key || index, index.options || {});
         }
+        const { rowCount, inserted, updated, unchanged } = await loadIntoCollection(plan, collection, true);
         console.log(
             `${dataset.label}: ${rowCount} righe lette da ${filePath}, ` +
-            `${inserted} documenti aggiunti alla collezione ${dataset.collection}`
+            `${inserted} nuovi, ${updated} aggiornati, ${unchanged} gia' presenti identici ` +
+            `nella collezione ${dataset.collection}`
         );
         return;
     }
@@ -365,7 +386,7 @@ function printUsage() {
         '',
         'Uso: node import-mongodb.js <cartella-csv> [opzioni]',
         '  --dry-run        legge e valida i CSV senza toccare il database',
-        '  --append         aggiunge senza sostituire le collezioni (default: staging + sostituzione atomica)',
+        '  --append         aggiunge senza sostituire: upsert idempotente per recommendations/stats; ratings/favs possono duplicarsi',
         '  --only=a,b       importa solo i dataset indicati:',
         `                   ${DATASETS.map((dataset) => dataset.key).join(', ')}`,
         '',

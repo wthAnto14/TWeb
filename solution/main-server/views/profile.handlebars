@@ -209,7 +209,7 @@
                 </ul>
                 {{#if hasMoreListEntries}}
                 <div class="text-center mt-3">
-                    <button type="button" class="btn btn-outline-primary rounded-pill" id="moreListEntriesBtn" data-username="{{username}}" data-total-entries="{{listTotalEntries}}">Mostra altri</button>
+                    <button type="button" class="btn btn-outline-primary rounded-pill" id="moreListEntriesBtn" data-username="{{username}}" data-total-entries="{{listTotalEntries}}" data-next-cursor="{{listNextCursor}}">Mostra altri</button>
                     <p class="small text-danger mt-2 mb-0 d-none" id="moreListEntriesError" role="alert">Impossibile caricare altre voci, riprova.</p>
                 </div>
                 {{/if}}
@@ -228,6 +228,8 @@
         const shownCount = document.getElementById('listShownCount');
         const errorMsg = document.getElementById('moreListEntriesError');
         const totalEntries = Number(moreBtn.dataset.totalEntries) || 0;
+        let nextCursor = moreBtn.dataset.nextCursor || '';
+        let shown = Number(shownCount ? shownCount.textContent : 0) || 0;
         function entryItem(entry) {
             const item = document.createElement('li');
             item.className = 'list-group-item px-0';
@@ -250,19 +252,18 @@
             return item;
         }
         moreBtn.addEventListener('click', async () => {
-            const shownIds = [...list.querySelectorAll('[data-entry-id]')]
-                .map(el => el.dataset.entryId).filter(Boolean);
             moreBtn.disabled = true;
             errorMsg.classList.add('d-none');
             try {
                 const response = await axios.get('/api/profile/' + encodeURIComponent(moreBtn.dataset.username) + '/list-entries', {
-                    params: { limit: 5, exclude: shownIds.join(',') }
+                    params: { limit: 5, afterId: nextCursor || undefined }
                 });
                 const entries = Array.isArray(response.data.entries) ? response.data.entries : [];
                 entries.forEach(entry => list.appendChild(entryItem(entry)));
-                const shown = shownIds.length + entries.length;
+                shown += entries.length;
+                nextCursor = response.data.nextCursor || '';
                 if (shownCount) shownCount.textContent = shown;
-                if (entries.length === 0 || shown >= totalEntries) moreBtn.classList.add('d-none');
+                if (entries.length === 0 || response.data.hasMore !== true) moreBtn.classList.add('d-none');
             } catch (error) {
                 errorMsg.classList.remove('d-none');
             } finally {

@@ -30,7 +30,11 @@ Il browser parla solo con il Main Server (porta 3000); il Main Server interroga 
 └── solution/
     ├── main-server/           <- Main Server Express (porta 3000), avvio da bin/www
     ├── backend-postgres/      <- Spring Boot + PostgreSQL (porta 8080)
-    │   └── db/indexes.sql     <- indici PostgreSQL da eseguire una volta
+    │   └── db/
+    │       ├── indexes.sql    <- indici PostgreSQL da eseguire una volta
+    │       └── migrate-profiles-counts.sql
+    │                          <- migrazione idempotente di una tabella profiles
+    │                             creata con lo schema precedente (vedi sotto)
     ├── backend-mongodb/       <- Express + MongoDB (porta 3001), avvio da bin/www
     └── scripts/               <- popolamento dei database dai CSV locali
         ├── import-postgres.js
@@ -61,7 +65,60 @@ Senza impostare nulla, il sistema usa gli indirizzi locali predefiniti. Per port
 
 Il popolamento è riproducibile con due script in `solution/scripts`. Entrambi leggono i CSV in streaming da una cartella locale indicata come argomento (oppure con la variabile d'ambiente `TWEB_CSV_DIR`), si fermano con un errore chiaro **prima** di modificare il database se manca un file o una colonna obbligatoria.
 
-> ⚠️ **Riesecuzione:** senza opzioni, ogni script **svuota e ricarica** le tabelle/collezioni elencate sotto: rieseguirlo con gli stessi CSV produce lo stesso contenuto (idempotente), ma cancella i dati già presenti in quelle tabelle/collezioni. Con `--append` invece aggiunge senza svuotare (i duplicati si accumulano). Con `--dry-run` legge e valida i CSV senza scrivere nulla: consigliato come prima prova. Con `--only=nome1,nome2` importa solo alcuni dataset.
+> ⚠️ **Riesecuzione:** senza opzioni, ogni script **svuota e ricarica** le tabelle/collezioni elencate sotto: rieseguirlo con gli stessi CSV produce lo stesso contenuto (idempotente), ma cancella i dati già presenti in quelle tabelle/collezioni. Con `--append` invece aggiunge senza svuotare: cosa succede ai duplicati dipende dal dataset (per MongoDB vedi la sezione seguente; in PostgreSQL le tabelle con chiave primaria ignorano le chiavi già presenti, quelle senza chiave accumulano duplicati). Con `--dry-run` legge e valida i CSV senza scrivere nulla: consigliato come prima prova. Con `--only=nome1,nome2` importa solo alcuni dataset.
+
+### Database già popolati con lo schema precedente: ordine da seguire
+
+Se PostgreSQL contiene già una tabella `profiles` creata con lo schema precedente (colonne `days_watched`/`mean_score`, senza i conteggi `watching`, `completed`, `on_hold`, `dropped`, `plan_to_watch`), **non rieseguire gli import alla cieca**: `CREATE TABLE IF NOT EXISTS` non altera una tabella esistente, quindi l'import dei profili e l'entità JPA `UserProfile` fallirebbero sulle colonne mancanti. Seguire invece quest'ordine: **backup → migrazione → dry-run → verifica → import**.
+
+1. **Backup.** Salvare una copia ripristinabile prima di toccare qualsiasi cosa, fuori dal repository, e annotare i conteggi attuali (servono al passo di verifica):
+
+   ```bash
+   pg_dump -U postgres -d tweb_anime_DB -t profiles -f profiles-backup.sql
+   psql -U postgres -d tweb_anime_DB -c 'SELECT count(*) FROM profiles;'
+   mongodump --db tweb_anime_db --out backup-mongo
+   ```
+
+2. **Migrazione.** Aggiungere le cinque colonne dei conteggi alla tabella esistente:
+
+   ```bash
+   psql -v ON_ERROR_STOP=1 -U postgres -d tweb_anime_DB -f solution/backend-postgres/db/migrate-profiles-counts.sql
+   ```
+
+   Lo script è **idempotente** (ogni colonna è aggiunta con `ADD COLUMN IF NOT EXISTS`, quindi rieseguirlo non dà errore e non cambia nulla) e **preserva i dati**: non cancella né modifica righe e **non elimina** `days_watched`/`mean_score`, che restano nella tabella ignorate da JPA e importer. Le nuove colonne nascono `NULL` e non vengono ricavate dalle vecchie (giorni visti e voto medio sono grandezze diverse dai conteggi per stato): le riempie solo l'import del passo 5. Su un database nuovo la migrazione non serve (l'importer crea già la tabella completa) e infatti si ferma con errore se `profiles` non esiste.
+
+3. **Dry-run.** Validare i CSV senza scrivere nulla, prima di qualsiasi import vero:
+
+   ```bash
+   cd solution/scripts
+   node import-postgres.js /percorso/cartella-csv --only=profiles --dry-run
+   node import-mongodb.js /percorso/cartella-csv --dry-run
+   ```
+
+   Il dry-run controlla file, intestazioni e tipi, ma **non** controlla lo schema del database: per quello c'è il passo successivo.
+
+4. **Verifica.** Controllare che la migrazione abbia aggiunto le cinque colonne `integer` (l'elenco è stampato anche in fondo allo script di migrazione) e che il numero di righe sia rimasto quello annotato al passo 1:
+
+   ```bash
+   psql -U postgres -d tweb_anime_DB -c "SELECT column_name, data_type FROM information_schema.columns WHERE table_name = 'profiles' AND column_name IN ('watching', 'completed', 'on_hold', 'dropped', 'plan_to_watch') ORDER BY column_name;"
+   psql -U postgres -d tweb_anime_DB -c 'SELECT count(*) FROM profiles;'
+   ```
+
+5. **Import.** Solo ora importare davvero. Per i profili usare l'import normale limitato a quel dataset, **senza** `--append`:
+
+   ```bash
+   node import-postgres.js /percorso/cartella-csv --only=profiles
+   node import-mongodb.js /percorso/cartella-csv
+   ```
+
+   Senza `--append` la tabella `profiles` viene svuotata e ricaricata da `Profiles.csv` in transazione: è così che i conteggi finiscono anche sugli username già presenti. Attenzione però: le righe ricaricate non contengono `days_watched`/`mean_score`, quindi i loro vecchi valori diventano `NULL` (le colonne restano, i valori no: la copia è nel backup del passo 1). Con `--append`, invece, gli username già presenti vengono ignorati (`ON CONFLICT DO NOTHING`) e i loro conteggi resterebbero `NULL`: `--append` serve solo ad aggiungere profili nuovi, non a completare quelli esistenti. Per MongoDB l'import normale sostituisce ogni collezione tramite staging validato e rinomina atomica, quindi è la via sicura anche per ricaricare gli stessi CSV.
+
+#### `--append` in MongoDB: recommendations/stats contro ratings/favs
+
+Con `node import-mongodb.js ... --append` le righe vengono aggiunte alla collezione vera, e l'esito sui duplicati dipende dagli indici:
+
+* **`recommendations` e `stats` (idempotenti rispetto ai duplicati):** hanno una chiave univoca dichiarata — `(mal_id, recommendation_mal_id)` per le raccomandazioni, `mal_id` per le statistiche — e in `--append` vengono caricati con **upsert** su quella chiave: le righe nuove vengono inserite, quelle già presenti vengono aggiornate con i valori del CSV, senza doppioni e senza errore. Rieseguire `--append` con lo stesso CSV è quindi idempotente. Resta un'aggiunta, non una sincronizzazione: le righe presenti in collezione ma assenti dal CSV non vengono cancellate (per quello serve l'import normale con staging).
+* **`ratings` e `favs` (duplicati accumulati):** per liste personali e preferiti non è dichiarata una chiave univoca verificata nella sorgente, quindi `--append` inserisce e basta: con lo stesso CSV **duplica** le righe, falsando conteggi e voti medi in pagina. Per ricaricare gli stessi dati usare l'import normale con staging; `--append` ha senso solo per righe davvero nuove.
 
 ### Passo 1 — Preparare PostgreSQL
 
@@ -159,7 +216,7 @@ Gli schemi non sono inventati: tabelle e colonne PostgreSQL derivano dalle entit
 * **`Profiles.csv`:** dataset statico in PostgreSQL (tabella `profiles`, entità JPA `UserProfile`, chiave `username`) con anagrafica e conteggi `watching`, `completed`, `on_hold`, `dropped`, `plan_to_watch`. Non contiene giorni visti né voto medio: il voto medio in pagina è calcolato dai voti assegnati (`score>0`) nella lista personale MongoDB e dichiarato come tale. Un utente presente solo in `Ratings.csv` o `Favs.csv` apre comunque la scheda ridotta.
 * **`Recommendations.csv` e `Stats.csv`:** dataset MongoDB con semantica per anime, modelli `AnimeRecommendation` e `AnimeStats`, mostrati nella scheda anime e non nel profilo.
 * **Tipi:** in PostgreSQL le chiavi numeriche sono `BIGINT`, conteggi e `favorites` sono `INTEGER`, il resto `TEXT`; nessuna chiave esterna, perché il dataset contiene riferimenti non risolti e le query sono scritte per tollerarli (`LEFT JOIN`).
-* **Database già popolati con schema precedente:** non rieseguire import alla cieca. Per MongoDB usare prima `--dry-run`, poi staging e sostituzione atomica; la creazione di nuovi indici su `ratings` può essere lunga. Per PostgreSQL una tabella `profiles` esistente con `days_watched`/`mean_score` va migrata o ricreata prima del nuovo import, perché `CREATE TABLE IF NOT EXISTS` non la altera.
+* **Database già popolati con schema precedente:** seguire l'ordine backup → migrazione → dry-run → verifica → import descritto sopra in «Database già popolati con lo schema precedente»: la migrazione idempotente `solution/backend-postgres/db/migrate-profiles-counts.sql` aggiunge i conteggi a una `profiles` esistente senza cancellare righe né le colonne `days_watched`/`mean_score`. Per MongoDB l'import normale usa staging e sostituzione atomica (la creazione di nuovi indici su `ratings` può essere lunga) e `--append` si comporta diversamente per `recommendations`/`stats` e per `ratings`/`favs`, come spiegato nella stessa sezione.
 
 ### Verifica rapida del popolamento
 

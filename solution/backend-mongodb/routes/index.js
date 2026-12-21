@@ -85,12 +85,12 @@ const controller = require('../controllers/controller');
  * /api/anime/{id}/list-entries:
  *   get:
  *     tags: [Lista personale]
- *     summary: 'Campione di utenti che hanno un anime in lista, con riepilogo voti'
- *     description: 'Ratings.csv non contiene recensioni testuali. Restituisce stato e voto eventuale; score 0 e voto non assegnato, escluso da ratedEntries e averageScore. Lista vuota: 200 con totali a zero.'
+ *     summary: 'Utenti che hanno un anime in lista in ordine stabile, con riepilogo voti'
+ *     description: 'Paginazione a cursore afterId/nextCursor con hasMore, ordine stabile per _id. Ratings.csv non contiene recensioni testuali; score 0 e voto non assegnato, escluso da ratedEntries e averageScore. Lista vuota: 200 con totali a zero.'
  *     parameters:
  *       - { in: path, name: id, required: true, schema: { type: integer, minimum: 1 }, example: 1 }
  *       - { in: query, name: limit, required: false, schema: { type: integer, minimum: 1, maximum: 20, default: 5 }, example: 5 }
- *       - { in: query, name: exclude, required: false, schema: { type: string }, description: 'Id gia mostrati separati da virgola' }
+ *       - { in: query, name: afterId, required: false, schema: { type: string, pattern: '^[a-fA-F0-9]{24}$' }, description: 'Cursore: ultimo id restituito (nextCursor)' }
  *     responses:
  *       '200': { description: 'Voci campione e riepilogo', content: { application/json: { schema: { $ref: '#/components/schemas/ListaPersonaleConRiepilogo' } } } }
  *       '400': { description: 'Parametro non valido', content: { application/json: { schema: { $ref: '#/components/schemas/Errore' } } } }
@@ -119,11 +119,11 @@ router.get('/api/users/:username', controller.getUserProfile);
  *   get:
  *     tags: [Lista personale]
  *     summary: 'Lista personale di un utente, con riepilogo voti'
- *     description: 'Ordine stabile per Mostra altri. Score 0 e voto non assegnato ed e esposto come null. Utente senza voci: 200 con totali a zero.'
+ *     description: 'Paginazione a cursore afterId/nextCursor con hasMore, ordine stabile per _id. Score 0 e voto non assegnato ed e esposto come null. Utente senza voci: 200 con totali a zero.'
  *     parameters:
  *       - { in: path, name: username, required: true, schema: { type: string }, example: utente_esempio }
  *       - { in: query, name: limit, required: false, schema: { type: integer, minimum: 1, maximum: 20, default: 5 }, example: 5 }
- *       - { in: query, name: exclude, required: false, schema: { type: string }, description: 'Id gia mostrati separati da virgola' }
+ *       - { in: query, name: afterId, required: false, schema: { type: string, pattern: '^[a-fA-F0-9]{24}$' }, description: 'Cursore: ultimo id restituito (nextCursor)' }
  *     responses:
  *       '200': { description: 'Voci lista e riepilogo', content: { application/json: { schema: { $ref: '#/components/schemas/ListaPersonaleConRiepilogo' } } } }
  *       '400': { description: 'Parametro non valido', content: { application/json: { schema: { $ref: '#/components/schemas/Errore' } } } }

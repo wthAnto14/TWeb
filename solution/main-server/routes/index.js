@@ -348,7 +348,8 @@ router.get('/anime/:id', async (req, res) => {
             listTotalEntries: totalEntries,
             listRatedEntries: ratedEntries,
             listShown: listEntries.length,
-            hasMoreListEntries: listEntries.length < totalEntries
+            hasMoreListEntries: ratingsData.hasMore === true,
+            listNextCursor: ratingsData.nextCursor || ''
         });
     } catch (error) {
         sendErrorPage(res, 500, 'Errore del server', 'Impossibile caricare la scheda di questo anime.');
@@ -398,7 +399,7 @@ function adultParam(req) {
  *   get:
  *     tags: [API Anime]
  *     summary: 'Altre voci di lista personale di un anime (Mostra altri)'
- *     description: 'Proxy verso MongoDB GET /api/anime/{id}/list-entries: campione di utenti con stato e voto eventuale, totali e media solo sui voti assegnati. Ratings.csv non contiene recensioni testuali e score 0 significa voto non assegnato.'
+ *     description: 'Proxy paginazione a cursore afterId/nextCursor con hasMore verso MongoDB: utenti con stato e voto eventuale, totali e media solo sui voti assegnati. Ratings.csv non contiene recensioni testuali e score 0 significa voto non assegnato.'
  *     parameters:
  *       - in: path
  *         name: id
@@ -413,10 +414,10 @@ function adultParam(req) {
  *         schema: { type: integer, minimum: 1, maximum: 20, default: 5 }
  *         example: 5
  *       - in: query
- *         name: exclude
+ *         name: afterId
  *         required: false
- *         description: 'Id delle voci gia mostrate, separati da virgola'
- *         schema: { type: string }
+ *         description: 'Cursore: ultimo id restituito (nextCursor)'
+ *         schema: { type: string, pattern: '^[a-fA-F0-9]{24}$' }
  *         example: 507f1f77bcf86cd799439011
  *     responses:
  *       '200':
@@ -430,8 +431,10 @@ function adultParam(req) {
  *                 totalEntries: { type: integer, example: 120 }
  *                 ratedEntries: { type: integer, example: 90 }
  *                 averageScore: { type: number, nullable: true, example: 8.4 }
+ *                 nextCursor: { type: string, nullable: true }
+ *                 hasMore: { type: boolean }
  *       '400':
- *         description: 'Parametro id, limit o exclude non valido'
+ *         description: 'Parametro id, limit o afterId non valido'
  *         content:
  *           application/json:
  *             schema:

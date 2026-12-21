@@ -7,8 +7,8 @@
 const mongoose = require('mongoose');
 
 const userAnimeListEntrySchema = new mongoose.Schema({
-    username: { type: String, required: true, trim: true, index: true },
-    anime_id: { type: Number, required: true, index: true },
+    username: { type: String, required: true, trim: true },
+    anime_id: { type: Number, required: true },
     status: {
         type: String,
         trim: true,
@@ -19,7 +19,8 @@ const userAnimeListEntrySchema = new mongoose.Schema({
     num_watched_episodes: { type: Number, min: 0, default: 0 }
 });
 
-userAnimeListEntrySchema.index({ anime_id: 1, score: -1 });
-userAnimeListEntrySchema.index({ username: 1, status: 1 });
+// Indici composti: filtro + cursore _id + campi del riepilogo (score/status).
+userAnimeListEntrySchema.index({ username: 1, _id: 1, score: 1, status: 1 });
+userAnimeListEntrySchema.index({ anime_id: 1, _id: 1, score: 1, status: 1 });
 
 module.exports = mongoose.model('UserAnimeListEntry', userAnimeListEntrySchema, 'ratings');
