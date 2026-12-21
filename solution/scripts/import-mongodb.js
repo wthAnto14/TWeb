@@ -192,8 +192,8 @@ function rowToDocument(dataset, row) {
 /**
  * Controllo preliminare di un dataset: file presente e intestazioni lette.
  * Le intestazioni attese dai controller producono solo un avviso se
- * mancano: i modelli sono strict: false e i dati grezzi restano validi,
- * ma l'applicazione potrebbe non trovare i campi che cerca.
+ * mancano: gli schemi Mongoose dichiarano i campi usati e scartano
+ * le colonne extra, quindi l'applicazione potrebbe non trovare i campi che cerca.
  *
  * @param {Object} dataset - Dataset da controllare.
  * @param {string} csvDir - Cartella locale dei CSV.

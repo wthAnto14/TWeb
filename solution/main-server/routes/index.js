@@ -1,6 +1,22 @@
 const express = require('express');
 const router = express.Router();
 const axios = require('axios');
+const { POSTGRES_API_URL, MONGO_API_URL } = require('../config');
+
+/**
+ * Registra nei log un errore infrastrutturale di un server dati.
+ * La pagina resta robusta con un fallback vuoto, ma l'errore non viene
+ * nascosto: servizio, codice HTTP o messaggio restano visibili nei log,
+ * distinguendo un backend irraggiungibile da un semplice dato assente.
+ * @param {string} service - Nome del server dati che ha fallito.
+ * @param {Error} error - Errore restituito da Axios.
+ * @returns {void} Nessun valore: scrive solo nei log.
+ */
+function logBackendError(service, error) {
+    const status = error && error.response ? error.response.status : 'nessuna risposta';
+    const message = error && error.message ? error.message : String(error);
+    console.error(`[Main Server] ${service} non disponibile (stato: ${status}): ${message}`);
+}
 const {
     formatNumberIt, formatDateIt, roleIt, languageIt, statusIt, typeIt,
     positionIt, ratingInfo, sendErrorPage
@@ -120,8 +136,8 @@ const PAGE_SIZE = 12;
 router.get('/', async (req, res) => {
     try {
         const [rispostaGeneri, rispostaLingue] = await Promise.all([
-            axios.get('http://127.0.0.1:8080/api/anime/genres'),
-            axios.get('http://127.0.0.1:8080/api/people/languages').catch(() => ({ data: [] }))
+            axios.get(`${POSTGRES_API_URL}/api/anime/genres`),
+            axios.get(`${POSTGRES_API_URL}/api/people/languages`).catch((error) => { logBackendError('Server dati', error); return { data: [] }; })
         ]);
         res.render('anime', {
             title: 'Anime',
@@ -181,7 +197,7 @@ router.get('/anime/letter/:letter', async (req, res) => {
     let letter = req.params.letter;
     const apiParam = (letter === '#' || letter === '%23') ? 'symbol' : letter;
     try {
-        const response = await axios.get(`http://127.0.0.1:8080/api/anime/initial/${apiParam}`, { params: { adult: adultParam(req) } });
+        const response = await axios.get(`${POSTGRES_API_URL}/api/anime/initial/${apiParam}`, { params: { adult: adultParam(req) } });
         res.render('anime', { title: `Anime con iniziale ${letter === 'symbol' ? '#' : letter}`, animeList: response.data, activeLetter: letter === 'symbol' ? '#' : letter, allGenres: [], allLanguages: [] });
     } catch (error) {
         sendErrorPage(res, 500, 'Errore del server', 'Impossibile filtrare gli anime per iniziale.');
@@ -225,11 +241,11 @@ router.get('/anime/:id', async (req, res) => {
     const animeId = req.params.id;
     try {
         const [springBootResponse, charsResponse, peopleResponse, staffResponse, mongoDbResponse] = await Promise.all([
-            axios.get(`http://127.0.0.1:8080/api/anime/${animeId}`),
-            axios.get(`http://127.0.0.1:8080/api/characters/anime/${animeId}`).catch(() => ({ data: [] })),
-            axios.get(`http://127.0.0.1:8080/api/people/anime/${animeId}`).catch(() => ({ data: [] })),
-            axios.get(`http://127.0.0.1:8080/api/people/staff/anime/${animeId}`).catch(() => ({ data: [] })),
-            axios.get(`http://127.0.0.1:3001/api/ratings/anime/${animeId}`).catch(() => ({ data: null }))
+            axios.get(`${POSTGRES_API_URL}/api/anime/${animeId}`),
+            axios.get(`${POSTGRES_API_URL}/api/characters/anime/${animeId}`).catch((error) => { logBackendError('Server dati', error); return { data: [] }; }),
+            axios.get(`${POSTGRES_API_URL}/api/people/anime/${animeId}`).catch((error) => { logBackendError('Server dati', error); return { data: [] }; }),
+            axios.get(`${POSTGRES_API_URL}/api/people/staff/anime/${animeId}`).catch((error) => { logBackendError('Server dati', error); return { data: [] }; }),
+            axios.get(`${MONGO_API_URL}/api/ratings/anime/${animeId}`).catch((error) => { logBackendError('Server MongoDB', error); return { data: null }; })
         ]);
 
         const animeData = springBootResponse.data;
@@ -388,7 +404,7 @@ function adultParam(req) {
  */
 router.get('/api/anime/:id/reviews', async (req, res) => {
     try {
-        const response = await axios.get(`http://127.0.0.1:3001/api/ratings/anime/${encodeURIComponent(req.params.id)}`, { params: req.query });
+        const response = await axios.get(`${MONGO_API_URL}/api/ratings/anime/${encodeURIComponent(req.params.id)}`, { params: req.query });
         res.json(response.data);
     } catch (error) {
         if (error.response && error.response.status === 400) {
@@ -475,7 +491,7 @@ router.get('/api/anime', async (req, res) => {
         const page = req.query.page || 0;
         const size = req.query.size || 20;
         const sort = req.query.sort || 'title-asc';
-        const response = await axios.get('http://127.0.0.1:8080/api/anime', { params: { page, size, sort, adult: adultParam(req) }, timeout: BACKEND_TIMEOUT_MS });
+        const response = await axios.get(`${POSTGRES_API_URL}/api/anime`, { params: { page, size, sort, adult: adultParam(req) }, timeout: BACKEND_TIMEOUT_MS });
         res.json(response.data);
     } catch (error) {
         proxyError(res, error, "Impossibile recuperare i dati dal backend Java");
@@ -540,7 +556,7 @@ router.get('/api/anime/search', async (req, res) => {
     try {
         const searchQuery = req.query.q;
         if (!searchQuery) return res.json([]);
-        const response = await axios.get(`http://127.0.0.1:8080/api/anime/search`, { params: { query: searchQuery, sort: req.query.sort || 'relevance', adult: adultParam(req) } });
+        const response = await axios.get(`${POSTGRES_API_URL}/api/anime/search`, { params: { query: searchQuery, sort: req.query.sort || 'relevance', adult: adultParam(req) } });
         res.json(response.data);
     } catch (error) {
         res.status(500).json({ error: "Errore durante la ricerca nel backend Java" });
@@ -596,7 +612,7 @@ router.get('/api/anime/letter/:letter', async (req, res) => {
     try {
         let letter = req.params.letter;
         const apiParam = (letter === '#' || letter === '%23') ? 'symbol' : letter;
-        const response = await axios.get(`http://127.0.0.1:8080/api/anime/initial/${apiParam}`, { params: { adult: adultParam(req) } });
+        const response = await axios.get(`${POSTGRES_API_URL}/api/anime/initial/${apiParam}`, { params: { adult: adultParam(req) } });
         res.json(response.data);
     } catch (error) {
         res.status(500).json({ error: "Impossibile filtrare gli anime per iniziale." });
@@ -708,7 +724,7 @@ router.get('/api/anime/letter/:letter', async (req, res) => {
 router.get('/api/anime/filter', async (req, res) => {
     try {
         const { page = 0, size = 20, genres = '', lang = '', letter = '', q = '', sort = '' } = req.query;
-        const response = await axios.get('http://127.0.0.1:8080/api/anime/filter', {
+        const response = await axios.get(`${POSTGRES_API_URL}/api/anime/filter`, {
             params: { page, size, genres, lang, letter, q, sort, adult: adultParam(req) },
             timeout: BACKEND_TIMEOUT_MS
         });
@@ -778,7 +794,7 @@ router.get('/api/anime/filter', async (req, res) => {
  */
 router.get('/api/characters', async (req, res) => {
     try {
-        const response = await axios.get('http://127.0.0.1:8080/api/characters', {
+        const response = await axios.get(`${POSTGRES_API_URL}/api/characters`, {
             params: { page: req.query.page || 0, size: req.query.size || 20, sort: req.query.sort || 'name-asc' }
         });
         res.json(response.data);
@@ -850,7 +866,7 @@ router.get('/api/characters', async (req, res) => {
  */
 router.get('/api/characters/letter/:letter', async (req, res) => {
     try {
-        const response = await axios.get(`http://localhost:8080/api/characters/letter/${encodeURIComponent(req.params.letter)}`, { params: req.query });
+        const response = await axios.get(`${POSTGRES_API_URL}/api/characters/letter/${encodeURIComponent(req.params.letter)}`, { params: req.query });
         res.json(response.data);
     } catch (error) {
         res.status(500).json({ error: "Errore di comunicazione" });
@@ -920,7 +936,7 @@ router.get('/api/characters/letter/:letter', async (req, res) => {
  */
 router.get('/api/characters/search', async (req, res) => {
     try {
-        const response = await axios.get(`http://localhost:8080/api/characters/search`, { params: req.query });
+        const response = await axios.get(`${POSTGRES_API_URL}/api/characters/search`, { params: req.query });
         res.json(response.data);
     } catch (error) {
         res.status(500).json({ error: "Errore di comunicazione" });
@@ -972,7 +988,7 @@ router.get('/characters', async (req, res) => {
     try {
         const letter = req.query.letter || '';
         const page = req.query.page || 0;
-        const response = await axios.get(`http://localhost:8080/api/characters?letter=${encodeURIComponent(letter)}&page=${page}&size=${PAGE_SIZE}`);
+        const response = await axios.get(`${POSTGRES_API_URL}/api/characters?letter=${encodeURIComponent(letter)}&page=${page}&size=${PAGE_SIZE}`);
         const data = response.data;
         res.render('characters', { title: 'Personaggi', characters: data.content || data, currentLetter: letter, currentPage: (data.number || 0) + 1, prevPage: (data.number || 0) - 1, nextPage: (data.number || 0) + 1, isFirst: data.first, isLast: data.last });
     } catch (error) {
@@ -1023,7 +1039,7 @@ router.get('/characters', async (req, res) => {
  */
 router.get('/characters/:id', async (req, res) => {
     try {
-        const response = await axios.get(`http://localhost:8080/api/characters/${req.params.id}/details`);
+        const response = await axios.get(`${POSTGRES_API_URL}/api/characters/${req.params.id}/details`);
         const detailsData = response.data || {};
         const character = detailsData.character || {};
         res.render('character_detail', {
@@ -1123,9 +1139,9 @@ router.get('/api/people', async (req, res) => {
         // Smistamento puro: nessun accesso diretto ai database, solo Axios
         // verso il backend Spring Boot con gli stessi parametri che espone.
         const backendParams = { page, size, sort };
-        let backendUrl = 'http://127.0.0.1:8080/api/people';
+        let backendUrl = `${POSTGRES_API_URL}/api/people`;
         if (search) {
-            backendUrl = 'http://127.0.0.1:8080/api/people/search';
+            backendUrl = `${POSTGRES_API_URL}/api/people/search`;
             backendParams.q = search;
         } else if (letter && letter !== 'ALL') {
             backendParams.letter = letter;
@@ -1242,7 +1258,7 @@ router.get('/people', (req, res) => {
  */
 router.get('/people/:id', async (req, res) => {
     try {
-        const response = await axios.get(`http://localhost:8080/api/people/${req.params.id}/details`);
+        const response = await axios.get(`${POSTGRES_API_URL}/api/people/${req.params.id}/details`);
         const detailsData = response.data || {};
         const person = detailsData.person || {};
         res.render('person_detail', {

@@ -9,15 +9,21 @@ const swaggerJsdoc = require('swagger-jsdoc');
 const indexRouter = require('./routes/index');
 const usersRouter = require('./routes/users');
 
+const { CORS_ORIGINS } = require('./config');
+
 const app = express();
 
 // --- CONFIGURAZIONE MIDDLEWARE ---
-app.use(cors());
+// CORS ristretto alle origini locali del Main Server, configurabili
+// con la variabile CORS_ORIGINS separata da virgole.
+app.use(cors({ origin: CORS_ORIGINS }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
 // --- CONFIGURAZIONE HANDLEBARS ---
-app.engine('handlebars', engine());
+app.engine('handlebars', engine({
+    partialsDir: path.join(__dirname, 'views', 'partials')
+}));
 app.set('view engine', 'handlebars');
 app.set('views', path.join(__dirname, 'views'));
 

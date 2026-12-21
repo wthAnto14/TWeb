@@ -26,7 +26,8 @@ target/
 # Dati (Opzionale)
 # =========================
 # Decommenta la riga sotto se i file CSV sono troppo pesanti per Github
-# datasets/
+datasets/
+*.csv
 
 # =========================
 # IDEs

@@ -1,15 +1,15 @@
 /**
  * Modello Mongoose del documento preferito, collezione favs.
  * I campi usati dai controller sono dichiarati esplicitamente; lo schema
- * resta strict: false cosi' eventuali colonne extra del CSV sono conservate.
+ * le colonne extra del CSV non dichiarate vengono scartate dallo schema strict predefinito.
  */
 const mongoose = require('mongoose');
 
 const favSchema = new mongoose.Schema({
-    username: { type: String, required: true, index: true },
-    fav_type: { type: String, required: true },
+    username: { type: String, required: true, trim: true, index: true },
+    fav_type: { type: String, required: true, trim: true },
     id: { type: Number, required: true }
-}, { strict: false });
+});
 
 favSchema.index({ username: 1, fav_type: 1 });
 
