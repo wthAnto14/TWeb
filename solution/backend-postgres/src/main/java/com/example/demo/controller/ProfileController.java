@@ -20,8 +20,7 @@ import java.util.List;
 
 /**
  * Controller REST dei profili utente statici (Profiles.csv in PostgreSQL).
- * Delega ogni operazione a UserProfileService; preferiti, recensioni,
- * raccomandazioni e statistiche restano nel server MongoDB.
+ * Delega ogni operazione a UserProfileService; preferiti e lista personale restano nel server MongoDB.
  */
 @RestController
 @RequestMapping("/api/profiles")
@@ -60,7 +59,7 @@ public class ProfileController {
      * @return il profilo, oppure 404 con corpo vuoto
      */
     @GetMapping("/{username}")
-    @Operation(summary = "Profilo utente per username", description = "Restituisce il profilo statico da PostgreSQL; preferiti e statistiche sono serviti dal server MongoDB.")
+    @Operation(summary = "Profilo utente per username", description = "Restituisce il profilo statico da PostgreSQL; preferiti e lista personale sono serviti dal server MongoDB.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Profilo utente", content = @Content(mediaType = "application/json", schema = @Schema(implementation = UserProfile.class))),
             @ApiResponse(responseCode = "404", description = "Profilo non trovato, corpo della risposta vuoto"),

@@ -6,7 +6,8 @@
   "scripts": {
     "import:postgres": "node import-postgres.js",
     "import:mongodb": "node import-mongodb.js",
-    "check": "node --check import-postgres.js && node --check import-mongodb.js && node --check lib/csv.js"
+    "check": "node --check import-postgres.js && node --check import-mongodb.js && node --check lib/csv.js",
+    "test": "node --test \"test/*.test.js\""
   },
   "license": "ISC",
   "type": "commonjs",

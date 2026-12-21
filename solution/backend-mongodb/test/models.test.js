@@ -1,30 +1,60 @@
 /**
- * Test di validazione degli schemi Mongoose, senza connessione al database:
- * la validazione avviene in memoria sul documento. Si eseguono con
- * npm test nella cartella solution/backend-mongodb, dopo npm install.
+ * Test di validazione degli schemi Mongoose, senza connessione al database.
+ * Esecuzione: npm test in solution/backend-mongodb, dopo npm install.
  */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const Rating = require('../models/Rating');
-const Stats = require('../models/Stats');
+const fs = require('node:fs');
+const path = require('node:path');
+const UserAnimeListEntry = require('../models/UserAnimeListEntry');
+const AnimeRecommendation = require('../models/AnimeRecommendation');
+const AnimeStats = require('../models/AnimeStats');
 const Fav = require('../models/Fav');
 
-test('un voto fuori intervallo viene rifiutato dal validatore', async () => {
-    const rating = new Rating({ username: 'prova', anime_id: 1, rating: 11 });
-    await assert.rejects(rating.validate(), /rating/);
+test('voce lista valida e campi recensione obsoleti scartati', async () => {
+    const entry = new UserAnimeListEntry({
+        username: 'prova', anime_id: 1, status: 'completed', score: 8,
+        is_rewatching: false, num_watched_episodes: 12, reviewText: 'inventata'
+    });
+    await entry.validate();
+    assert.equal(entry.reviewText, undefined);
 });
 
-test('un voto valido supera la validazione e i campi extra vengono scartati', async () => {
-    const rating = new Rating({ username: 'prova', anime_id: 1, rating: 8, colonna_extra: 'x' });
-    await rating.validate();
-    assert.equal(rating.colonna_extra, undefined);
+test('score fuori intervallo e stato sconosciuto vengono rifiutati', async () => {
+    await assert.rejects(
+        new UserAnimeListEntry({ username: 'prova', anime_id: 1, score: 11 }).validate(),
+        /score/
+    );
+    await assert.rejects(
+        new UserAnimeListEntry({ username: 'prova', anime_id: 1, status: 'inventato' }).validate(),
+        /status/
+    );
 });
 
-test('statistiche negative o medie fuori scala vengono rifiutate', async () => {
-    await assert.rejects(new Stats({ username: 'prova', days_watched: -1 }).validate(), /days_watched/);
-    await assert.rejects(new Stats({ username: 'prova', mean_score: 12 }).validate(), /mean_score/);
+test('raccomandazione richiede entrambi gli id anime', async () => {
+    await new AnimeRecommendation({ mal_id: 1, recommendation_mal_id: 5 }).validate();
+    await assert.rejects(
+        new AnimeRecommendation({ mal_id: 1, username: 'prova' }).validate(),
+        /recommendation_mal_id/
+    );
+});
+
+test('statistiche aggregate per anime con distribuzione voti', async () => {
+    const stats = new AnimeStats({
+        mal_id: 1, watching: 2, completed: 8, total: 10,
+        score_9_votes: 4, score_9_percentage: 50, username: 'prova'
+    });
+    await stats.validate();
+    assert.equal(stats.username, undefined);
+    await assert.rejects(new AnimeStats({ mal_id: 1, completed: -1 }).validate(), /completed/);
+    await assert.rejects(new AnimeStats({ mal_id: 1, score_9_percentage: 101 }).validate(), /score_9_percentage/);
 });
 
 test('un preferito senza campi obbligatori viene rifiutato', async () => {
     await assert.rejects(new Fav({ username: 'prova' }).validate(), /fav_type|id/);
+});
+
+test('connessione Mongoose senza creazione automatica degli indici', () => {
+    const source = fs.readFileSync(path.join(__dirname, '..', 'databases', 'database.js'), 'utf8');
+    assert.match(source, /mongoose\.connect\([^)]*\{ autoIndex: false \}\)/);
 });

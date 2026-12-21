@@ -1,7 +1,6 @@
 /**
- * Modello Mongoose del documento preferito, collezione favs.
- * I campi usati dai controller sono dichiarati esplicitamente; lo schema
- * le colonne extra del CSV non dichiarate vengono scartate dallo schema strict predefinito.
+ * Modello Mongoose di un preferito, collezione favs.
+ * Favs.csv contiene username, categoria e identificativo dell'elemento.
  */
 const mongoose = require('mongoose');
 
@@ -11,6 +10,6 @@ const favSchema = new mongoose.Schema({
     id: { type: Number, required: true }
 });
 
-favSchema.index({ username: 1, fav_type: 1 });
+favSchema.index({ username: 1, fav_type: 1, id: 1 });
 
 module.exports = mongoose.model('Fav', favSchema, 'favs');
