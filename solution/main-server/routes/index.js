@@ -284,23 +284,54 @@ router.get('/anime/:id', async (req, res) => {
                 : `Voto ${formatNumberIt(entry.score, { maximumFractionDigits: 1 })}/10`,
             episodesLabel: formatNumberIt(entry.num_watched_episodes) || '0'
         }));
-        const animeStats = statsResponse.data ? {
-            ...statsResponse.data,
-            totalLabel: formatNumberIt(statsResponse.data.total) || '0',
-            watchingLabel: formatNumberIt(statsResponse.data.watching) || '0',
-            completedLabel: formatNumberIt(statsResponse.data.completed) || '0',
-            onHoldLabel: formatNumberIt(statsResponse.data.on_hold) || '0',
-            droppedLabel: formatNumberIt(statsResponse.data.dropped) || '0',
-            planToWatchLabel: formatNumberIt(statsResponse.data.plan_to_watch) || '0',
-            scoreDistribution: (statsResponse.data.scoreDistribution || []).map(row => ({
-                ...row,
-                votesLabel: formatNumberIt(row.votes) || '0',
-                percentageLabel: formatNumberIt(row.percentage, { maximumFractionDigits: 1 }) || '0'
-            }))
-        } : null;
-        const recommendationRows = recommendationsResponse.data
-            && Array.isArray(recommendationsResponse.data.recommendations)
-            ? recommendationsResponse.data.recommendations : [];
+        // Statistiche aggregate per anime (non profili utente): conteggi
+        // come card con quota sul totale e distribuzione voti 1-10 con
+        // barra proporzionale alla percentuale, senza dipendenze nuove.
+        const animeStats = statsResponse.data ? (() => {
+            const stats = statsResponse.data;
+            const total = Number(stats.total) || 0;
+            const shareLabel = (value) => total > 0
+                ? formatNumberIt((Number(value) || 0) / total * 100, { maximumFractionDigits: 1 }) + '% del totale'
+                : null;
+            const card = (label, value) => ({
+                label,
+                valueLabel: formatNumberIt(value) || '0',
+                shareLabel: shareLabel(value)
+            });
+            const distributionByScore = new Map(
+                (Array.isArray(stats.scoreDistribution) ? stats.scoreDistribution : [])
+                    .map(row => [Number(row.score), row])
+            );
+            return {
+                ...stats,
+                cards: [
+                    card('Utenti totali', stats.total),
+                    card('In visione', stats.watching),
+                    card('Completati', stats.completed),
+                    card('In pausa', stats.on_hold),
+                    card('Abbandonati', stats.dropped),
+                    card('Da vedere', stats.plan_to_watch)
+                ],
+                scoreDistribution: Array.from({ length: 10 }, (_, index) => {
+                    const row = distributionByScore.get(index + 1) || {};
+                    const percentage = Number(row.percentage) || 0;
+                    return {
+                        score: index + 1,
+                        votesLabel: formatNumberIt(row.votes) || '0',
+                        percentageLabel: formatNumberIt(percentage, { maximumFractionDigits: 1 }) || '0',
+                        barValue: Math.min(100, Math.max(0, percentage))
+                    };
+                })
+            };
+        })() : null;
+        // Relazione anime-anime: deduplica gli id mantenendo l'ordine,
+        // titolo e immagine arrivano da PostgreSQL qui sotto.
+        const recommendationRows = [...new Map(
+            (recommendationsResponse.data
+                && Array.isArray(recommendationsResponse.data.recommendations)
+                ? recommendationsResponse.data.recommendations : [])
+                .map(row => [row.recommendation_mal_id, row])
+        ).values()];
         const recommendations = await Promise.all(recommendationRows.map(async (row) => {
             const recommendedId = row.recommendation_mal_id;
             try {
@@ -347,6 +378,8 @@ router.get('/anime/:id', async (req, res) => {
             animeId: animeId,
             listTotalEntries: totalEntries,
             listRatedEntries: ratedEntries,
+            listRatedEntriesLabel: formatNumberIt(ratedEntries) || '0',
+            listTotalEntriesLabel: formatNumberIt(totalEntries) || '0',
             listShown: listEntries.length,
             hasMoreListEntries: ratingsData.hasMore === true,
             listNextCursor: ratingsData.nextCursor || ''
