@@ -71,3 +71,25 @@
 .testo-recensione {
     font-size: 1.05rem;
 }
+
+/* Barra distribuzione voti 1-10 nelle statistiche aggregate */
+.barra-voti {
+    height: 1rem;
+    appearance: none;
+    border: 0;
+    border-radius: 999px;
+    overflow: hidden;
+    background-color: var(--bs-secondary-bg, #e9ecef);
+}
+.barra-voti::-webkit-progress-bar {
+    background-color: var(--bs-secondary-bg, #e9ecef);
+    border-radius: 999px;
+}
+.barra-voti::-webkit-progress-value {
+    background-color: var(--bs-warning, #ffc107);
+    border-radius: 999px;
+}
+.barra-voti::-moz-progress-bar {
+    background-color: var(--bs-warning, #ffc107);
+    border-radius: 999px;
+}
